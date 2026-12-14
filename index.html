@@ -245,62 +245,62 @@ const T = (key,label,def) => ({kind:"text",key,label,def});
 
 const TECH = {
   gray:{name:"灰階轉換",group:"基礎與點運算",sub:"加權平均法",params:[
-    R("wr","R 權重",0,1,0.01,0.299),R("wg","G 權重",0,1,0.01,0.587),R("wb","B 權重",0,1,0.01,0.114)]},
+    R("wr","R 權重",0,1,0.001,0.299),R("wg","G 權重",0,1,0.001,0.587),R("wb","B 權重",0,1,0.001,0.114)]},
   channel:{name:"色彩通道",group:"基礎與點運算",sub:"R / G / B / HSV",params:[
     S("type","通道",["R 通道","G 通道","B 通道","HSV 色相","HSV 飽和度","HSV 明度"])]},
   contrast:{name:"對比 / Gamma",group:"基礎與點運算",sub:"對比強化",params:[
-    R("contrast","對比",0,3,0.05,1.3),R("brightness","亮度",-150,150,1,0),
-    R("gamma","Gamma",0.1,3,0.05,1)]},
+    R("contrast","對比",0,3,0.01,1.3),R("brightness","亮度",-150,150,1,0),
+    R("gamma","Gamma",0.1,3,0.01,1)]},
   point:{name:"負片 / 對數",group:"基礎與點運算",sub:"灰階轉換函數",params:[
     S("type","轉換類型",["負片（反轉）","對數轉換","平方根轉換","平方轉換","指數轉換"]),
-    R("strength","強度係數",0.1,3,0.1,1)]},
+    R("strength","強度係數",0.1,3,0.01,1)]},
   histeq:{name:"直方圖等化",group:"基礎與點運算",sub:"對比強化",params:[
     S("type","等化方式",["RGB 三通道分別等化","僅亮度（保留色彩）"]),
-    R("blend","等化強度（與原圖混合）",0,1,0.05,1)]},
+    R("blend","等化強度（與原圖混合）",0,1,0.01,1)]},
   threshold:{name:"二值化",group:"基礎與點運算",sub:"閾值分割",params:[
     S("type","方法",["全域閾值","全域閾值（反轉）","自適應閾值（區域平均）"]),
     R("threshold","閾值",0,255,1,110),
     R("block","自適應區塊大小",3,51,2,15,{odd:true}),
     R("offset","自適應偏移量",-50,50,1,5)]},
   blur:{name:"高斯模糊",group:"捲積與濾波（Kernel）",sub:"捲積 / Kernel",params:[
-    R("kernel","Kernel 大小",3,21,2,5,{odd:true}),R("sigma","Sigma（標準差）",0.3,8,0.1,1.7)]},
+    R("kernel","Kernel 大小",3,21,2,5,{odd:true}),R("sigma","Sigma（標準差）",0.3,8,0.01,1.7)]},
   sharpen:{name:"銳化",group:"捲積與濾波（Kernel）",sub:"捲積 / Kernel",params:[
-    R("strength","銳化強度",0,4,0.1,1)]},
+    R("strength","銳化強度",0,4,0.01,1)]},
   emboss:{name:"浮雕",group:"捲積與濾波（Kernel）",sub:"捲積 / Kernel",params:[
     S("dir","浮雕方向",["右上","右","右下","下","左下","左","左上","上"]),
-    R("strength","強度",0.2,3,0.1,1),R("offset","偏移量",0,255,1,128)]},
+    R("strength","強度",0.2,3,0.01,1),R("offset","偏移量",0,255,1,128)]},
   median:{name:"中值濾波",group:"捲積與濾波（Kernel）",sub:"去除椒鹽雜訊",params:[
     R("kernel","Kernel 大小",3,9,2,3,{odd:true}),R("iterations","迭代次數",1,5,1,1)]},
   morph:{name:"形態學",group:"捲積與濾波（Kernel）",sub:"侵蝕 / 膨脹 / 開閉",params:[
     S("type","運算類型",["侵蝕 Erosion","膨脹 Dilation","開運算 Opening","閉運算 Closing","梯度（膨脹−侵蝕）"]),
     R("kernel","結構元素大小",3,15,2,3,{odd:true}),R("iterations","迭代次數",1,5,1,1)]},
   sobel:{name:"Sobel 邊緣偵測",group:"邊緣與偵測",sub:"梯度運算",params:[
-    R("strength","梯度強度",0,4,0.1,1),R("threshold","閾值",0,255,1,40),
+    R("strength","梯度強度",0,4,0.01,1),R("threshold","閾值",0,255,1,40),
     S("invert","顯示方式",["白邊黑底","黑邊白底"])]},
   canny:{name:"Canny 邊緣偵測",group:"邊緣與偵測",sub:"雙閾值 + 遲滯",params:[
-    R("high","高閾值",5,255,1,30),R("ratio","低閾值比例",0.05,0.95,0.05,0.4),
-    R("sigma","平滑 Sigma",0.3,4,0.1,1.4)]},
+    R("high","高閾值",5,255,1,30),R("ratio","低閾值比例",0.05,0.95,0.01,0.4),
+    R("sigma","平滑 Sigma",0.3,4,0.01,1.4)]},
   hough:{name:"霍夫直線偵測",group:"邊緣與偵測",sub:"Hough Transform",params:[
     R("threshold","邊緣閾值",5,220,1,45),R("lines","直線數量",1,40,1,8),
-    R("minVotes","最少票數",5,300,5,25)]},
+    R("minVotes","最少票數",5,300,1,25)]},
   haar:{name:"Haar 特徵響應",group:"邊緣與偵測",sub:"積分影像",params:[
     S("type","特徵類型",["水平邊緣特徵","垂直邊緣特徵","水平線特徵","垂直線特徵","中心環繞特徵"]),
     R("size","特徵大小",3,21,2,5,{odd:true})]},
   face:{name:"臉部偵測",group:"邊緣與偵測",sub:"膚色分割 + 框選",params:[
-    R("sensitivity","膚色寬容度",0.4,2.5,0.1,1),
-    R("minArea","最小臉部面積（%）",0.05,10,0.05,0.4)]},
+    R("sensitivity","膚色寬容度",0.4,2.5,0.01,1),
+    R("minArea","最小臉部面積（%）",0.05,10,0.01,0.4)]},
   kmeans:{name:"K-means 量化",group:"進階應用",sub:"色彩分割",params:[
     R("k","群數 K",2,32,1,6),R("iterations","迭代次數",1,40,1,14)]},
   fft:{name:"傅立葉 / 頻域濾波",group:"進階應用",sub:"頻域分析",params:[
     S("type","模式",["振幅頻譜","低通濾波（模糊）","高通濾波（邊緣）"]),
     R("cutoff","截止半徑",1,180,1,40)]},
   rotate:{name:"幾何變換",group:"進階應用",sub:"旋轉 / 縮放 / 翻轉",params:[
-    R("angle","旋轉角度（度）",-360,360,1,30),R("scale","縮放倍率",0.2,2.5,0.05,1),
+    R("angle","旋轉角度（度）",-360,360,0.1,30),R("scale","縮放倍率",0.2,2.5,0.01,1),
     S("flip","翻轉",["不翻轉","水平翻轉","垂直翻轉","水平＋垂直"])]},
   watermark:{name:"可見浮水印",group:"進階應用",sub:"文字疊加",params:[
     T("text","浮水印文字","NKUST 影像處理"),
-    R("opacity","不透明度",0.02,1,0.01,0.45),R("size","文字大小倍率",0.3,3,0.1,1),
-    R("angle","傾斜角度（度）",-90,90,1,-18),R("spacing","間距倍率",0.6,3,0.1,1.4)]},
+    R("opacity","不透明度",0.02,1,0.001,0.45),R("size","文字大小倍率",0.3,3,0.01,1),
+    R("angle","傾斜角度（度）",-90,90,0.1,-18),R("spacing","間距倍率",0.6,3,0.01,1.4)]},
   lsb:{name:"LSB 隱形浮水印",group:"進階應用",sub:"嵌入 / 擷取文字",params:[
     T("text","嵌入文字","NKUST 藍彥閎 C113151152"),
     S("channel","嵌入通道",["R 通道","G 通道","B 通道"])]},
@@ -1099,7 +1099,9 @@ function renderPipeline(){
       label.appendChild(labelText);
       if(def.kind==="range"){
         const note=document.createElement("span");note.className="range-note";
-        note.textContent="範圍 "+def.min+" ～ "+def.max+(def.odd?"（奇數）":"");
+        const decimals=(String(def.step).split(".")[1]||"").length;
+        note.textContent="範圍 "+def.min+" ～ "+def.max+(def.odd?"（奇數）":"")+
+          (decimals>0?"・可調整到小數點後 "+decimals+" 位（每格 "+def.step+"）":"・整數調整（每格 "+def.step+"）");
         label.appendChild(note);
       }
       row.appendChild(label);
