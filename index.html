@@ -78,8 +78,8 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
   </section>
   <section class="panel">
     <h2><span class="n">2</span>加入處理技術</h2>
-    <div class="row"><select id="tech-select"></select><button id="tech-add" class="primary">＋ 加入流程</button></div>
-    <p class="hint">加入的技術會接在流程最後，輸入是上一步處理過的圖。</p>
+    <div class="row"><select id="tech-select"></select></div>
+    <p class="hint">在選單點選技術就直接加入流程最後，輸入是上一步處理過的圖；可重複選同一種技術疊加。</p>
   </section>
   <section class="panel">
     <h2><span class="n">3</span>處理流程（就在結果旁邊調整）</h2>
@@ -715,7 +715,7 @@ function sanitize(def,raw,fallback){
 function renderPipeline(){
   const box=$("pipeline");box.innerHTML="";
   if(!pipeline.length){
-    box.innerHTML='<div class="empty">目前沒有處理步驟，左側顯示原圖。<br>從上方下拉選單選擇技術後按「＋ 加入流程」。</div>';
+    box.innerHTML='<div class="empty">目前沒有處理步驟，左側顯示原圖。<br>從上方下拉選單點選技術，就會直接加入流程。</div>';
     return;}
   const{flows}=channelFlow();
   pipeline.forEach((layer,idx)=>{
@@ -999,19 +999,22 @@ function renderSnapshots(){
 /* 事件綁定 */
 function buildTechSelect(){
   const sel=$("tech-select");let groupEl=null,last="";
+  const ph=document.createElement("option");
+  ph.value="";ph.textContent="＋ 點選加入處理技術…";sel.appendChild(ph);
   for(const[mode,tech]of Object.entries(TECH)){
     if(tech.group!==last){last=tech.group;
       groupEl=document.createElement("optgroup");groupEl.label=last;
       sel.appendChild(groupEl);}
     const o=document.createElement("option");
     o.value=mode;o.textContent=tech.name;groupEl.appendChild(o);}
-  $("tech-add").addEventListener("click",()=>{
+  sel.addEventListener("change",()=>{
+    const mode=sel.value;sel.value="";
+    if(!mode||!TECH[mode])return;
     if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
-    const mode=sel.value;
     if(channelFlow().final===1&&TECH[mode].needsColor){
       alert("目前流程結果已是單通道灰階，加入「"+TECH[mode].name+"」沒有意義："+
-        (mode==="channel"?"灰階圖沒有 R／G／B 色彩通道可取。":
-         mode==="gray"?"灰階圖再轉灰階，權重不起作用。":
+        (mode==="channel"?"灰階圖已沒有顏色資訊可調整。":
+         mode==="gray"?"灰階圖再轉灰階，轉換方式不起作用。":
          "膚色資訊已遺失，無法膚色分割。")+
         "\n請先移除造成單通道的步驟，或清空流程重新開始。");
       return;}
