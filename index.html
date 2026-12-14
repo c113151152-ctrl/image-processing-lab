@@ -506,7 +506,7 @@ TECH.face={name:"臉部偵測（膚色分割）",group:"邊緣與偵測",out:3,n
      const cb=128-0.168736*r-0.331264*g+0.5*b;
      const cr=128+0.5*r-0.418688*g-0.081312*b;
      mask[i]=(cb>=cbLo&&cb<=cbHi&&cr>=crLo&&cr<=crHi&&r>60&&r>g&&r>b)?1:0;}
-   const seen=new Uint8Array(w*h),boxes=[];
+   const seen=new Uint8Array(w*h),boxes=[],comps=[];let skinCount=0;for(let i=0;i<w*h;i++)if(mask[i])skinCount++;
    for(let i=0;i<w*h;i++){if(!mask[i]||seen[i])continue;
      const stack=[i];seen[i]=1;let area=0,x0=w,x1=0,y0=h,y1=0;
      while(stack.length){const cur=stack.pop(),x=cur%w,y=(cur/w)|0;area++;
@@ -515,7 +515,7 @@ TECH.face={name:"臉部偵測（膚色分割）",group:"邊緣與偵測",out:3,n
          if(xx<0||yy<0||xx>=w||yy>=h)continue;const ni=yy*w+xx;
          if(mask[ni]&&!seen[ni]){seen[ni]=1;stack.push(ni);}}}
      const bw=x1-x0+1,bh=y1-y0+1,aspect=bw/Math.max(1,bh);
-     if(area>=w*h*p.minArea/100&&aspect>0.4&&aspect<2.2)boxes.push({x0,y0,x1,y1,area});}
+     comps.push({area,aspect});if(area>=w*h*p.minArea/100&&aspect>0.4&&aspect<2.2)boxes.push({x0,y0,x1,y1,area});}
    boxes.sort((a,b)=>b.area-a.area);
    const out=cloneImg(img);
    for(let i=0;i<w*h;i++)if(mask[i]){out.data[i*4]=out.data[i*4]*0.55+0;
@@ -528,7 +528,11 @@ TECH.face={name:"臉部偵測（膚色分割）",group:"邊緣與偵測",out:3,n
      for(let y=bx.y0;y<=bx.y1;y++)for(const x of[bx.x0+t,bx.x1-t]){
        if(x<0||x>=w)continue;const idx=(y*w+x)*4;
        out.data[idx]=45;out.data[idx+1]=230;out.data[idx+2]=210;}}
-   return{img:out,note:"框選出 <b>"+top.length+" 個</b>疑似臉部區域（膚色像素以青色標記）。"};}};
+   comps.sort((a,b)=>b.area-a.area);const big=comps[0],bigPct=big?big.area/(w*h)*100:0;
+   let why="";if(!top.length){if(!skinCount)why="目前寬容度下沒有像素落在膚色範圍，請調大膚色寬容度。";
+     else if(big&&bigPct<p.minArea)why="最大膚色區塊占全圖 "+bigPct.toFixed(2)+"%，小於最小臉部面積 "+p.minArea+"%，因此被過濾；調低最小面積（或調大寬容度讓更多膚色像素連成區塊）即可框出。";
+     else if(big)why="最大膚色區塊占 "+bigPct.toFixed(2)+"%，但長寬比 "+big.aspect.toFixed(2)+" 不在 0.4～2.2 臉部範圍內，因此未框選。";}
+   return{img:out,note:"框選出 <b>"+top.length+" 個</b>疑似臉部區域（膚色像素占全圖 "+(skinCount/(w*h)*100).toFixed(2)+"%，最大連通區塊占 "+bigPct.toFixed(2)+"%，以青色標記）。"+why};}};
 /* ---------- 四、進階應用 ---------- */
 /* K-means 定義：把像素顏色視為 RGB 空間的點，反覆「指派到最近中心 →
    以群內平均更新中心」，使群內平方距離總和最小；最後以中心色取代，顏色數降為 K。 */
