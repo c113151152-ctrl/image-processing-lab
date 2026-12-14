@@ -929,8 +929,12 @@ function renderKernel(box,text){
       const rgb=v>0?scale(posStops,t):v<0?scale(negStops,t):[26,39,69];
       cell.style.background="rgb("+rgb.join(",")+")";
       cell.style.color=t>0.72?"#10203a":"#e8f6ff";
-      cell.style.fontSize=(cellW<26?9:cellW<40?10.5:12.5)+"px";
-      cell.textContent=cellW<20?"":(Math.abs(v)>0&&Math.abs(v)<0.01?v.toFixed(5):(Math.round(v*1000)/1000).toString());
+      const fmt=x=>{if(x===0)return"0";
+        let t=Math.abs(x)<0.01?x.toFixed(5):x.toFixed(3);
+        return t.replace(/\.?0+$/,"");};
+      const txt=fmt(v),fs=cellW<26?9:cellW<40?10.5:12.5;
+      cell.style.fontSize=fs+"px";
+      cell.textContent=txt.length*fs*0.62<=cellW-4?txt:"";
       const label="權重 "+(v!==0&&Math.abs(v)<0.00001?v.toExponential(2):v);
       cell.addEventListener("mouseenter",e=>{tip.textContent=label;tip.style.display="block";
         cell.style.outline="2px solid #fff";cell.style.outlineOffset="-2px";});
