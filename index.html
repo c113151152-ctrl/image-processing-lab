@@ -229,11 +229,11 @@ const TECH = {
     R("strength","梯度強度",0,4,0.1,1),R("threshold","閾值",0,255,1,40),
     S("invert","顯示方式",["白邊黑底","黑邊白底"])]},
   canny:{name:"Canny 邊緣偵測",group:"邊緣與偵測",sub:"雙閾值 + 遲滯",params:[
-    R("high","高閾值",5,255,1,90),R("ratio","低閾值比例",0.05,0.95,0.05,0.4),
+    R("high","高閾值",5,255,1,30),R("ratio","低閾值比例",0.05,0.95,0.05,0.4),
     R("sigma","平滑 Sigma",0.3,4,0.1,1.4)]},
   hough:{name:"霍夫直線偵測",group:"邊緣與偵測",sub:"Hough Transform",params:[
-    R("threshold","邊緣閾值",5,220,1,70),R("lines","直線數量",1,40,1,8),
-    R("minVotes","最少票數",10,300,5,40)]},
+    R("threshold","邊緣閾值",5,220,1,45),R("lines","直線數量",1,40,1,8),
+    R("minVotes","最少票數",5,300,5,25)]},
   haar:{name:"Haar 特徵響應",group:"邊緣與偵測",sub:"積分影像",params:[
     S("type","特徵類型",["水平邊緣特徵","垂直邊緣特徵","水平線特徵","垂直線特徵","中心環繞特徵"]),
     R("size","特徵大小",3,21,2,5,{odd:true})]},
@@ -512,7 +512,7 @@ function houghLines(src,P){
   const isEdgeMap=dark/(sw*sh)>0.7;
   const pts=[];
   for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++)
-    if(mag[y*sw+x]>=P.threshold||(isEdgeMap&&graySmall[y*sw+x]>=200))pts.push([x,y]);
+    if(mag[y*sw+x]>=P.threshold||(isEdgeMap&&graySmall[y*sw+x]>=90))pts.push([x,y]);
   const thetas=180,cosT=[],sinT=[];
   for(let t=0;t<thetas;t++){const r=t*Math.PI/180;cosT.push(Math.cos(r));sinT.push(Math.sin(r));}
   const rhoMax=Math.ceil(Math.hypot(sw,sh)),rhoBins=rhoMax*2+1;
