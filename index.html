@@ -268,7 +268,8 @@ function convRGB(img,kernel,ks,offset=0){const w=img.width,h=img.height,r=(ks-1)
     out.data[(y*w+x)*4+c]=clamp(s);}
   for(let i=0;i<w*h;i++)out.data[i*4+3]=255;return out;}
 function kernelText(name,k,ks){let t=name+" Kernel（"+ks+"×"+ks+"）：\n";
-  for(let j=0;j<ks;j++){t+=k.slice(j*ks,(j+1)*ks).map(v=>v.toFixed(3).padStart(8)).join(" ")+"\n";}return t;}
+  const dec=Math.max(...k.map(v=>Math.abs(v)))<0.02?5:3;
+  for(let j=0;j<ks;j++){t+=k.slice(j*ks,(j+1)*ks).map(v=>v.toFixed(dec).padStart(9)).join(" ")+"\n";}return t;}
 /* 定義：高斯模糊以高斯函數 exp(-(x²+y²)/(2σ²)) 為權重做加權平均，
    權重正規化總和為 1；σ 越大權重越分散、越模糊。可分離為水平+垂直一維捲積。 */
 TECH.blur={name:"高斯模糊",group:"捲積與濾波",out:"same",
@@ -289,7 +290,13 @@ TECH.blur={name:"高斯模糊",group:"捲積與濾波",out:"same",
      out.data[(y*w+x)*4+c]=clamp(s);}
    for(let i=0;i<w*h;i++)out.data[i*4+3]=255;
    const k2=[];for(let j=0;j<p.size;j++)for(let i=0;i<p.size;i++)k2.push(k1[j]*k1[i]);
-   return{img:out,kernel:kernelText("高斯",k2,p.size)};}};
+   const sug=Math.min(21,2*Math.ceil(3*p.sigma)+1);
+   return{img:out,kernel:kernelText("高斯",k2,p.size),
+     note:"Sigma="+p.sigma+" 時高斯權重在半徑約 3σ="+(3*p.sigma).toFixed(1)+
+       " 之外趨近 0，建議 Kernel 約 "+sug+"×"+sug+" 即可完整涵蓋；"+
+       (p.size>sug?"目前 "+p.size+"×"+p.size+" 的最外圈權重極小、接近 0，放大 Kernel 幾乎不再改變結果。":
+        p.size<sug?"目前 Kernel 小於建議值，高斯尾巴被截斷，實際模糊程度小於 Sigma 標示。":
+        "目前 Kernel 大小剛好涵蓋主要權重。")};}};
 /* 定義：銳化 = 原圖 + a×(原圖-模糊圖) 的高頻強化；
    十字拉普拉斯 Kernel 中心 1+4a、上下左右 -a、總和 1，平坦區不變。 */
 TECH.sharpen={name:"銳化",group:"捲積與濾波",out:"same",
@@ -884,7 +891,7 @@ function renderKernel(box,text){
   lastKernelText=text;
   box.innerHTML="";
   const legend=document.createElement("div");legend.className="k-legend";
-  legend.textContent="色塊：青綠＝正權重、紅色＝負權重、深灰＝0；顏色越濃，權重絕對值越大（同表內相對比較）。";
+  legend.textContent="色塊：青綠＝正權重、紅色＝負權重、深灰＝0；顏色越濃，權重絕對值越大（同表內相對比較）。高斯尾巴趨近 0，最外圈權重極小、接近 0 是正常現象。";
   box.appendChild(legend);
   const zoom=document.createElement("div");zoom.className="k-zoom";
   const mkZoom=(label,fn)=>{const b=document.createElement("button");
@@ -910,7 +917,7 @@ function renderKernel(box,text){
     grid.style.gridTemplateColumns="repeat("+cols+","+cellW+"px)";
     for(const row of rows)for(const v of row){
       const cell=document.createElement("div");cell.className="k-cell";
-      const a=0.08+0.82*Math.sqrt(Math.abs(v)/max);
+      const a=0.10+0.80*Math.pow(Math.abs(v)/max,0.35);
       cell.style.background=v>0?"rgba(45,212,191,"+a+")"
         :v<0?"rgba(251,113,133,"+a+")":"#1a2745";
       cell.style.fontSize=(cellW<26?9:cellW<40?10.5:12.5)+"px";
