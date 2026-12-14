@@ -879,7 +879,7 @@ function process(){
   if(kernel){renderKernel(kb,kernel);kp.style.display="block";}
   else kp.style.display="none";
 }
-let kernelCell=null,lastKernelText="",lastKernelCols=0;
+let kernelCell=null,lastKernelText="",lastKernelCols=0,kernelShownCell=56;
 function renderKernel(box,text){
   lastKernelText=text;
   box.innerHTML="";
@@ -889,7 +889,7 @@ function renderKernel(box,text){
   const zoom=document.createElement("div");zoom.className="k-zoom";
   const mkZoom=(label,fn)=>{const b=document.createElement("button");
     b.textContent=label;b.addEventListener("click",fn);return b;};
-  const curCell=()=>kernelCell||56;
+  const curCell=()=>kernelShownCell;
   zoom.append(
     mkZoom("－ 縮小",()=>{kernelCell=Math.max(16,Math.round(curCell()*0.8));renderKernel(box,lastKernelText);}),
     mkZoom("＋ 放大",()=>{kernelCell=Math.min(90,Math.round(curCell()*1.25));renderKernel(box,lastKernelText);}),
@@ -906,7 +906,7 @@ function renderKernel(box,text){
     if(cols!==lastKernelCols){lastKernelCols=cols;kernelCell=null;}
     const avail=(box.parentElement.clientWidth||box.clientWidth||560)-86;
     const fit=Math.floor((avail-(cols-1)*3)/cols);
-    const cellW=kernelCell||Math.max(16,Math.min(56,fit));
+    const cellW=kernelCell||Math.max(16,Math.min(56,fit));kernelShownCell=cellW;
     grid.style.gridTemplateColumns="repeat("+cols+","+cellW+"px)";
     for(const row of rows)for(const v of row){
       const cell=document.createElement("div");cell.className="k-cell";
