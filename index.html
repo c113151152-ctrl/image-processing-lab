@@ -505,10 +505,14 @@ function houghLines(src,P){
   const tmp=document.createElement("canvas");tmp.width=sw;tmp.height=sh;
   const tctx=tmp.getContext("2d",{willReadFrequently:true});
   tctx.drawImage(imgToCanvas(src),0,0,sw,sh);
-  const {mag}=sobelMag(toGrayArray(tctx.getImageData(0,0,sw,sh)),sw,sh);
+  const small=tctx.getImageData(0,0,sw,sh),graySmall=toGrayArray(small);
+  const {mag}=sobelMag(graySmall,sw,sh);
+  let dark=0;
+  for(let i=0;i<sw*sh;i++)if(graySmall[i]<40)dark++;
+  const isEdgeMap=dark/(sw*sh)>0.7;
   const pts=[];
   for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++)
-    if(mag[y*sw+x]>=P.threshold)pts.push([x,y]);
+    if(mag[y*sw+x]>=P.threshold||(isEdgeMap&&graySmall[y*sw+x]>=200))pts.push([x,y]);
   const thetas=180,cosT=[],sinT=[];
   for(let t=0;t<thetas;t++){const r=t*Math.PI/180;cosT.push(Math.cos(r));sinT.push(Math.sin(r));}
   const rhoMax=Math.ceil(Math.hypot(sw,sh)),rhoBins=rhoMax*2+1;
