@@ -36,6 +36,9 @@ h2{font-size:19px;margin:0 0 12px}h2 .n{color:var(--accent);margin-right:6px}.hi
 input[type=range]{width:100%;accent-color:var(--accent)}input[type=number]{background:#0b1220;color:var(--accent);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:16px;text-align:center;width:100%}
 input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--muted);font-size:13.5px;margin-top:4px}
 .param select,.param input[type=text]{width:100%;margin-top:5px}
+.choice-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.choice-row button{min-width:52px;padding:8px 12px}
+.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
 .kernel{white-space:pre-wrap;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:monospace;font-size:13px}
 .snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -59,7 +62,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <div><h3>處理結果 <span id="dst-name">—</span></h3><canvas class="view" id="dst"></canvas></div>
     </div>
     <div class="metrics">
-      <span>影像尺寸 <b id="m-size">—</b></span><span>啟用步驟 <b id="m-steps">—</b></span>
+      <span>影像尺寸 <b id="m-size">—</b></span><span>流程步驟 <b id="m-steps">—</b></span>
       <span>結果通道 <b id="m-channels">—</b></span><span>平均亮度 <b id="m-mean">—</b></span>
       <span>運算時間 <b id="m-time">—</b></span>
     </div>
@@ -92,7 +95,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button id="reset-params">↺ 重置全部參數</button><button id="reset-pipeline">恢復預設流程</button>
       <button id="clear-pipeline">清空流程</button><button id="expand-all">全部展開</button><button id="collapse-all">全部收合</button>
     </div>
-    <p class="hint">點步驟標題列可展開／收合參數；左側結果圖固定顯示，調整時不用捲動。參數可用滑桿或直接輸入數值，輸入錯誤會自動修正。</p>
+    <p class="hint">點步驟標題列可展開／收合參數；左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。</p>
     <div id="pipeline"></div>
   </section>
   <section class="panel">
@@ -764,12 +767,25 @@ function renderPipeline(){
       if(def.kind==="range"){
         const note=document.createElement("span");note.className="range-note";
         const dec=(String(def.step).split(".")[1]||"").length;
-        note.textContent="範圍 "+def.min+" ～ "+def.max+(def.odd?"（奇數）":"")+
+        const cc=Math.round((def.max-def.min)/def.step)+1;
+        note.textContent=cc<=10?"點選即可（共 "+cc+" 個值）"
+          :"範圍 "+def.min+" ～ "+def.max+(def.odd?"（奇數）":"")+
           (dec>0?"・可調整到小數點後 "+dec+" 位（每格 "+def.step+"）"
                 :"・整數調整（每格 "+def.step+"）");
         label.appendChild(note);}
       row.appendChild(label);
-      if(def.kind==="range"){
+      const choiceCount=def.kind==="range"?Math.round((def.max-def.min)/def.step)+1:0;
+      if(def.kind==="range"&&choiceCount<=10){
+        const row2=document.createElement("div");row2.className="choice-row";
+        for(let i=0;i<choiceCount;i++){
+          const v=+(def.min+i*def.step).toFixed(6);
+          const b=document.createElement("button");b.textContent=v;
+          if(v===layer.params[def.k])b.className="active";
+          b.addEventListener("click",()=>{
+            layer.params[def.k]=v;renderPipeline();process();});
+          row2.appendChild(b);}
+        row.appendChild(row2);
+      }else if(def.kind==="range"){
         const controls=document.createElement("div");controls.className="controls";
         const slider=document.createElement("input");
         slider.type="range";slider.min=def.min;slider.max=def.max;slider.step=def.step;
@@ -840,10 +856,14 @@ function process(){
   for(let i=0;i<gray.length;i++){hist[Math.round(clamp(gray[i]))]++;sum+=gray[i];}
   drawHist(hist);
   $("m-size").textContent=img.width+" × "+img.height;
-  $("m-steps").textContent=active.length+" / "+pipeline.length+" 步";
+  const disabled=pipeline.length-active.length;
+  $("m-steps").textContent=pipeline.length===0?"0 步（顯示原圖）"
+    :disabled===0?pipeline.length+" 步（全部啟用）"
+    :"啟用 "+active.length+" 步（共 "+pipeline.length+" 步，停用 "+disabled+" 步）";
   const finalCh=channelFlow().final;
-  $("m-channels").textContent=finalCh+" 通道（約 "+
-    Math.round(img.width*img.height*finalCh/1024)+" KB，未壓縮）";
+  $("m-channels").textContent=finalCh===1
+    ?"1 通道＝灰階（每像素 1 個亮度值，約 "+Math.round(img.width*img.height/1024)+" KB）"
+    :"3 通道＝彩色 RGB（每像素 R／G／B 三個值，約 "+Math.round(img.width*img.height*3/1024)+" KB）";
   $("m-mean").textContent=(sum/gray.length).toFixed(1);
   $("m-time").textContent=Math.max(1,Math.round(performance.now()-t0))+" ms";
   $("explain").innerHTML=notes.length
