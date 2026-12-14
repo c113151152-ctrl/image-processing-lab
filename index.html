@@ -158,7 +158,7 @@
         <h2><span class="step">1</span>選擇影像</h2>
         <div class="drop" id="drop">
           <strong>點擊上傳</strong>或把圖片拖曳到這裡<br>
-          <small>支援 JPG / PNG，影像只在你的瀏覽器處理，不會上傳到伺服器</small>
+          <small>支援 JPG / PNG，影像只在你的瀏覽器處理，不會上傳到伺服器；長邊超過 900px 會等比例縮小以維持即時運算速度</small>
         </div>
         <input type="file" id="file" accept="image/*" class="hidden">
         <div class="samples">
@@ -217,7 +217,7 @@
         <details>
           <summary style="cursor:pointer;font-size:17px;font-weight:700">處理結果的灰階直方圖（點此展開／收合）</summary>
           <canvas id="hist" width="900" height="220" style="margin-top:12px"></canvas>
-          <p class="hint" style="margin:10px 0 0">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量。
+          <p class="hint" style="margin:10px 0 0">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量（以平方根縮放顯示，避免少數高峰遮住其他分布）。
             加入「直方圖等化」步驟時，可觀察分布如何被拉開、對比如何提升。</p>
         </details>
       </section>
@@ -1033,8 +1033,20 @@ function buildModes(){
 
 
 /* 每個參數範圍的設計理由，顯示在滑桿下方 */
-function paramWhy(def){
+function paramWhy(def,mode){
   const L=def.label;
+  if(mode==="gray") return "為何是此範圍：權重 0～1 表示該通道在亮度中的占比，程式會除以三權重總和正規化，所以重點是三者比例而非絕對值；預設 0.299／0.587／0.114 依人眼敏感度（綠色最高），某權重設 0 即完全忽略該通道，三者全 0 時退回不除（全黑）。";
+  if(mode==="point") return "為何是此範圍：強度係數 c=1 為標準轉換形式；c 越大轉換曲線越陡、效果越強，0.1 接近微調，3 已接近極端壓縮／拉伸。";
+  if(mode==="sharpen") return "為何是此範圍：強度 a=0 為原圖、1 為標準銳化；2～4 為刻意放大的過度銳化，會出現光暈並放大雜訊，方便觀察。";
+  if(mode==="emboss"&&/強度/.test(L)) return "為何是此範圍：強度放大方向梯度，1 為標準浮雕對比；太小浮雕不明顯，太大邊緣明暗截斷成純黑／純白。";
+  if(mode==="sobel"&&/強度/.test(L)) return "為何是此範圍：梯度強度倍率，0 為全黑、1 為原始梯度（已除以 4 正規化）；放大可讓弱邊緣超過閾值被保留。";
+  if(mode==="sobel"&&/閾值/.test(L)) return "為何是此範圍：閾值以正規化梯度（|G|/4）為尺度，0 保留所有梯度（含雜訊），255 只剩最強邊緣；典型取 30～80。";
+  if(mode==="canny"&&/高閾值/.test(L)) return "為何是此範圍：高閾值以正規化梯度（|G|/4）為尺度，≥此值為強邊緣；太低雜訊邊緣變多，太高弱邊緣被漏掉，典型取 30～100。";
+  if(mode==="hough"&&/閾值/.test(L)) return "為何是此範圍：邊緣閾值以正規化 Sobel 梯度（|G|/4）為尺度；太低邊緣點過多、投票雜訊大，太高只剩最強輪廓、直線可能斷裂。";
+  if(mode==="watermark"&&/大小倍率/.test(L)) return "為何是此範圍：文字大小以影像寬度／14 為基準的倍率，0.3 為低調小字，3 為醒目大字；再大會遮住主體。";
+  if(mode==="watermark"&&/間距倍率/.test(L)) return "為何是此範圍：平鋪間距倍率，越小文字越密集、保護越強但越干擾觀看；越大越稀疏。";
+  if(mode==="rotate"&&/縮放/.test(L)) return "為何是此範圍：0.2 倍已很小、2.5 倍放大後像素化明顯且超出畫面被裁切；1 為原始大小。";
+
   if(/低閾值比例/.test(L)) return "為何是此範圍：低閾值＝高閾值×此比例，典型取 0.4～0.5；接近 0 會保留大量弱邊緣與雜訊，接近 1 則遲滯效果消失、邊緣易斷裂。";
   if(/等化強度/.test(L)) return "為何是此範圍：0 為原圖、1 為完全等化；中間值混合可避免等化過度強化雜訊與色偏。";
   if(/膚色寬容度/.test(L)) return "為何是此範圍：1 為標準 Cb–Cr 膚色範圍；調大擴大接受範圍（適合光線／膚色差異，但誤判增加），調小則更嚴格。";
@@ -1065,10 +1077,29 @@ function paramWhy(def){
   return "為何是此範圍：下限接近不處理／最弱效果，上限刻意放大到效果明顯甚至過度，方便比較；再超出多半只會失真或讓運算變慢。";
 }
 
+
+/* 下拉／文字參數的說明 */
+function selectWhy(def,mode){
+  const L=def.label;
+  if(mode==="channel") return "說明：選一個通道單獨檢視，它本身就是一張灰階圖，越亮代表該成分越強；HSV 三項分別是色相、飽和度、明度。";
+  if(mode==="histeq") return "說明：RGB 分別等化效果強但可能改變色調；僅亮度等化依比例縮放三通道，較保留色彩。";
+  if(mode==="threshold") return "說明：全域閾值適合光照均勻；自適應以區塊平均為基準，適合光照不均；反轉則黑白互換。";
+  if(mode==="point") return "說明：負片反轉明暗；對數拉開暗部；平方根提亮；平方壓暗；指數強化亮部對比。強度係數=1 為標準形式。";
+  if(mode==="emboss") return "說明：選擇浮雕光源／梯度方向，共 8 個方向，邊緣亮暗側隨方向改變。";
+  if(mode==="morph") return "說明：侵蝕縮小亮區、膨脹擴大亮區、開運算去小亮點、閉運算填小黑洞、梯度擷取輪廓（先轉灰階）。";
+  if(mode==="sobel") return "說明：白邊黑底適合後續偵測（如霍夫）；黑邊白底接近素描效果。";
+  if(mode==="haar") return "說明：水平／垂直邊緣特徵反應明暗交界，線特徵反應細線，中心環繞反應中心與周圍差異；顯示的是響應圖，不是分類器。";
+  if(mode==="fft") return "說明：振幅頻譜看頻率組成（中心低頻、外圍高頻）；低通平滑、高通突顯邊緣，截止半徑決定保留範圍。";
+  if(mode==="rotate") return "說明：翻轉在旋轉／縮放同時套用；水平翻轉左右鏡像、垂直翻轉上下鏡像。";
+  if(mode==="lsb") return "說明：選擇把文字位元寫入哪個顏色通道的最低有效位；擷取時需用同一通道，後續處理會破壞資訊。";
+  if(def.kind==="text") return "說明：可輸入中英文；留空時程式使用預設文字。";
+  return "說明：選擇此步驟的運算方式，結果即時更新。";
+}
+
 function renderPipeline(){
   const box=$("pipeline");box.innerHTML="";
   if(!pipeline.length){
-    box.innerHTML='<div class="empty">目前沒有處理步驟，右側顯示原圖。<br>點選上方任一技術加入流程。</div>';
+    box.innerHTML='<div class="empty">目前沒有處理步驟，左側顯示原圖。<br>從上方下拉選單選擇技術後按「＋ 加入流程」。</div>';
     return;
   }
   pipeline.forEach((layer,idx)=>{
@@ -1145,7 +1176,7 @@ function renderPipeline(){
         controls.append(slider,numInput);
         row.appendChild(controls);
         const why=document.createElement("div");why.className="param-why";
-        why.textContent=paramWhy(def);
+        why.textContent=paramWhy(def,layer.mode);
         row.appendChild(why);
       }else if(def.kind==="select"){
         const sel=document.createElement("select");
@@ -1160,6 +1191,9 @@ function renderPipeline(){
           process();
         });
         row.appendChild(sel);
+        const why=document.createElement("div");why.className="param-why";
+        why.textContent=selectWhy(def,layer.mode);
+        row.appendChild(why);
       }else{
         const txt=document.createElement("input");
         txt.type="text";txt.value=layer.params[def.key];txt.maxLength=60;
@@ -1168,6 +1202,9 @@ function renderPipeline(){
           scheduleProcess();
         });
         row.appendChild(txt);
+        const why=document.createElement("div");why.className="param-why";
+        why.textContent=selectWhy(def,layer.mode);
+        row.appendChild(why);
       }
       body.appendChild(row);
     }
@@ -1215,7 +1252,7 @@ function process(){
   $("explain").innerHTML=notes.length
     ?notes.map((n,i)=>"<h4>步驟 "+(i+1)+"："+n.name+"</h4>"+EXPLAIN[n.mode]+
         (n.note?"<br>"+n.note:"")).join("")
-    :"目前沒有啟用的處理步驟。點選左側技術加入流程，即可開始實驗。";
+    :"目前沒有啟用的處理步驟。從右側下拉選單加入技術，即可開始實驗。";
   const kb=$("kernel-box");
   if(kernelText){kb.textContent=kernelText;kb.classList.remove("hidden");}
   else kb.classList.add("hidden");
@@ -1271,6 +1308,7 @@ drop.addEventListener("drop",e=>{
 });
 fileInput.addEventListener("change",()=>{
   if(fileInput.files[0])loadFile(fileInput.files[0]);
+  fileInput.value="";
 });
 function loadFile(file){
   if(!file.type.startsWith("image/")){alert("請選擇圖片檔案（JPG / PNG）");return;}
