@@ -879,7 +879,7 @@ function process(){
   if(kernel){renderKernel(kb,kernel);kp.style.display="block";}
   else kp.style.display="none";
 }
-let kernelCell=null,lastKernelText="";
+let kernelCell=null,lastKernelText="",lastKernelCols=0;
 function renderKernel(box,text){
   lastKernelText=text;
   box.innerHTML="";
@@ -903,7 +903,8 @@ function renderKernel(box,text){
     const max=Math.max(...rows.flat().map(v=>Math.abs(v)),1e-9);
     const grid=document.createElement("div");grid.className="k-grid";
     const cols=rows[0].length;
-    const avail=(box.parentElement.clientWidth||box.clientWidth||560)-52;
+    if(cols!==lastKernelCols){lastKernelCols=cols;kernelCell=null;}
+    const avail=(box.parentElement.clientWidth||box.clientWidth||560)-86;
     const fit=Math.floor((avail-(cols-1)*3)/cols);
     const cellW=kernelCell||Math.max(16,Math.min(56,fit));
     grid.style.gridTemplateColumns="repeat("+cols+","+cellW+"px)";
