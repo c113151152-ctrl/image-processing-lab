@@ -1007,9 +1007,14 @@ function buildTechSelect(){
       sel.appendChild(groupEl);}
     const o=document.createElement("option");
     o.value=mode;o.textContent=tech.name;groupEl.appendChild(o);}
-  sel.addEventListener("change",()=>{
-    const mode=sel.value;sel.value="";
+  let lastAdd={mode:"",time:0};
+  const addSelected=()=>{
+    const mode=sel.value;
     if(!mode||!TECH[mode])return;
+    const now=Date.now();
+    if(mode===lastAdd.mode&&now-lastAdd.time<500)return;
+    lastAdd={mode,time:now};
+    setTimeout(()=>{sel.value="";},0);
     if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
     if(channelFlow().final===1&&TECH[mode].needsColor){
       alert("目前流程結果已是單通道灰階，加入「"+TECH[mode].name+"」沒有意義："+
@@ -1021,7 +1026,9 @@ function buildTechSelect(){
     for(const layer of pipeline)layer.collapsed=true;
     pipeline.push(makeLayer(mode));
     renderPipeline();process();
-  });
+  };
+  sel.addEventListener("change",addSelected);
+  sel.addEventListener("input",addSelected);
 }
 $("reset-params").addEventListener("click",()=>{
   for(const layer of pipeline)layer.params=defaultParams(layer.mode);
