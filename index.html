@@ -103,7 +103,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
     <p class="hint">點步驟標題列可展開／收合參數；左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。</p>
     <div id="pipeline"></div>
   </section>
-  <details class="panel" id="kernel-panel" style="display:none"><summary>目前 Kernel（捲積權重，點此展開）</summary><div id="kernel-box" class="kernel"></div></details>
+  <details class="panel" id="kernel-panel" style="display:none"><summary>各步驟 Kernel（捲積權重，點此展開）</summary><div id="kernel-box" class="kernel"></div></details>
   <section class="panel">
     <h2><span class="n">4</span>暫存的處理結果</h2>
     <div id="snapshots" class="snaps"></div>
@@ -849,18 +849,18 @@ function process(){
   if(!srcImg)return;
   const t0=performance.now();
   let img=cloneImg(srcImg);              /* 疊加：每步輸入 = 上一步輸出 */
-  const notes=[],active=[];let kernel="";
-  for(const layer of pipeline){
-    if(!layer.enabled)continue;
+  const notes=[],active=[],kernels=[];
+  pipeline.forEach((layer,idx)=>{
+    if(!layer.enabled)return;
     active.push(TECH[layer.mode].name);
     try{
       const r=TECH[layer.mode].apply(img,layer.params);
-      img=r.img;if(r.kernel)kernel=r.kernel;
+      img=r.img;if(r.kernel)kernels.push("步驟 "+(idx+1)+"："+TECH[layer.mode].name+"\n"+r.kernel);
       notes.push({mode:layer.mode,name:TECH[layer.mode].name,note:r.note||""});
     }catch(err){
       notes.push({mode:layer.mode,name:TECH[layer.mode].name,
         note:"此步驟演算時發生問題，已略過（不影響其他步驟）。"});}
-  }
+  });
   dstImg=img;
   drawTo($("src"),srcImg);drawTo($("dst"),img);
   $("src-name").textContent=srcName;
@@ -884,12 +884,14 @@ function process(){
         "</p><p>"+TECH[n.mode].explain+"</p>"+(n.note?"<p>"+n.note+"</p>":"")).join("")
     :"目前沒有啟用的處理步驟。從右側下拉選單加入技術，即可開始實驗。";
   const kb=$("kernel-box"),kp=$("kernel-panel");
-  if(kernel){renderKernel(kb,kernel);kp.style.display="block";}
+  if(kernels.length){renderKernel(kb,kernels.join("\n"));kp.style.display="block";}
   else kp.style.display="none";
 }
-let kernelCell=null,lastKernelText="",lastKernelCols=0,kernelShownCell=56;
+let kernelCell=null,lastKernelText="",lastKernelSig="",kernelShownCell=56;
 function renderKernel(box,text){
   lastKernelText=text;
+  const sig=text.split("\n").map(l=>l.trim().split(/\s+/).filter(x=>x!==""&&Number.isFinite(Number(x))).length).join(",");
+  if(sig!==lastKernelSig){lastKernelSig=sig;kernelCell=null;}
   box.innerHTML="";
   const legend=document.createElement("div");legend.className="k-legend";
   legend.textContent="色塊：正權重由深藍→藍→青綠→綠→黃、負權重由深藍→紫→紅→橘→淺黃，越接近黃色絕對值越大，深灰藍＝0（同表內相對比較）。滑鼠移到任一色塊立即顯示該點權重。高斯尾巴趨近 0，最外圈接近 0 是正常現象。";
@@ -911,7 +913,6 @@ function renderKernel(box,text){
     const max=Math.max(...rows.flat().map(v=>Math.abs(v)),1e-9);
     const grid=document.createElement("div");grid.className="k-grid";
     const cols=rows[0].length;
-    if(cols!==lastKernelCols){lastKernelCols=cols;kernelCell=null;}
     const avail=(box.parentElement.clientWidth||box.clientWidth||560)-86;
     const fit=Math.floor((avail-(cols-1)*3)/cols);
     const cellW=kernelCell||Math.max(16,Math.min(56,fit));kernelShownCell=cellW;
