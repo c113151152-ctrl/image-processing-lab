@@ -393,7 +393,7 @@ TECH.hough={name:"霍夫直線偵測",group:"邊緣與偵測",out:3,
  params:[
   R("edge","邊緣閾值",5,220,1,45,"以正規化 Sobel 梯度 |G|/4 為尺度；太低邊緣點過多、投票雜訊大，太高直線可能斷裂。"),
   R("lines","直線數量",1,40,1,12,"只保留票數最高的主要直線，避免畫面被線條塞滿；上限 40 已足夠呈現複雜場景。"),
-  R("votes","最少票數",5,300,1,25,"票數太低偵測出雜訊直線，太高連主要直線都找不到；5～300 涵蓋寬鬆到嚴格。")],
+  R("votes","最少票數",5,300,1,18,"票數太低偵測出雜訊直線，太高連主要直線都找不到；5～300 涵蓋寬鬆到嚴格。")],
  apply(img,p){const scale=Math.min(1,420/img.width);
    const w=Math.max(2,Math.round(img.width*scale)),h=Math.max(2,Math.round(img.height*scale));
    const small=makeImg(w,h);
@@ -419,7 +419,7 @@ TECH.hough={name:"霍夫直線偵測",group:"邊緣與偵測",out:3,
    peaks.sort((a,b)=>b.v-a.v);
    const chosen=[];
    for(const pk of peaks){if(chosen.length>=p.lines)break;
-     if(chosen.some(c=>Math.abs(c.r-pk.r)<12&&Math.min(Math.abs(c.t-pk.t),180-Math.abs(c.t-pk.t))<10))continue;
+     if(chosen.some(c=>Math.abs(c.r-pk.r)<8&&Math.min(Math.abs(c.t-pk.t),180-Math.abs(c.t-pk.t))<6))continue;
      chosen.push(pk);}
    const out=cloneImg(img),W=img.width,H=img.height;
    const plot=(x,y)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
@@ -659,10 +659,10 @@ let layerSeq=0;
 const defaultParams=mode=>Object.fromEntries(TECH[mode].params.map(d=>[d.k,d.def]));
 const makeLayer=mode=>({id:++layerSeq,mode,enabled:true,collapsed:false,params:defaultParams(mode)});
 let pipeline=[makeLayer("blur")];
-let srcImg=null,srcName="範例：風景",dstImg=null;
+let srcImg=null,srcName="範例：風景",dstImg=null,srcChannels=3;
 
 function channelFlow(){
-  let ch=3;const flows={};
+  let ch=srcChannels;const flows={};
   for(const layer of pipeline){
     if(!layer.enabled){flows[layer.id]=null;continue;}
     const tech=TECH[layer.mode];
@@ -853,7 +853,7 @@ function setSource(img,name){
       out.data.set(img.data.subarray((sy*img.width+sx)*4,(sy*img.width+sx)*4+4),(y*w+x)*4);}
     srcImg=out;
   }else srcImg=cloneImg(img);
-  srcName=name;process();
+  srcName=name;srcChannels=3;process();
 }
 /* 範例圖（程式繪製） */
 function makeSample(kind){
@@ -939,10 +939,10 @@ function saveSnapshot(auto){
   const label=(auto?"（自動）":"")+chainLabel();
   const dataUrl=imgToDataUrl(dstImg);
   const last=snapshots[snapshots.length-1];
-  if(auto&&last&&last.dataUrl===dataUrl&&last.label===label)return;
+  if(auto&&last&&last.dataUrl===dataUrl)return;
   snapshots.push({id:++snapSeq,label,dataUrl,
     sourceDataUrl:imgToDataUrl(srcImg),sourceName:srcName,
-    pipeline:JSON.parse(JSON.stringify(pipeline))});
+    pipeline:JSON.parse(JSON.stringify(pipeline)),channels:channelFlow().final,srcChannels});
   if(snapshots.length>12)snapshots.shift();
   renderSnapshots();
 }
@@ -961,13 +961,13 @@ function renderSnapshots(){
       b.textContent=label;b.addEventListener("click",fn);return b;};
     card.append(im,t,
       mk("回到此處理",()=>dataUrlToImg(snap.sourceDataUrl,img=>{
-        srcImg=img;srcName=snap.sourceName;
+        srcImg=img;srcName=snap.sourceName;srcChannels=snap.srcChannels||3;
         pipeline=JSON.parse(JSON.stringify(snap.pipeline));
         layerSeq=Math.max(layerSeq,...pipeline.map(l=>l.id),0);
         renderPipeline();process();})),
       mk("設為新原圖",()=>{saveSnapshot(true);
         dataUrlToImg(snap.dataUrl,img=>{
-          srcImg=img;srcName="暫存結果 #"+snap.id;pipeline=[];
+          srcImg=img;srcName="暫存結果 #"+snap.id;srcChannels=snap.channels||3;pipeline=[];
           renderPipeline();process();});}),
       mk("下載",()=>{const a=document.createElement("a");
         a.download="snapshot-"+snap.id+".png";a.href=snap.dataUrl;a.click();}),
@@ -1046,7 +1046,7 @@ $("snapshot-btn").addEventListener("click",()=>saveSnapshot(false));
 $("use-result-btn").addEventListener("click",()=>{
   if(!dstImg)return;
   saveSnapshot(true);
-  srcImg=cloneImg(dstImg);srcName="處理結果（新原圖）";pipeline=[];
+  srcChannels=channelFlow().final;srcImg=cloneImg(dstImg);srcName="處理結果（新原圖）";pipeline=[];
   renderPipeline();process();});
 buildTechSelect();
 renderPipeline();
