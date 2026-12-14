@@ -150,22 +150,18 @@ TECH.gray={name:"灰階轉換",group:"基礎與點運算",out:1,needsColor:true,
      else y=(Math.max(r,gg,b)+Math.min(r,gg,b))/2;
      g[i]=y*p.gain;}
    return{img:imgFromGray(g,img.width,img.height)};}};
-/* 定義：色彩通道是記錄單一顏色／亮度成分的獨立圖層（矩陣）；
-   把 RGB 拆開看，每個通道本身就是一張灰階圖，越亮代表該成分越強。 */
-TECH.channel={name:"色彩通道",group:"基礎與點運算",out:1,needsColor:true,
- def:"取出 RGB／HSV 的單一通道檢視；單一通道本身就是一張灰階圖，越亮代表該成分越強。",
- explain:"通道是記錄單一成分的獨立矩陣。RGB 有紅、綠、藍 3 個通道，拆開後每個通道都是灰階圖。HSV 則把顏色拆成色相 H（0～360°，本程式映射到 0～255）、飽和度 S、明度 V=max(R,G,B)；無彩色像素的色相無定義，顯示為 0。",
- params:[S("type","通道",["R 通道","G 通道","B 通道","HSV 色相 H","HSV 飽和度 S","HSV 明度 V"],0,
-   "HSV 三項分別是色相（0～360° 映射到 0～255）、飽和度、明度（V=max(R,G,B)）。")],
- apply(img,p){const g=new Float32Array(img.width*img.height),d=img.data;
-   for(let i=0;i<g.length;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];
-     if(p.type<3){g[i]=d[i*4+p.type];continue;}
-     const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),df=mx-mn;
-     if(p.type===5)g[i]=mx;
-     else if(p.type===4)g[i]=mx===0?0:df/mx*255;
-     else{let h=0;if(df>0){if(mx===r)h=((gg-b)/df)%6;else if(mx===gg)h=(b-r)/df+2;else h=(r-gg)/df+4;h*=60;if(h<0)h+=360;}
-       g[i]=h/360*255;}}
-   return{img:imgFromGray(g,img.width,img.height)};}};
+/* 定義：色彩通道是記錄顏色成分的獨立圖層（矩陣）；RGB 有 R、G、B 3 個通道。
+   本功能分別調整三通道增益，使某種顏色更明顯或減弱，輸出仍為 3 通道。 */
+TECH.channel={name:"色彩通道",group:"基礎與點運算",out:3,needsColor:true,
+ def:"分別調整 R、G、B 三個色彩通道的強度，使某種顏色更明顯或減弱，輸出仍是 3 通道彩色圖。",
+ explain:"色彩通道是影像記錄顏色成分的獨立圖層：RGB 彩色影像有紅（R）、綠（G）、藍（B）3 個通道，每個像素存三個數值。本功能分別把每個通道乘上增益：增益大於 1 使該顏色更明顯（例如調高 R 讓畫面偏紅、紅色物體更突出），小於 1 減弱該顏色，設 0 完全移除該通道；三個增益相同時只改變整體亮度。與灰階轉換不同：灰階是把三通道合併成 1 個亮度值，色彩通道調整保留 3 通道與顏色資訊。增益過高會使該通道飽和截斷為 255，細節遺失。",
+ params:[
+  R("gr","R 通道增益（紅色）",0,2,0.001,1,"1 為原始紅色強度；調高使紅色更明顯、畫面偏紅，調低減弱紅色，0 完全移除紅色通道；上限 2 為加倍，再高多數像素會飽和為 255。"),
+  R("gg","G 通道增益（綠色）",0,2,0.001,1,"1 為原始綠色強度；調高使綠色更明顯、畫面偏綠（植物、草地更突出），調低減弱綠色，0 完全移除綠色通道。"),
+  R("gb","B 通道增益（藍色）",0,2,0.001,1,"1 為原始藍色強度；調高使藍色更明顯、畫面偏藍（天空、水面更突出），調低減弱藍色，0 完全移除藍色通道。")],
+ apply(img,p){const out=cloneImg(img),d=out.data;
+   for(let i=0;i<d.length;i+=4){d[i]=clamp(d[i]*p.gr);d[i+1]=clamp(d[i+1]*p.gg);d[i+2]=clamp(d[i+2]*p.gb);}
+   return{img:out};}};
 /* 定義：對比是亮暗差異程度；線性映射 t=(in-128)*contrast+128+brightness，
    Gamma 是冪次映射 out=255*(in/255)^gamma，gamma<1 提亮暗部、>1 壓暗。 */
 TECH.contrast={name:"對比 / Gamma",group:"基礎與點運算",out:"same",
