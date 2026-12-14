@@ -17,6 +17,11 @@ header{padding:22px 20px 6px;max-width:1440px;margin:auto}h1{margin:0;font-size:
 button,select,input[type=text]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-size:15px}
 button{cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:linear-gradient(90deg,#0d9488,#0284c7);border:none;font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row select{flex:1;min-width:0}
+.tech-toggle{width:100%;text-align:left;font-weight:700}
+.tech-list{display:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px;max-height:46vh;overflow:auto;background:#0b1220}
+.tech-list.open{display:block}.tech-group{color:var(--accent);font-weight:700;font-size:13.5px;margin:10px 6px 4px}
+.tech-item{display:block;width:100%;text-align:left;border:none;background:transparent;padding:8px 10px;border-radius:8px}
+.tech-item:hover{background:var(--panel2)}
 h2{font-size:19px;margin:0 0 12px}h2 .n{color:var(--accent);margin-right:6px}.hint{color:var(--muted);font-size:14px}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;margin-bottom:10px}
 .drop.over{border-color:var(--accent);color:var(--text)}
@@ -78,7 +83,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
   </section>
   <section class="panel">
     <h2><span class="n">2</span>加入處理技術</h2>
-    <div class="row"><select id="tech-select"></select></div>
+    <button id="tech-toggle" class="tech-toggle">＋ 點選加入處理技術 ▾</button><div id="tech-list" class="tech-list"></div>
     <p class="hint">在選單點選技術就直接加入流程最後，輸入是上一步處理過的圖；可重複選同一種技術疊加。</p>
   </section>
   <section class="panel">
@@ -998,18 +1003,12 @@ function renderSnapshots(){
 }
 /* 事件綁定 */
 function buildTechSelect(){
-  const sel=$("tech-select");let groupEl=null,last="";
-  const ph=document.createElement("option");
-  ph.value="";ph.textContent="＋ 點選加入處理技術…";sel.appendChild(ph);
-  for(const[mode,tech]of Object.entries(TECH)){
-    if(tech.group!==last){last=tech.group;
-      groupEl=document.createElement("optgroup");groupEl.label=last;
-      sel.appendChild(groupEl);}
-    const o=document.createElement("option");
-    o.value=mode;o.textContent=tech.name;groupEl.appendChild(o);}
-  const addSelected=()=>{
-    const mode=sel.value;
-    sel.value="";sel.blur();
+  const list=$("tech-list"),toggle=$("tech-toggle");let last="";
+  toggle.addEventListener("click",()=>list.classList.toggle("open"));
+  document.addEventListener("click",e=>{
+    if(!list.contains(e.target)&&e.target!==toggle)list.classList.remove("open");});
+  const addTech=mode=>{
+    list.classList.remove("open");
     if(!mode||!TECH[mode])return;
     if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
     if(channelFlow().final===1&&TECH[mode].needsColor){
@@ -1023,7 +1022,14 @@ function buildTechSelect(){
     pipeline.push(makeLayer(mode));
     renderPipeline();scheduleProcess();
   };
-  sel.addEventListener("change",addSelected);
+  for(const[mode,tech]of Object.entries(TECH)){
+    if(tech.group!==last){last=tech.group;
+      const g=document.createElement("div");g.className="tech-group";
+      g.textContent=last;list.appendChild(g);}
+    const item=document.createElement("button");
+    item.className="tech-item";item.textContent=tech.name;
+    item.addEventListener("click",()=>addTech(mode));
+    list.appendChild(item);}
 }
 $("reset-params").addEventListener("click",()=>{
   for(const layer of pipeline)layer.params=defaultParams(layer.mode);
