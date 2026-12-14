@@ -5,52 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>影像處理實驗室｜數位影像處理期末作業</title>
 <style>
-  :root{
-    --bg:#0f172a; --panel:#1e293b; --panel2:#16213a; --line:#334155;
-    --text:#e2e8f0; --muted:#94a3b8; --accent:#2dd4bf; --accent2:#38bdf8;
-    --radius:14px;
-  }
+  :root{--bg:#0f172a;--panel:#1e293b;--panel2:#16213a;--line:#334155;--text:#e2e8f0;
+    --muted:#94a3b8;--accent:#2dd4bf;--accent2:#38bdf8;--danger:#fb7185;--radius:14px}
   *{box-sizing:border-box}
   body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
-       background:linear-gradient(160deg,#0f172a 0%,#12233f 55%,#0b2b2e 100%);color:var(--text);min-height:100vh}
+    background:linear-gradient(160deg,#0f172a 0%,#12233f 55%,#0b2b2e 100%);color:var(--text);min-height:100vh}
   header{padding:28px 20px 8px;text-align:center}
   header h1{margin:0;font-size:clamp(26px,4vw,40px);letter-spacing:.04em}
   header h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));
     -webkit-background-clip:text;background-clip:text;color:transparent}
-  header p{color:var(--muted);margin:8px auto 0;max-width:760px;line-height:1.7}
+  header p{color:var(--muted);margin:8px auto 0;max-width:820px;line-height:1.7}
   .badge{display:inline-block;margin-top:12px;padding:4px 14px;border:1px solid var(--line);
     border-radius:999px;color:var(--muted);font-size:13px;background:rgba(30,41,59,.6)}
-  main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
-  .layout{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
-  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  main{max-width:1320px;margin:0 auto;padding:18px 16px 40px}
+  .layout{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
   .card{background:rgba(30,41,59,.85);border:1px solid var(--line);border-radius:var(--radius);
-    padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-bottom:18px}
   .card h2{margin:0 0 12px;font-size:17px}
   .card h2 .step{color:var(--accent);margin-right:6px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 12px}
   .drop{border:2px dashed var(--line);border-radius:12px;padding:20px 12px;text-align:center;
     color:var(--muted);cursor:pointer;transition:.2s;line-height:1.6}
   .drop:hover,.drop.over{border-color:var(--accent);color:var(--text);background:rgba(45,212,191,.06)}
   .drop strong{color:var(--accent)}
-  .samples{display:flex;gap:8px;margin-top:12px}
+  .samples{display:flex;gap:8px;margin-top:10px}
   .samples button{flex:1}
   button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;
     padding:9px 10px;cursor:pointer;font-size:14px;font-family:inherit;transition:.15s}
   button:hover{border-color:var(--accent)}
-  button.primary{background:linear-gradient(90deg,#0d9488,#0284c7);border:none;color:#fff;font-weight:600;width:100%}
+  button.primary{background:linear-gradient(90deg,#0d9488,#0284c7);border:none;color:#fff;font-weight:600}
+  button.danger:hover{border-color:var(--danger);color:var(--danger)}
   .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .modes .group{grid-column:1/-1;color:var(--accent);font-size:13px;font-weight:700;
     letter-spacing:.08em;margin:10px 0 0}
   .modes .group:first-child{margin-top:0}
-  .modes button{text-align:left;padding:10px 12px}
+  .modes button{text-align:left;padding:9px 11px}
   .modes button small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-  .modes button.active{border-color:var(--accent);background:rgba(45,212,191,.12);color:#fff}
-  .param{margin:14px 0}
-  .param label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
-  .param label output{color:var(--accent);font-variant-numeric:tabular-nums}
-  .param input[type=range]{width:100%;accent-color:var(--accent)}
-  .param input[type=text]{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);
-    background:var(--panel2);color:var(--text);font-family:inherit;font-size:14px}
-  .hidden{display:none!important}
+  .modes button:active{transform:scale(.98)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .toolbar button{flex:1;white-space:nowrap}
+  .layer{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;
+    background:rgba(22,33,58,.65)}
+  .layer.disabled{opacity:.45}
+  .layer-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .layer-head .num{background:var(--accent);color:#04211c;font-weight:800;border-radius:50%;
+    width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+  .layer-head .name{font-weight:700;flex:1}
+  .layer-head button{padding:4px 8px;font-size:12.5px;border-radius:8px}
+  .layer-head input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+  .param{margin:10px 0}
+  .param label{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:5px;gap:8px}
+  .param label .range-note{color:var(--muted);font-size:11.5px}
+  .param .controls{display:flex;align-items:center;gap:10px}
+  .param input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+  .param input[type=number]{width:92px;padding:7px 8px;border-radius:9px;border:1px solid var(--line);
+    background:#0b1220;color:var(--accent);font-family:inherit;font-size:14px;text-align:right;
+    font-variant-numeric:tabular-nums}
+  .param input[type=number].invalid{border-color:var(--danger);color:var(--danger)}
+  .param input[type=text],.param select{width:100%;padding:9px 10px;border-radius:10px;
+    border:1px solid var(--line);background:#0b1220;color:var(--text);font-family:inherit;font-size:14px}
+  .empty{color:var(--muted);text-align:center;padding:22px 10px;border:1px dashed var(--line);
+    border-radius:12px;line-height:1.8}
   .views{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   @media(max-width:700px){.views{grid-template-columns:1fr}}
   .view h3{margin:0 0 10px;font-size:15px;color:var(--muted);font-weight:600}
@@ -61,29 +77,29 @@
   .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
   .meta span{border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:rgba(22,33,58,.7)}
   .meta b{color:var(--accent);font-weight:600}
-  .explain{line-height:1.85;color:#cbd5e1;font-size:15px}
+  .explain{line-height:1.85;color:#cbd5e1;font-size:14.5px}
+  .explain h4{margin:14px 0 4px;color:var(--accent);font-size:15px}
+  .explain h4:first-child{margin-top:0}
   .explain code{background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:1px 7px;
-    color:var(--accent);font-size:13.5px;white-space:nowrap}
+    color:var(--accent);font-size:13px;white-space:nowrap}
   .kernel{display:inline-block;margin-top:10px;background:#0b1220;border:1px solid var(--line);
     border-radius:10px;padding:10px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;
-    font-size:13px;line-height:1.7;color:var(--accent2);white-space:pre}
+    font-size:13px;line-height:1.7;color:var(--accent2);white-space:pre;max-width:100%;overflow-x:auto}
   #hist{width:100%;height:110px;display:block;background:#0b1220;border:1px solid var(--line);border-radius:12px}
-  .actions{display:flex;gap:10px;margin-top:16px}
-  .actions button{flex:1}
+  .hidden{display:none!important}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 34px;line-height:1.8}
 </style>
 </head>
 <body>
 <header>
   <h1>影像處理<span class="grad">實驗室</span></h1>
-  <p>上傳一張影像，親手調整 Kernel 大小、閾值與對比參數，即時觀察捲積濾波、邊緣偵測、
-     霍夫變換、Haar 特徵、臉部偵測、直方圖等化與浮水印等課程技術如何改變每一個像素。</p>
+  <p>把多種課程技術串成一條處理流程：點選技術加入步驟，每一步都能用滑桿或直接輸入數值調整參數，
+     並可啟用／停用、排序、重置預設值，即時觀察捲積、邊緣偵測、霍夫變換、Haar 特徵、臉部偵測與浮水印的效果。</p>
   <span class="badge">國立高雄科技大學・數位影像處理・期末作業－影像處理小程式</span>
 </header>
 
 <main>
   <div class="layout">
-    <!-- 控制面板 -->
     <div>
       <section class="card">
         <h2><span class="step">1</span>選擇影像</h2>
@@ -102,93 +118,28 @@
         </div>
       </section>
 
-      <section class="card" style="margin-top:18px">
-        <h2><span class="step">2</span>選擇處理技術</h2>
-        <div class="modes" id="modes">
-          <div class="group">基礎與點運算</div>
-          <button data-mode="gray">灰階轉換<small>加權平均法</small></button>
-          <button data-mode="channel">色彩通道<small>R / G / B / HSV</small></button>
-          <button data-mode="contrast">對比 / Gamma<small>對比強化</small></button>
-          <button data-mode="point">負片 / 對數<small>灰階轉換函數</small></button>
-          <button data-mode="histeq">直方圖等化<small>對比強化</small></button>
-          <button data-mode="threshold">二值化<small>閾值分割</small></button>
-          <div class="group">捲積與濾波（Kernel）</div>
-          <button data-mode="blur">高斯模糊<small>捲積 / Kernel</small></button>
-          <button data-mode="sharpen">銳化<small>捲積 / Kernel</small></button>
-          <button data-mode="emboss">浮雕<small>捲積 / Kernel</small></button>
-          <button data-mode="median">中值濾波<small>去除椒鹽雜訊</small></button>
-          <button data-mode="morph">形態學<small>侵蝕 / 膨脹 / 開閉</small></button>
-          <div class="group">邊緣與偵測</div>
-          <button data-mode="sobel">Sobel 邊緣偵測<small>梯度運算</small></button>
-          <button data-mode="canny">Canny 邊緣偵測<small>雙閾值 + 遲滯</small></button>
-          <button data-mode="hough">霍夫直線偵測<small>Hough Transform</small></button>
-          <button data-mode="haar">Haar 特徵響應<small>積分影像</small></button>
-          <button data-mode="face">臉部偵測<small>膚色分割 + 框選</small></button>
-          <div class="group">進階應用</div>
-          <button data-mode="kmeans">K-means 量化<small>色彩分割</small></button>
-          <button data-mode="fft">傅立葉頻譜<small>頻域分析</small></button>
-          <button data-mode="rotate">幾何變換<small>旋轉影像</small></button>
-          <button data-mode="watermark">可見浮水印<small>文字疊加</small></button>
-          <button data-mode="lsb">LSB 隱形浮水印<small>嵌入 / 擷取文字</small></button>
-          <button data-mode="original">原圖<small>不處理</small></button>
-        </div>
+      <section class="card">
+        <h2><span class="step">2</span>加入處理技術</h2>
+        <p class="hint">點選任一技術，會把它<strong>加入下方處理流程</strong>；可重複加入同一種技術，
+          多個步驟會依序套用（例如：高斯模糊 → Canny → 霍夫直線）。</p>
+        <div class="modes" id="modes"></div>
+      </section>
 
-        <h2 style="margin-top:20px"><span class="step">3</span>調整參數</h2>
-        <div class="param" data-for="blur median morph haar">
-          <label>Kernel 大小 <output id="o-kernel">5 × 5</output></label>
-          <input type="range" id="p-kernel" min="3" max="9" step="2" value="5">
+      <section class="card">
+        <h2><span class="step">3</span>處理流程（可同時調整多個）</h2>
+        <div class="toolbar">
+          <button id="reset-params" title="把所有步驟的參數恢復為預設值">↺ 重置全部參數</button>
+          <button id="reset-pipeline" title="回到預設流程：單一步驟高斯模糊">恢復預設流程</button>
+          <button id="clear-pipeline" class="danger" title="移除所有步驟，顯示原圖">清空流程</button>
         </div>
-        <div class="param" data-for="sharpen sobel face">
-          <label>強度 <output id="o-strength">1.0</output></label>
-          <input type="range" id="p-strength" min="0.2" max="2.5" step="0.1" value="1">
-        </div>
-        <div class="param" data-for="sobel threshold canny hough">
-          <label>閾值（Threshold） <output id="o-threshold">90</output></label>
-          <input type="range" id="p-threshold" min="0" max="255" step="1" value="90">
-        </div>
-        <div class="param" data-for="contrast">
-          <label>對比 <output id="o-contrast">1.30</output></label>
-          <input type="range" id="p-contrast" min="0.4" max="2.2" step="0.05" value="1.3">
-        </div>
-        <div class="param" data-for="contrast">
-          <label>亮度 <output id="o-brightness">0</output></label>
-          <input type="range" id="p-brightness" min="-80" max="80" step="1" value="0">
-        </div>
-        <div class="param" data-for="contrast">
-          <label>Gamma <output id="o-gamma">1.00</output></label>
-          <input type="range" id="p-gamma" min="0.4" max="2.2" step="0.05" value="1">
-        </div>
-        <div class="param" data-for="watermark lsb">
-          <label>浮水印文字</label>
-          <input type="text" id="p-wmtext" value="NKUST 影像處理" maxlength="24">
-        </div>
-        <div class="param" data-for="watermark">
-          <label>浮水印不透明度 <output id="o-opacity">0.45</output></label>
-          <input type="range" id="p-opacity" min="0.08" max="0.9" step="0.01" value="0.45">
-        </div>
-
-        <div class="param" data-for="channel point morph haar">
-          <label>類型 <output id="o-type">—</output></label>
-          <input type="range" id="p-type" min="0" max="3" step="1" value="0">
-        </div>
-        <div class="param" data-for="kmeans hough">
-          <label id="label-k">群數 K <output id="o-k">6</output></label>
-          <input type="range" id="p-k" min="2" max="16" step="1" value="6">
-        </div>
-        <div class="param" data-for="rotate">
-          <label>旋轉角度 <output id="o-angle">30°</output></label>
-          <input type="range" id="p-angle" min="-180" max="180" step="1" value="30">
-        </div>
-        <p class="hidden" id="no-param" style="color:var(--muted);font-size:14px;line-height:1.7;margin:0">
-          此技術不需調整參數，右側即為處理結果；可切換其他技術比較差異。</p>
-
-        <div class="actions">
-          <button class="primary" id="download">下載處理結果 PNG</button>
-        </div>
+        <p class="hint">每一步都可勾選啟用／停用、用 ↑ ↓ 調整順序、↺ 重置該步參數、✕ 移除。
+          參數可用滑桿或右側欄位<strong>直接輸入數值</strong>；輸入超出範圍會自動修正到邊界，
+          輸入非數字會恢復原值，不會造成演算錯誤。</p>
+        <div id="pipeline"></div>
+        <button class="primary" id="download" style="width:100%;margin-top:6px">下載處理結果 PNG</button>
       </section>
     </div>
 
-    <!-- 結果區 -->
     <div>
       <section class="card">
         <div class="views">
@@ -203,836 +154,1043 @@
         </div>
         <div class="meta">
           <span>影像尺寸 <b id="m-size">—</b></span>
-          <span>目前技術 <b id="m-mode">—</b></span>
+          <span>啟用步驟 <b id="m-steps">—</b></span>
           <span>處理時間 <b id="m-time">—</b></span>
           <span>平均亮度（結果） <b id="m-mean">—</b></span>
         </div>
       </section>
 
-      <section class="card" style="margin-top:18px">
+      <section class="card">
         <h2>原理說明</h2>
         <div class="explain" id="explain"></div>
         <div class="kernel hidden" id="kernel-box"></div>
       </section>
 
-      <section class="card" style="margin-top:18px">
+      <section class="card">
         <h2>處理結果的灰階直方圖</h2>
         <canvas id="hist" width="900" height="220"></canvas>
-        <p style="color:var(--muted);font-size:13.5px;line-height:1.7;margin:10px 0 0">
-          橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量。
-          切換到「直方圖等化」時，可觀察分布如何被拉開、對比如何提升。</p>
+        <p class="hint" style="margin:10px 0 0">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量。
+          加入「直方圖等化」步驟時，可觀察分布如何被拉開、對比如何提升。</p>
       </section>
     </div>
   </div>
 </main>
 
 <footer>
-  本程式以原生 JavaScript 與 Canvas API 實作，21 種處理功能（捲積、Sobel、Canny、霍夫變換、Haar 特徵、臉部偵測、直方圖等化、K-means、傅立葉、LSB 浮水印等）皆自行撰寫，未使用影像處理函式庫。<br>
-  數位影像處理期末作業・四資工三甲
+  本程式以原生 JavaScript 與 Canvas API 實作，21 種處理功能（捲積、Sobel、Canny、霍夫變換、Haar 特徵、臉部偵測、
+  直方圖等化、K-means、傅立葉、LSB 浮水印等）皆自行撰寫，未使用影像處理函式庫，支援多步驟串接與參數防呆輸入。<br>
+  數位影像處理期末作業・四資工三甲・藍彥閎 C113151152
 </footer>
-
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const srcCanvas = $("src"), dstCanvas = $("dst");
 const sctx = srcCanvas.getContext("2d", {willReadFrequently:true});
 const dctx = dstCanvas.getContext("2d", {willReadFrequently:true});
-let mode = "blur";
-let sourceName = "範例：風景";
+const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
 
-const MODE_NAMES = {original:"原圖", gray:"灰階轉換", channel:"色彩通道", blur:"高斯模糊",
-  sharpen:"銳化", emboss:"浮雕", median:"中值濾波", morph:"形態學運算",
-  sobel:"Sobel 邊緣偵測", canny:"Canny 邊緣偵測", hough:"霍夫直線偵測",
-  haar:"Haar 特徵響應", face:"臉部偵測（膚色分割）", histeq:"直方圖等化",
-  contrast:"對比 / Gamma", point:"負片 / 對數轉換", threshold:"二值化",
-  kmeans:"K-means 色彩量化", fft:"傅立葉頻譜", rotate:"幾何變換（旋轉）",
-  watermark:"可見浮水印", lsb:"LSB 隱形浮水印"};
-const TYPE_LABELS = {
-  channel:["R 通道","G 通道","B 通道","HSV 色相"],
-  point:["負片（反轉）","對數轉換","平方根轉換","平方轉換"],
-  morph:["侵蝕 Erosion","膨脹 Dilation","開運算 Opening","閉運算 Closing"],
-  haar:["水平邊緣特徵","垂直邊緣特徵","水平線特徵","中心環繞特徵"]
+/* ---------- 技術定義：名稱、分類、參數（範圍刻意放大） ---------- */
+const R = (key,label,min,max,step,def,opts={}) => ({kind:"range",key,label,min,max,step,def,...opts});
+const S = (key,label,options,def=0) => ({kind:"select",key,label,options,def});
+const T = (key,label,def) => ({kind:"text",key,label,def});
+
+const TECH = {
+  gray:{name:"灰階轉換",group:"基礎與點運算",sub:"加權平均法",params:[
+    R("wr","R 權重",0,1,0.01,0.299),R("wg","G 權重",0,1,0.01,0.587),R("wb","B 權重",0,1,0.01,0.114)]},
+  channel:{name:"色彩通道",group:"基礎與點運算",sub:"R / G / B / HSV",params:[
+    S("type","通道",["R 通道","G 通道","B 通道","HSV 色相","HSV 飽和度","HSV 明度"])]},
+  contrast:{name:"對比 / Gamma",group:"基礎與點運算",sub:"對比強化",params:[
+    R("contrast","對比",0,3,0.05,1.3),R("brightness","亮度",-150,150,1,0),
+    R("gamma","Gamma",0.1,3,0.05,1)]},
+  point:{name:"負片 / 對數",group:"基礎與點運算",sub:"灰階轉換函數",params:[
+    S("type","轉換類型",["負片（反轉）","對數轉換","平方根轉換","平方轉換","指數轉換"]),
+    R("strength","強度係數",0.1,3,0.1,1)]},
+  histeq:{name:"直方圖等化",group:"基礎與點運算",sub:"對比強化",params:[
+    S("type","等化方式",["RGB 三通道分別等化","僅亮度（保留色彩）"]),
+    R("blend","等化強度（與原圖混合）",0,1,0.05,1)]},
+  threshold:{name:"二值化",group:"基礎與點運算",sub:"閾值分割",params:[
+    S("type","方法",["全域閾值","全域閾值（反轉）","自適應閾值（區域平均）"]),
+    R("threshold","閾值",0,255,1,110),
+    R("block","自適應區塊大小",3,51,2,15,{odd:true}),
+    R("offset","自適應偏移量",-50,50,1,5)]},
+  blur:{name:"高斯模糊",group:"捲積與濾波（Kernel）",sub:"捲積 / Kernel",params:[
+    R("kernel","Kernel 大小",3,21,2,5,{odd:true}),R("sigma","Sigma（標準差）",0.3,8,0.1,1.7)]},
+  sharpen:{name:"銳化",group:"捲積與濾波（Kernel）",sub:"捲積 / Kernel",params:[
+    R("strength","銳化強度",0,4,0.1,1)]},
+  emboss:{name:"浮雕",group:"捲積與濾波（Kernel）",sub:"捲積 / Kernel",params:[
+    S("dir","浮雕方向",["右上","右","右下","下","左下","左","左上","上"]),
+    R("strength","強度",0.2,3,0.1,1),R("offset","偏移量",0,255,1,128)]},
+  median:{name:"中值濾波",group:"捲積與濾波（Kernel）",sub:"去除椒鹽雜訊",params:[
+    R("kernel","Kernel 大小",3,9,2,3,{odd:true}),R("iterations","迭代次數",1,5,1,1)]},
+  morph:{name:"形態學",group:"捲積與濾波（Kernel）",sub:"侵蝕 / 膨脹 / 開閉",params:[
+    S("type","運算類型",["侵蝕 Erosion","膨脹 Dilation","開運算 Opening","閉運算 Closing","梯度（膨脹−侵蝕）"]),
+    R("kernel","結構元素大小",3,15,2,3,{odd:true}),R("iterations","迭代次數",1,5,1,1)]},
+  sobel:{name:"Sobel 邊緣偵測",group:"邊緣與偵測",sub:"梯度運算",params:[
+    R("strength","梯度強度",0,4,0.1,1),R("threshold","閾值",0,255,1,40),
+    S("invert","顯示方式",["白邊黑底","黑邊白底"])]},
+  canny:{name:"Canny 邊緣偵測",group:"邊緣與偵測",sub:"雙閾值 + 遲滯",params:[
+    R("high","高閾值",5,255,1,90),R("ratio","低閾值比例",0.05,0.95,0.05,0.4),
+    R("sigma","平滑 Sigma",0.3,4,0.1,1.4)]},
+  hough:{name:"霍夫直線偵測",group:"邊緣與偵測",sub:"Hough Transform",params:[
+    R("threshold","邊緣閾值",5,220,1,70),R("lines","直線數量",1,40,1,8),
+    R("minVotes","最少票數",10,300,5,40)]},
+  haar:{name:"Haar 特徵響應",group:"邊緣與偵測",sub:"積分影像",params:[
+    S("type","特徵類型",["水平邊緣特徵","垂直邊緣特徵","水平線特徵","垂直線特徵","中心環繞特徵"]),
+    R("size","特徵大小",3,21,2,5,{odd:true})]},
+  face:{name:"臉部偵測",group:"邊緣與偵測",sub:"膚色分割 + 框選",params:[
+    R("sensitivity","膚色寬容度",0.4,2.5,0.1,1),
+    R("minArea","最小臉部面積（%）",0.05,10,0.05,0.4)]},
+  kmeans:{name:"K-means 量化",group:"進階應用",sub:"色彩分割",params:[
+    R("k","群數 K",2,32,1,6),R("iterations","迭代次數",1,40,1,14)]},
+  fft:{name:"傅立葉 / 頻域濾波",group:"進階應用",sub:"頻域分析",params:[
+    S("type","模式",["振幅頻譜","低通濾波（模糊）","高通濾波（邊緣）"]),
+    R("cutoff","截止半徑",1,180,1,40)]},
+  rotate:{name:"幾何變換",group:"進階應用",sub:"旋轉 / 縮放 / 翻轉",params:[
+    R("angle","旋轉角度（度）",-360,360,1,30),R("scale","縮放倍率",0.2,2.5,0.05,1),
+    S("flip","翻轉",["不翻轉","水平翻轉","垂直翻轉","水平＋垂直"])]},
+  watermark:{name:"可見浮水印",group:"進階應用",sub:"文字疊加",params:[
+    T("text","浮水印文字","NKUST 影像處理"),
+    R("opacity","不透明度",0.02,1,0.01,0.45),R("size","文字大小倍率",0.3,3,0.1,1),
+    R("angle","傾斜角度（度）",-90,90,1,-18),R("spacing","間距倍率",0.6,3,0.1,1.4)]},
+  lsb:{name:"LSB 隱形浮水印",group:"進階應用",sub:"嵌入 / 擷取文字",params:[
+    T("text","嵌入文字","NKUST 藍彥閎 C113151152"),
+    S("channel","嵌入通道",["R 通道","G 通道","B 通道"])]},
 };
 
 const EXPLAIN = {
-  original:"顯示未經處理的原始影像，可作為與其他技術比較的基準。",
-  gray:"將彩色影像轉為灰階：每個像素依人眼對不同顏色的敏感度加權，公式為 <code>Y = 0.299R + 0.587G + 0.114B</code>。綠色權重最高，因為人眼對綠光最敏感。灰階化是許多後續處理（邊緣偵測、二值化）的第一步。",
-  blur:"<b>捲積（Convolution）</b>：把一個小矩陣（Kernel）在影像上逐像素滑動，每個輸出像素是鄰域像素與 Kernel 對應權重的加權總和。高斯 Kernel 的權重由中心向外遞減，符合常態分布，能在平滑雜訊的同時保留較自然的過渡。Kernel 越大，模糊程度越高。邊界像素以複製邊緣值的方式處理（replicate padding）。",
-  sharpen:"銳化 Kernel 的中心權重為正、周圍為負，相當於「原圖 + 強度 ×（原圖 − 模糊圖）」，藉此放大像素與鄰域的差異，讓邊緣與細節更突出。強度過大時會出現光暈（halo）與雜訊放大的副作用。",
-  sobel:"Sobel 算子用兩個 3×3 Kernel 分別估計水平與垂直方向的灰階梯度 <code>Gx</code>、<code>Gy</code>，梯度強度為 <code>|G| = √(Gx² + Gy²)</code>。梯度大的地方就是灰階變化劇烈的邊緣；再以閾值過濾弱梯度，只保留明顯輪廓。這是課程中臉部偵測、霍夫變換等進階技術的基礎步驟。",
-  emboss:"浮雕 Kernel 只保留單一方向的梯度並加上 128 的偏移量，使平坦區域呈現中灰色、邊緣一側變亮一側變暗，產生立體浮雕的視覺效果。",
-  histeq:"<b>直方圖等化（Histogram Equalization）</b>：先統計各灰階的像素數，再以累積分布函數（CDF）建立對照表，把原本集中在少數灰階的像素重新映射、拉開到整個 0～255 範圍，藉此提升整體對比。下方直方圖可直接驗證分布的變化。",
-  contrast:"點運算（Point Operation）：每個像素獨立依公式 <code>out = ((in − 128) × 對比 + 128 + 亮度)</code> 轉換，再套用 Gamma 校正 <code>out = 255 × (in/255)^γ</code>。γ &lt; 1 會提亮暗部、γ &gt; 1 會壓暗亮部，是顯示器與相機常用的對比強化方式。",
-  threshold:"二值化：灰階值大於等於閾值的像素設為白（255），其餘設為黑（0）。這是影像分割最基本的方法，常用於文件掃描、物件擷取與後續的形狀分析。調整閾值可觀察前景與背景如何被切分。",
-  channel:"彩色影像由 R、G、B 三通道組成，分開檢視可看出每個通道的亮度分布；HSV 色相（Hue）則把顏色種類與亮度分離，是膚色偵測、顏色分割常用的色彩空間轉換。",
-  point:"灰階轉換函數：負片 <code>s = 255 − r</code>；對數轉換 <code>s = c·log(1+r)</code> 拉開暗部細節；平方根與平方轉換分別提亮、壓暗整體。這些都是課程對比強化單元的點運算。",
-  median:"中值濾波是非線性濾波：輸出像素取鄰域的中位數而非平均值，對椒鹽雜訊（salt-and-pepper noise）的去除效果特別好，且比高斯模糊更能保留邊緣。Kernel 越大去除能力越強，但細節損失也越多。",
-  morph:"形態學運算以結構元素（Kernel）在影像上滑動：侵蝕取鄰域最小值使亮區縮小、膨脹取最大值使亮區擴大；開運算（先侵蝕後膨脹）去除小亮點，閉運算（先膨脹後侵蝕）填補小黑洞，常用於二值化後的清理。",
-  canny:"Canny 是完整的邊緣偵測流程：先高斯模糊去雜訊，再以 Sobel 算梯度，接著非極大值抑制把邊緣細化成 1 像素寬，最後雙閾值遲滯（hysteresis）只保留與強邊緣相連的弱邊緣。調整閾值可控制邊緣的完整程度。",
-  hough:"<b>霍夫變換（Hough Transform）</b>：每個邊緣點 (x,y) 對所有可能通過它的直線投票，參數化為 <code>ρ = x·cosθ + y·sinθ</code>；在 (θ,ρ) 累加器中票數最高的峰值，就是影像中最明顯的直線。紅線為偵測結果，可用於車道線、文件邊框等直線偵測。",
-  haar:"<b>Haar-like 特徵</b>是課程臉部偵測（Viola–Jones）的核心：以黑白矩形區域的灰階總和差描述邊緣、線條等局部特徵，並用積分影像（Integral Image）讓任意矩形總和只需 4 次查表即可算出。圖中亮／暗處代表特徵響應強弱。",
-  face:"臉部偵測示範：先將影像轉到 YCbCr 色彩空間，以膚色在 Cb–Cr 平面的聚集範圍分割出膚色區域（青色標示），再以連通元件分析找出大小與長寬比合理的區塊並框選。課程的 Haar cascade 則以大量 Haar 特徵訓練分類器，準確度更高；此處以膚色法呈現偵測流程。建議上傳人像照片或使用「範例：人像」測試，強度滑桿可調整膚色範圍寬容度。",
-  kmeans:"K-means 色彩量化：把所有像素的顏色視為三維空間中的點，反覆執行「指派到最近中心 → 更新中心」直到收斂，最後整張影像只剩 K 種代表色。這是影像分割與色彩壓縮的經典方法，K 越小色塊越概括。",
-  fft:"傅立葉轉換把影像從空間域轉到頻率域：中心是低頻（大面積明暗），外圍是高頻（邊緣與細節）。頻譜中若出現明顯亮點或十字，通常代表週期性紋理或雜訊，是頻域濾波（低通／高通）的基礎。",
-  rotate:"幾何變換：以影像中心為原點旋轉指定角度，超出範圍的區域以背景填補。實作上以反向映射（inverse mapping）逐像素查表，避免旋轉後出現破洞。",
-  lsb:"<b>LSB 隱形浮水印</b>：把文字的位元逐一寫入每個像素 R 通道的最低有效位（Least Significant Bit），像素值最多改變 1，肉眼完全看不出來，卻能完整擷取還原。下方會顯示實際擷取出的文字與 PSNR（越高代表失真越小）。這是課程浮水印單元的不可見浮水印做法。",
-  watermark:"浮水印：在影像上以半透明方式疊加文字，公式為 <code>out = α × 文字 + (1 − α) × 原圖</code>（α 為不透明度）。α 越小越不影響觀看、但保護效果越弱；α 越大則越醒目。此為課程「浮水印」單元的可見浮水印做法。"
+  gray:"將彩色影像轉為灰階：每個像素依權重加權 <code>Y = wR·R + wG·G + wB·B</code>（權重會自動正規化）。預設 0.299/0.587/0.114 依人眼敏感度設定，綠色權重最高。灰階化是邊緣偵測、二值化等後續處理的第一步。",
+  channel:"彩色影像由 R、G、B 三通道組成，分開檢視可看出每個通道的亮度分布；HSV 則把色相、飽和度、明度分離，是膚色偵測與顏色分割常用的色彩空間轉換。",
+  contrast:"點運算：<code>out = ((in − 128) × 對比 + 128 + 亮度)</code>，再套用 Gamma 校正 <code>out = 255 × (in/255)^γ</code>。γ &lt; 1 提亮暗部、γ &gt; 1 壓暗亮部，是課程對比強化的基本方法。",
+  point:"灰階轉換函數：負片 <code>s = 255 − r</code>；對數轉換 <code>s = c·log(1+r)</code> 拉開暗部細節；平方根提亮、平方壓暗、指數則強化亮部對比。",
+  histeq:"<b>直方圖等化</b>：統計各灰階像素數，以累積分布函數（CDF）建立對照表，把集中在少數灰階的像素重新映射、拉開到 0～255，提升整體對比。等化強度可與原圖混合，避免過度強化。",
+  threshold:"二值化：灰階大於等於閾值設為白、其餘設為黑，是最基本的影像分割。自適應閾值以每個像素周圍區塊的平均值為基準，適合光照不均的影像（如文件掃描）。",
+  blur:"<b>捲積（Convolution）</b>：Kernel 在影像上逐像素滑動，輸出為鄰域與權重的加權總和。高斯 Kernel 權重由中心向外遞減；本程式以可分離（separable）的一維捲積實作，Kernel 放大到 21×21 仍可即時運算。Sigma 越大模糊越強。",
+  sharpen:"銳化 Kernel 中心為正、周圍為負，等同「原圖 + 強度 ×（原圖 − 模糊圖）」，放大像素與鄰域差異以突顯邊緣。強度過大會出現光暈與雜訊放大。",
+  emboss:"浮雕 Kernel 只保留單一方向的梯度並加上偏移量，使平坦區域呈中灰色、邊緣一側變亮一側變暗，產生立體浮雕效果；可切換 8 個方向。",
+  median:"中值濾波是非線性濾波：輸出取鄰域的中位數而非平均值，對椒鹽雜訊去除效果特別好，且比高斯模糊更能保留邊緣。",
+  morph:"形態學運算以結構元素滑動影像：侵蝕取鄰域最小值使亮區縮小、膨脹取最大值使亮區擴大；開運算去除小亮點、閉運算填補小黑洞、梯度則擷取輪廓。常用於二值化後的清理。",
+  sobel:"Sobel 以兩個 3×3 Kernel 估計水平與垂直梯度，強度 <code>|G| = √(Gx² + Gy²)</code>。梯度大處即邊緣，再以閾值過濾弱梯度。這是臉部偵測、霍夫變換的基礎步驟。",
+  canny:"Canny 完整流程：高斯平滑去雜訊 → Sobel 梯度 → 非極大值抑制細化邊緣 → 雙閾值遲滯保留與強邊緣相連的弱邊緣，得到單像素寬的完整邊緣。",
+  hough:"<b>霍夫變換</b>：每個邊緣點 (x,y) 對所有可能通過它的直線投票 <code>ρ = x·cosθ + y·sinθ</code>，累加器峰值即最明顯的直線（紅線）。可用於車道線、建築輪廓偵測，對應課程霍夫變換與自駕車電腦視覺單元。",
+  haar:"<b>Haar-like 特徵</b>是 Viola–Jones 臉部偵測核心：以黑白矩形區域的灰階總和差描述邊緣與線條，並用積分影像讓任意矩形總和只需 4 次查表。圖中亮／暗代表特徵響應強弱。",
+  face:"臉部偵測：轉到 YCbCr 色彩空間，以膚色在 Cb–Cr 平面的聚集範圍分割（青色標示），再以連通元件分析框選大小與長寬比合理的區域。課程 Haar cascade 以大量 Haar 特徵訓練分類器，準確度更高；此處以膚色法呈現完整偵測流程。建議用「範例：人像」或上傳人像測試。",
+  kmeans:"K-means 色彩量化：把像素顏色視為三維空間的點，反覆「指派到最近中心 → 更新中心」直到收斂，整張影像只剩 K 種代表色，是影像分割與色彩壓縮的經典方法。",
+  fft:"傅立葉轉換把影像轉到頻率域：中心是低頻（大面積明暗）、外圍是高頻（邊緣細節）。低通濾波保留中心頻率使影像平滑，高通濾波保留外圍頻率突顯邊緣，截止半徑決定保留範圍。",
+  rotate:"幾何變換：以影像中心旋轉、縮放與翻轉。實作以 Canvas 仿射變換（affine transform）完成，超出範圍處以深色背景填補。",
+  watermark:"可見浮水印以 Alpha 混合疊加半透明文字：<code>out = α × 文字 + (1−α) × 原圖</code>。α 越小越不影響觀看、保護越弱；可調整大小、角度與間距。",
+  lsb:"<b>LSB 隱形浮水印</b>：把文字位元寫入像素最低有效位，像素值最多改變 1，肉眼看不出來卻能完整擷取。下方顯示實際擷取文字與 PSNR（越高失真越小），是課程浮水印單元的不可見浮水印。",
 };
 
-/* ---------- 範例影像（以程式繪製，免外部圖檔） ---------- */
+/* ---------- 範例影像（程式繪製，免外部圖檔） ---------- */
 function makeSample(type){
-  const w = 800, h = 560;
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const x = c.getContext("2d");
-  if(type === "landscape"){
-    const sky = x.createLinearGradient(0,0,0,h*0.62);
-    sky.addColorStop(0,"#2b6cb0"); sky.addColorStop(0.7,"#90cdf4"); sky.addColorStop(1,"#fbd38d");
-    x.fillStyle = sky; x.fillRect(0,0,w,h*0.62);
-    x.fillStyle = "#f6e05e"; x.beginPath(); x.arc(w*0.78,h*0.2,46,0,7); x.fill();
-    x.fillStyle = "rgba(255,255,255,.85)";
+  const w=800,h=560,c=document.createElement("canvas");c.width=w;c.height=h;
+  const x=c.getContext("2d");
+  if(type==="landscape"){
+    const sky=x.createLinearGradient(0,0,0,h*0.62);
+    sky.addColorStop(0,"#2b6cb0");sky.addColorStop(0.7,"#90cdf4");sky.addColorStop(1,"#fbd38d");
+    x.fillStyle=sky;x.fillRect(0,0,w,h*0.62);
+    x.fillStyle="#f6e05e";x.beginPath();x.arc(w*0.78,h*0.2,46,0,7);x.fill();
+    x.fillStyle="rgba(255,255,255,.85)";
     [[150,90,60],[230,80,44],[520,70,52],[600,86,38]].forEach(([cx,cy,r])=>{
-      x.beginPath(); x.arc(cx,cy,r,0,7); x.arc(cx+r*0.8,cy+8,r*0.7,0,7); x.fill();});
-    x.fillStyle = "#2c5282";
-    x.beginPath(); x.moveTo(0,h*0.62); x.lineTo(w*0.28,h*0.3); x.lineTo(w*0.52,h*0.62); x.closePath(); x.fill();
-    x.fillStyle = "#2f855a";
-    x.beginPath(); x.moveTo(w*0.34,h*0.62); x.lineTo(w*0.66,h*0.36); x.lineTo(w,h*0.62); x.closePath(); x.fill();
-    x.fillStyle = "#fff";
-    x.beginPath(); x.moveTo(w*0.245,h*0.375); x.lineTo(w*0.28,h*0.3); x.lineTo(w*0.315,h*0.375);
-    x.lineTo(w*0.29,h*0.355); x.lineTo(w*0.265,h*0.38); x.closePath(); x.fill();
-    const lake = x.createLinearGradient(0,h*0.62,0,h);
-    lake.addColorStop(0,"#63b3ed"); lake.addColorStop(1,"#2a4365");
-    x.fillStyle = lake; x.fillRect(0,h*0.62,w,h*0.38);
-    x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 3;
-    for(let i=0;i<26;i++){ const y=h*0.66+Math.random()*h*0.3, sx=Math.random()*w;
-      x.beginPath(); x.moveTo(sx,y); x.lineTo(sx+30+Math.random()*70,y); x.stroke(); }
-    x.fillStyle = "#22543d";
-    for(let i=0;i<14;i++){ const tx=20+i*58+Math.random()*16, th=54+Math.random()*40;
-      x.beginPath(); x.moveTo(tx,h*0.64); x.lineTo(tx+15,h*0.64-th); x.lineTo(tx+30,h*0.64); x.closePath(); x.fill(); }
-  } else if(type === "city"){
-    const sky = x.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,"#1a365d"); sky.addColorStop(0.75,"#744210"); sky.addColorStop(1,"#1a202c");
-    x.fillStyle = sky; x.fillRect(0,0,w,h);
-    x.fillStyle = "#fbd38d"; x.beginPath(); x.arc(w*0.14,h*0.16,34,0,7); x.fill();
-    const cols = ["#2d3748","#1a202c","#2a4365","#28303d","#22293a"];
-    let bx = 0, i = 0;
-    while(bx < w){
-      const bw = 70 + Math.random()*70, bh = 200 + Math.random()*240;
-      x.fillStyle = cols[i++ % cols.length];
-      x.fillRect(bx, h*0.82-bh, bw, bh);
-      for(let wy=h*0.82-bh+14; wy<h*0.82-18; wy+=24)
-        for(let wx=bx+10; wx<bx+bw-14; wx+=22){
-          x.fillStyle = Math.random()<0.55 ? "#f6e05e" : "#4a5568";
-          x.fillRect(wx,wy,11,14);
-        }
-      bx += bw + 6;
+      x.beginPath();x.arc(cx,cy,r,0,7);x.arc(cx+r*0.8,cy+8,r*0.7,0,7);x.fill();});
+    x.fillStyle="#2c5282";
+    x.beginPath();x.moveTo(0,h*0.62);x.lineTo(w*0.28,h*0.3);x.lineTo(w*0.52,h*0.62);x.closePath();x.fill();
+    x.fillStyle="#2f855a";
+    x.beginPath();x.moveTo(w*0.34,h*0.62);x.lineTo(w*0.66,h*0.36);x.lineTo(w,h*0.62);x.closePath();x.fill();
+    x.fillStyle="#fff";
+    x.beginPath();x.moveTo(w*0.245,h*0.375);x.lineTo(w*0.28,h*0.3);x.lineTo(w*0.315,h*0.375);
+    x.lineTo(w*0.29,h*0.355);x.lineTo(w*0.265,h*0.38);x.closePath();x.fill();
+    const lake=x.createLinearGradient(0,h*0.62,0,h);
+    lake.addColorStop(0,"#63b3ed");lake.addColorStop(1,"#2a4365");
+    x.fillStyle=lake;x.fillRect(0,h*0.62,w,h*0.38);
+    x.strokeStyle="rgba(255,255,255,.55)";x.lineWidth=3;
+    for(let i=0;i<26;i++){const y=h*0.66+Math.random()*h*0.3,sx=Math.random()*w;
+      x.beginPath();x.moveTo(sx,y);x.lineTo(sx+30+Math.random()*70,y);x.stroke();}
+    x.fillStyle="#22543d";
+    for(let i=0;i<14;i++){const tx=20+i*58+Math.random()*16,th=54+Math.random()*40;
+      x.beginPath();x.moveTo(tx,h*0.64);x.lineTo(tx+15,h*0.64-th);x.lineTo(tx+30,h*0.64);x.closePath();x.fill();}
+  }else if(type==="city"){
+    const sky=x.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,"#1a365d");sky.addColorStop(0.75,"#744210");sky.addColorStop(1,"#1a202c");
+    x.fillStyle=sky;x.fillRect(0,0,w,h);
+    x.fillStyle="#fbd38d";x.beginPath();x.arc(w*0.14,h*0.16,34,0,7);x.fill();
+    const cols=["#2d3748","#1a202c","#2a4365","#28303d","#22293a"];
+    let bx=0,i=0;
+    while(bx<w){
+      const bw=70+Math.random()*70,bh=200+Math.random()*240;
+      x.fillStyle=cols[i++%cols.length];x.fillRect(bx,h*0.82-bh,bw,bh);
+      for(let wy=h*0.82-bh+14;wy<h*0.82-18;wy+=24)
+        for(let wx=bx+10;wx<bx+bw-14;wx+=22){
+          x.fillStyle=Math.random()<0.55?"#f6e05e":"#4a5568";x.fillRect(wx,wy,11,14);}
+      bx+=bw+6;
     }
-    x.fillStyle = "#171923"; x.fillRect(0,h*0.82,w,h*0.18);
-    x.fillStyle = "#e2e8f0";
-    for(let dx=10; dx<w; dx+=64) x.fillRect(dx,h*0.905,36,6);
-    x.fillStyle = "#e53e3e"; x.beginPath(); x.arc(w*0.82,h*0.76,9,0,7); x.fill();
-    x.fillStyle = "#38a169"; x.beginPath(); x.arc(w*0.82,h*0.70,9,0,7); x.fill();
-  } else if(type === "portrait"){
-    const bg = x.createLinearGradient(0,0,0,h);
-    bg.addColorStop(0,"#bee3f8"); bg.addColorStop(1,"#90cdf4");
-    x.fillStyle = bg; x.fillRect(0,0,w,h);
-    x.fillStyle = "#48bb78"; x.fillRect(0,h*0.82,w,h*0.18);
-    x.fillStyle = "#2b6cb0";
-    x.beginPath(); x.ellipse(w/2,h*1.02,w*0.30,h*0.30,0,Math.PI,0); x.fill();
-    x.fillStyle = "#f6c89f"; x.fillRect(w/2-34,h*0.60,68,h*0.16);
-    x.beginPath(); x.ellipse(w/2,h*0.42,128,158,0,0,7); x.fill();
-    x.fillStyle = "#2d3748";
-    x.beginPath(); x.ellipse(w/2,h*0.30,136,96,0,Math.PI,0); x.fill();
-    x.fillRect(w/2-136,h*0.28,34,h*0.34); x.fillRect(w/2+102,h*0.28,34,h*0.34);
-    x.fillStyle = "#1a202c";
-    x.beginPath(); x.ellipse(w/2-48,h*0.44,13,17,0,0,7); x.fill();
-    x.beginPath(); x.ellipse(w/2+48,h*0.44,13,17,0,0,7); x.fill();
-    x.strokeStyle = "#975a16"; x.lineWidth = 7; x.lineCap = "round";
-    x.beginPath(); x.moveTo(w/2,h*0.47); x.lineTo(w/2-8,h*0.55); x.stroke();
-    x.strokeStyle = "#c53030"; x.lineWidth = 8;
-    x.beginPath(); x.arc(w/2,h*0.58,44,0.25,Math.PI-0.25); x.stroke();
-    x.fillStyle = "rgba(245,101,101,.45)";
-    x.beginPath(); x.ellipse(w/2-82,h*0.56,26,15,0,0,7); x.fill();
-    x.beginPath(); x.ellipse(w/2+82,h*0.56,26,15,0,0,7); x.fill();
-  } else {
-    x.fillStyle = "#edf2f7"; x.fillRect(0,0,w,h);
-    const cols = ["#e53e3e","#dd6b20","#d69e2e","#38a169","#3182ce","#6b46c1","#b83280"];
-    cols.forEach((col,i)=>{ x.fillStyle = col;
-      x.beginPath(); x.arc(90+i*104, 130, 44, 0, 7); x.fill(); });
-    cols.forEach((col,i)=>{ x.fillStyle = col;
-      x.fillRect(48+i*104, 230, 84, 84); });
-    const g = x.createLinearGradient(0,370,w,370);
-    g.addColorStop(0,"#000"); g.addColorStop(1,"#fff");
-    x.fillStyle = g; x.fillRect(48,370,w-96,64);
-    x.fillStyle = "#1a202c"; x.font = "bold 44px sans-serif";
-    x.fillText("Digital Image Processing 0123456789", 48, 510);
+    x.fillStyle="#171923";x.fillRect(0,h*0.82,w,h*0.18);
+    x.fillStyle="#e2e8f0";
+    for(let dx=10;dx<w;dx+=64)x.fillRect(dx,h*0.905,36,6);
+  }else if(type==="portrait"){
+    const bg=x.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#bee3f8");bg.addColorStop(1,"#90cdf4");
+    x.fillStyle=bg;x.fillRect(0,0,w,h);
+    x.fillStyle="#48bb78";x.fillRect(0,h*0.82,w,h*0.18);
+    x.fillStyle="#2b6cb0";
+    x.beginPath();x.ellipse(w/2,h*1.02,w*0.30,h*0.30,0,Math.PI,0);x.fill();
+    x.fillStyle="#f6c89f";x.fillRect(w/2-34,h*0.60,68,h*0.16);
+    x.beginPath();x.ellipse(w/2,h*0.42,128,158,0,0,7);x.fill();
+    x.fillStyle="#2d3748";
+    x.beginPath();x.ellipse(w/2,h*0.30,136,96,0,Math.PI,0);x.fill();
+    x.fillRect(w/2-136,h*0.28,34,h*0.34);x.fillRect(w/2+102,h*0.28,34,h*0.34);
+    x.fillStyle="#1a202c";
+    x.beginPath();x.ellipse(w/2-48,h*0.44,13,17,0,0,7);x.fill();
+    x.beginPath();x.ellipse(w/2+48,h*0.44,13,17,0,0,7);x.fill();
+    x.strokeStyle="#975a16";x.lineWidth=7;x.lineCap="round";
+    x.beginPath();x.moveTo(w/2,h*0.47);x.lineTo(w/2-8,h*0.55);x.stroke();
+    x.strokeStyle="#c53030";x.lineWidth=8;
+    x.beginPath();x.arc(w/2,h*0.58,44,0.25,Math.PI-0.25);x.stroke();
+    x.fillStyle="rgba(245,101,101,.45)";
+    x.beginPath();x.ellipse(w/2-82,h*0.56,26,15,0,0,7);x.fill();
+    x.beginPath();x.ellipse(w/2+82,h*0.56,26,15,0,0,7);x.fill();
+  }else{
+    x.fillStyle="#edf2f7";x.fillRect(0,0,w,h);
+    const cols=["#e53e3e","#dd6b20","#d69e2e","#38a169","#3182ce","#6b46c1","#b83280"];
+    cols.forEach((col,i)=>{x.fillStyle=col;x.beginPath();x.arc(90+i*104,130,44,0,7);x.fill();});
+    cols.forEach((col,i)=>{x.fillStyle=col;x.fillRect(48+i*104,230,84,84);});
+    const g=x.createLinearGradient(0,370,w,370);
+    g.addColorStop(0,"#000");g.addColorStop(1,"#fff");
+    x.fillStyle=g;x.fillRect(48,370,w-96,64);
+    x.fillStyle="#1a202c";x.font="bold 44px sans-serif";
+    x.fillText("Digital Image Processing 0123456789",48,510);
   }
   return c;
 }
 
-function setSource(canvas, name){
-  const MAX = 900;
-  const scale = Math.min(1, MAX / Math.max(canvas.width, canvas.height));
-  srcCanvas.width  = Math.round(canvas.width  * scale);
-  srcCanvas.height = Math.round(canvas.height * scale);
-  sctx.drawImage(canvas, 0, 0, srcCanvas.width, srcCanvas.height);
-  sourceName = name;
-  $("src-name").textContent = name;
-  process();
-}
-
 /* ---------- 影像處理核心 ---------- */
-const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
-
-function convolution(src, w, h, kernel, ksize, divisor, offset){
-  const out = new ImageData(w, h);
-  const s = src.data, o = out.data, half = (ksize-1)/2;
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    let r=0,g=0,b=0;
-    for(let ky=0;ky<ksize;ky++){
-      const yy = Math.min(h-1, Math.max(0, y+ky-half));
-      for(let kx=0;kx<ksize;kx++){
-        const xx = Math.min(w-1, Math.max(0, x+kx-half));
-        const idx = (yy*w+xx)*4, kv = kernel[ky*ksize+kx];
-        r += s[idx]*kv; g += s[idx+1]*kv; b += s[idx+2]*kv;
-      }
-    }
-    const i = (y*w+x)*4;
-    o[i]   = clamp(r/divisor + offset);
-    o[i+1] = clamp(g/divisor + offset);
-    o[i+2] = clamp(b/divisor + offset);
-    o[i+3] = 255;
-  }
-  return out;
-}
-
-function gaussianKernel(size){
-  const sigma = size/3, half = (size-1)/2, k = [];
-  let sum = 0;
-  for(let y=0;y<size;y++) for(let x=0;x<size;x++){
-    const v = Math.exp(-((x-half)**2 + (y-half)**2) / (2*sigma*sigma));
-    k.push(v); sum += v;
-  }
-  return {kernel:k, divisor:sum};
-}
-
-function toGrayArray(src){
-  const s = src.data, n = src.width*src.height, gray = new Float32Array(n);
-  for(let i=0;i<n;i++) gray[i] = 0.299*s[i*4] + 0.587*s[i*4+1] + 0.114*s[i*4+2];
+function cloneImg(src){return new ImageData(new Uint8ClampedArray(src.data),src.width,src.height);}
+function toGrayArray(src,wr=0.299,wg=0.587,wb=0.114){
+  const s=src.data,n=src.width*src.height,gray=new Float32Array(n),sum=(wr+wg+wb)||1;
+  for(let i=0;i<n;i++)gray[i]=(wr*s[i*4]+wg*s[i*4+1]+wb*s[i*4+2])/sum;
   return gray;
 }
-
-function process(){
-  const w = srcCanvas.width, h = srcCanvas.height;
-  if(!w) return;
-  const t0 = performance.now();
-  const src = sctx.getImageData(0,0,w,h);
-  dstCanvas.width = w; dstCanvas.height = h;
-  let result = null, kernelText = "";
-
-  const P = {
-    kernel:+$("p-kernel").value, strength:+$("p-strength").value,
-    threshold:+$("p-threshold").value, contrast:+$("p-contrast").value,
-    brightness:+$("p-brightness").value, gamma:+$("p-gamma").value,
-    opacity:+$("p-opacity").value, wmtext:$("p-wmtext").value || "NKUST",
-    type:+$("p-type").value, k:+$("p-k").value, angle:+$("p-angle").value
-  };
-  let extraNote = "";
-
-  if(mode === "original"){
-    result = src;
-  } else if(mode === "gray" || mode === "threshold"){
-    const gray = toGrayArray(src);
-    result = new ImageData(w,h);
-    for(let i=0;i<w*h;i++){
-      const v = mode === "gray" ? gray[i] : (gray[i] >= P.threshold ? 255 : 0);
-      result.data[i*4] = result.data[i*4+1] = result.data[i*4+2] = v;
-      result.data[i*4+3] = 255;
-    }
-  } else if(mode === "blur"){
-    const {kernel, divisor} = gaussianKernel(P.kernel);
-    result = convolution(src, w, h, kernel, P.kernel, divisor, 0);
-    kernelText = "高斯 Kernel（" + P.kernel + "×" + P.kernel + "，已正規化）\n" +
-      Array.from({length:P.kernel},(_,y)=>
-        kernel.slice(y*P.kernel,(y+1)*P.kernel)
-              .map(v=>(v/divisor).toFixed(3).padStart(6)).join(" ")).join("\n");
-  } else if(mode === "sharpen"){
-    const a = P.strength;
-    const k = [0,-a,0, -a,1+4*a,-a, 0,-a,0];
-    result = convolution(src, w, h, k, 3, 1, 0);
-    kernelText = "銳化 Kernel（強度 a = " + a.toFixed(1) + "）\n" +
-      "   0   " + (-a).toFixed(1).padStart(5) + "     0\n" +
-      (-a).toFixed(1).padStart(5) + (1+4*a).toFixed(1).padStart(6) + (-a).toFixed(1).padStart(6) + "\n" +
-      "   0   " + (-a).toFixed(1).padStart(5) + "     0";
-  } else if(mode === "emboss"){
-    const k = [-2,-1,0, -1,1,1, 0,1,2];
-    result = convolution(src, w, h, k, 3, 1, 128);
-    kernelText = "浮雕 Kernel（偏移量 +128）\n  -2   -1    0\n  -1    1    1\n   0    1    2";
-  } else if(mode === "sobel"){
-    const gray = toGrayArray(src);
-    const gxK = [-1,0,1,-2,0,2,-1,0,1], gyK = [-1,-2,-1,0,0,0,1,2,1];
-    result = new ImageData(w,h);
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      let gx=0, gy=0;
-      for(let ky=-1;ky<=1;ky++){
-        const yy = Math.min(h-1, Math.max(0,y+ky));
-        for(let kx=-1;kx<=1;kx++){
-          const xx = Math.min(w-1, Math.max(0,x+kx));
-          const v = gray[yy*w+xx], ki = (ky+1)*3+(kx+1);
-          gx += v*gxK[ki]; gy += v*gyK[ki];
-        }
-      }
-      const mag = Math.sqrt(gx*gx + gy*gy) * P.strength / 4;
-      const v = mag >= P.threshold ? clamp(mag) : 0;
-      const i = (y*w+x)*4;
-      result.data[i] = result.data[i+1] = result.data[i+2] = v;
-      result.data[i+3] = 255;
-    }
-    kernelText = "Sobel Gx          Sobel Gy\n -1   0   1       -1  -2  -1\n -2   0   2        0   0   0\n -1   0   1        1   2   1";
-  } else if(mode === "histeq"){
-    result = new ImageData(w,h);
-    for(let ch=0;ch<3;ch++){
-      const hist = new Array(256).fill(0);
-      for(let i=0;i<w*h;i++) hist[src.data[i*4+ch]]++;
-      const cdf = new Array(256); let acc = 0, cdfMin = Infinity;
-      for(let v=0;v<256;v++){ acc += hist[v]; cdf[v] = acc;
-        if(acc > 0 && cdfMin === Infinity) cdfMin = acc; }
-      const lut = cdf.map(c => clamp(Math.round((c-cdfMin)/((w*h)-cdfMin)*255)));
-      for(let i=0;i<w*h;i++) result.data[i*4+ch] = lut[src.data[i*4+ch]];
-    }
-    for(let i=0;i<w*h;i++) result.data[i*4+3] = 255;
-  } else if(mode === "contrast"){
-    result = new ImageData(w,h);
-    const lut = new Array(256);
-    for(let v=0;v<256;v++){
-      let t = clamp((v-128)*P.contrast + 128 + P.brightness);
-      lut[v] = clamp(255 * Math.pow(t/255, P.gamma));
-    }
-    for(let i=0;i<w*h*4;i++) result.data[i] = (i%4===3) ? 255 : lut[src.data[i]];
-  } else if(mode === "channel"){
-    result = new ImageData(w,h);
-    for(let i=0;i<w*h;i++){
-      const r=src.data[i*4], g=src.data[i*4+1], b=src.data[i*4+2];
-      let v;
-      if(P.type < 3) v = src.data[i*4+P.type];
-      else {
-        const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
-        let hue = 0;
-        if(d){ if(mx===r) hue=((g-b)/d)%6; else if(mx===g) hue=(b-r)/d+2; else hue=(r-g)/d+4;
-               hue*=60; if(hue<0) hue+=360; }
-        v = hue/360*255;
-      }
-      result.data[i*4]=result.data[i*4+1]=result.data[i*4+2]=v;
-      result.data[i*4+3]=255;
-    }
-  } else if(mode === "point"){
-    result = new ImageData(w,h);
-    const lut = new Array(256);
-    for(let v=0;v<256;v++){
-      if(P.type===0) lut[v]=255-v;
-      else if(P.type===1) lut[v]=clamp(255*Math.log(1+v)/Math.log(256));
-      else if(P.type===2) lut[v]=clamp(255*Math.sqrt(v/255));
-      else lut[v]=clamp(255*(v/255)*(v/255));
-    }
-    for(let i=0;i<w*h*4;i++) result.data[i] = (i%4===3) ? 255 : lut[src.data[i]];
-  } else if(mode === "median"){
-    result = medianFilter(src, w, h, P.kernel);
-  } else if(mode === "morph"){
-    const gray = toGrayArray(src);
-    let g2;
-    if(P.type===0) g2 = morphOp(gray,w,h,P.kernel,true);
-    else if(P.type===1) g2 = morphOp(gray,w,h,P.kernel,false);
-    else if(P.type===2) g2 = morphOp(morphOp(gray,w,h,P.kernel,true),w,h,P.kernel,false);
-    else g2 = morphOp(morphOp(gray,w,h,P.kernel,false),w,h,P.kernel,true);
-    result = grayToImageData(g2, w, h);
-  } else if(mode === "canny"){
-    result = canny(src, w, h, P.threshold);
-  } else if(mode === "hough"){
-    const r = houghLines(src, w, h, P.threshold, P.k);
-    result = r.result;
-    extraNote = "本次偵測到 <b>" + r.count + " 條</b>主要直線（邊緣點 " + r.edgePts + " 個）。";
-  } else if(mode === "haar"){
-    result = haarResponse(src, w, h, P.kernel, P.type);
-  } else if(mode === "face"){
-    const r = faceDetect(src, w, h, P.strength);
-    result = r.result;
-    extraNote = r.count ? "本次框選出 <b>" + r.count + " 個</b>疑似臉部區域。"
-                        : "本次未偵測到臉部區域，請上傳人像照片或調整強度滑桿。";
-  } else if(mode === "kmeans"){
-    result = kmeansQuantize(src, w, h, P.k);
-  } else if(mode === "fft"){
-    result = fftSpectrum(src, w, h);
-  } else if(mode === "rotate"){
-    dctx.fillStyle = "#0b1220"; dctx.fillRect(0,0,w,h);
-    dctx.save();
-    dctx.translate(w/2,h/2); dctx.rotate(P.angle*Math.PI/180);
-    dctx.drawImage(srcCanvas,-w/2,-h/2);
-    dctx.restore();
-    result = dctx.getImageData(0,0,w,h);
-  } else if(mode === "lsb"){
-    const r = lsbWatermark(src, w, h, P.wmtext);
-    result = r.result;
-    extraNote = "已嵌入並成功擷取文字：「<b>" + r.extracted.replace(/</g,"&lt;") + "</b>」；"
-      + "共改變 " + r.changed + " 個像素的最低位，PSNR = " + r.psnr + " dB，"
-      + "此影像最多可藏約 " + r.capacity + " 個位元組。";
-  } else if(mode === "watermark"){
-    dctx.putImageData(src, 0, 0);
-    const size = Math.max(20, Math.round(w/14));
-    dctx.save();
-    dctx.font = "bold " + size + "px 'Noto Sans TC', sans-serif";
-    dctx.textAlign = "center"; dctx.textBaseline = "middle";
-    dctx.translate(w/2, h/2); dctx.rotate(-Math.atan2(h,w)/2);
-    dctx.globalAlpha = P.opacity;
-    dctx.fillStyle = "#ffffff";
-    dctx.shadowColor = "rgba(0,0,0,.65)"; dctx.shadowBlur = 6;
-    const stepX = dctx.measureText(P.wmtext).width + size*1.6;
-    for(let y=-h; y<=h; y+=size*2.6)
-      for(let x=-w; x<=w; x+=stepX)
-        dctx.fillText(P.wmtext, x + ((Math.round(y/(size*2.6))%2)?stepX/2:0), y);
-    dctx.restore();
-    result = dctx.getImageData(0,0,w,h);
-  }
-
-  if(!["watermark","rotate","hough","face","fft"].includes(mode)) dctx.putImageData(result, 0, 0);
-
-  /* 直方圖與統計 */
-  const gray = toGrayArray(result);
-  const hist = new Array(256).fill(0); let sum = 0;
-  for(let i=0;i<gray.length;i++){ hist[Math.round(gray[i])]++; sum += gray[i]; }
-  drawHist(hist);
-  $("m-size").textContent = w + " × " + h;
-  $("m-mode").textContent = MODE_NAMES[mode];
-  $("m-time").textContent = Math.max(1, Math.round(performance.now()-t0)) + " ms";
-  $("m-mean").textContent = (sum/gray.length).toFixed(1);
-  $("dst-name").textContent = MODE_NAMES[mode];
-  $("explain").innerHTML = EXPLAIN[mode] + (extraNote ? "<br>" + extraNote : "");
-  const kb = $("kernel-box");
-  if(kernelText){ kb.textContent = kernelText; kb.classList.remove("hidden"); }
-  else kb.classList.add("hidden");
+function grayToImageData(gray,w,h){
+  const out=new ImageData(w,h);
+  for(let i=0;i<w*h;i++){const v=clamp(gray[i]);
+    out.data[i*4]=out.data[i*4+1]=out.data[i*4+2]=v;out.data[i*4+3]=255;}
+  return out;
 }
-
-function drawHist(hist){
-  const c = $("hist"), x = c.getContext("2d");
-  const W = c.width, H = c.height;
-  x.clearRect(0,0,W,H);
-  const max = Math.max(...hist);
-  const bw = W/256;
-  for(let v=0;v<256;v++){
-    const bh = Math.sqrt(hist[v]/max) * (H-26);   /* 平方根縮放，避免峰值壓扁其餘分布 */
-    x.fillStyle = "hsl(" + (190 - v*0.45) + ",80%," + (32 + v*0.16) + "%)";
-    x.fillRect(v*bw, H-18-bh, Math.max(1,bw-0.4), bh);
-  }
-  x.fillStyle = "#94a3b8"; x.font = "20px sans-serif";
-  x.fillText("0", 4, H-2); x.fillText("128", W/2-18, H-2); x.fillText("255", W-40, H-2);
-}
-
-
-/* ---------- 進階演算法（課程技術擴充） ---------- */
-function grayToImageData(gray, w, h){
-  const out = new ImageData(w, h);
-  for(let i=0;i<w*h;i++){
-    const v = clamp(gray[i]);
-    out.data[i*4] = out.data[i*4+1] = out.data[i*4+2] = v;
-    out.data[i*4+3] = 255;
+function convolution(src,kernel,ksize,divisor,offset){
+  const w=src.width,h=src.height,out=new ImageData(w,h),s=src.data,o=out.data,half=(ksize-1)/2;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let r=0,g=0,b=0;
+    for(let ky=0;ky<ksize;ky++){
+      const yy=Math.min(h-1,Math.max(0,y+ky-half));
+      for(let kx=0;kx<ksize;kx++){
+        const xx=Math.min(w-1,Math.max(0,x+kx-half)),idx=(yy*w+xx)*4,kv=kernel[ky*ksize+kx];
+        r+=s[idx]*kv;g+=s[idx+1]*kv;b+=s[idx+2]*kv;
+      }
+    }
+    const i=(y*w+x)*4;
+    o[i]=clamp(r/divisor+offset);o[i+1]=clamp(g/divisor+offset);o[i+2]=clamp(b/divisor+offset);o[i+3]=255;
   }
   return out;
 }
-
-function medianFilter(src, w, h, ksize){
-  const out = new ImageData(w, h), s = src.data, half = (ksize-1)/2;
-  const win = [];
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+function gaussianBlur(src,ksize,sigma){
+  const w=src.width,h=src.height,half=(ksize-1)/2,k1=[];
+  let sum=0;
+  for(let i=-half;i<=half;i++){const v=Math.exp(-(i*i)/(2*sigma*sigma));k1.push(v);sum+=v;}
+  for(let i=0;i<k1.length;i++)k1[i]/=sum;
+  const tmp=new Float32Array(w*h*3),s=src.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let r=0,g=0,b=0;
+    for(let k=-half;k<=half;k++){
+      const xx=Math.min(w-1,Math.max(0,x+k)),idx=(y*w+xx)*4,kv=k1[k+half];
+      r+=s[idx]*kv;g+=s[idx+1]*kv;b+=s[idx+2]*kv;
+    }
+    const i=(y*w+x)*3;tmp[i]=r;tmp[i+1]=g;tmp[i+2]=b;
+  }
+  const out=new ImageData(w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let r=0,g=0,b=0;
+    for(let k=-half;k<=half;k++){
+      const yy=Math.min(h-1,Math.max(0,y+k)),idx=(yy*w+x)*3,kv=k1[k+half];
+      r+=tmp[idx]*kv;g+=tmp[idx+1]*kv;b+=tmp[idx+2]*kv;
+    }
+    const i=(y*w+x)*4;
+    out.data[i]=clamp(r);out.data[i+1]=clamp(g);out.data[i+2]=clamp(b);out.data[i+3]=255;
+  }
+  return {img:out,k1};
+}
+function medianFilter(src,ksize){
+  const w=src.width,h=src.height,out=new ImageData(w,h),s=src.data,half=(ksize-1)/2,win=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     for(let ch=0;ch<3;ch++){
-      win.length = 0;
+      win.length=0;
       for(let ky=-half;ky<=half;ky++){
-        const yy = Math.min(h-1, Math.max(0, y+ky));
+        const yy=Math.min(h-1,Math.max(0,y+ky));
         for(let kx=-half;kx<=half;kx++){
-          const xx = Math.min(w-1, Math.max(0, x+kx));
+          const xx=Math.min(w-1,Math.max(0,x+kx));
           win.push(s[(yy*w+xx)*4+ch]);
         }
       }
       win.sort((a,b)=>a-b);
-      out.data[(y*w+x)*4+ch] = win[(win.length-1)/2];
+      out.data[(y*w+x)*4+ch]=win[(win.length-1)/2];
     }
-    out.data[(y*w+x)*4+3] = 255;
+    out.data[(y*w+x)*4+3]=255;
   }
   return out;
 }
-
-function morphOp(gray, w, h, ksize, isErode){
-  const out = new Float32Array(w*h), half = (ksize-1)/2;
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    let best = isErode ? 255 : 0;
-    for(let ky=-half;ky<=half;ky++){
-      const yy = Math.min(h-1, Math.max(0, y+ky));
-      for(let kx=-half;kx<=half;kx++){
-        const xx = Math.min(w-1, Math.max(0, x+kx));
-        const v = gray[yy*w+xx];
-        if(isErode ? v < best : v > best) best = v;
-      }
+function morphOp(gray,w,h,ksize,isErode){
+  const half=(ksize-1)/2,tmp=new Float32Array(w*h),out=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let best=isErode?255:0;
+    for(let k=-half;k<=half;k++){
+      const xx=Math.min(w-1,Math.max(0,x+k)),v=gray[y*w+xx];
+      if(isErode?v<best:v>best)best=v;
     }
-    out[y*w+x] = best;
+    tmp[y*w+x]=best;
+  }
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let best=isErode?255:0;
+    for(let k=-half;k<=half;k++){
+      const yy=Math.min(h-1,Math.max(0,y+k)),v=tmp[yy*w+x];
+      if(isErode?v<best:v>best)best=v;
+    }
+    out[y*w+x]=best;
   }
   return out;
 }
-
-function canny(src, w, h, high){
-  const {kernel, divisor} = gaussianKernel(5);
-  const blurred = convolution(src, w, h, kernel, 5, divisor, 0);
-  const gray = toGrayArray(blurred);
-  const mag = new Float32Array(w*h), dir = new Float32Array(w*h);
-  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
-    const i = y*w+x;
-    const gx = -gray[i-w-1]-2*gray[i-1]-gray[i+w-1] + gray[i-w+1]+2*gray[i+1]+gray[i+w+1];
-    const gy = -gray[i-w-1]-2*gray[i-w]-gray[i-w+1] + gray[i+w-1]+2*gray[i+w]+gray[i+w+1];
-    mag[i] = Math.hypot(gx, gy)/4;
-    dir[i] = Math.atan2(gy, gx);
+function sobelMag(gray,w,h){
+  const mag=new Float32Array(w*h),dir=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x;
+    const gx=-gray[i-w-1]-2*gray[i-1]-gray[i+w-1]+gray[i-w+1]+2*gray[i+1]+gray[i+w+1];
+    const gy=-gray[i-w-1]-2*gray[i-w]-gray[i-w+1]+gray[i+w-1]+2*gray[i+w]+gray[i+w+1];
+    mag[i]=Math.hypot(gx,gy)/4;dir[i]=Math.atan2(gy,gx);
   }
-  const thin = new Float32Array(w*h);
-  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
-    const i = y*w+x;
-    let a = dir[i]*180/Math.PI; if(a < 0) a += 180;
-    let n1, n2;
-    if(a < 22.5 || a >= 157.5){ n1 = mag[i-1]; n2 = mag[i+1]; }
-    else if(a < 67.5){ n1 = mag[i-w+1]; n2 = mag[i+w-1]; }
-    else if(a < 112.5){ n1 = mag[i-w]; n2 = mag[i+w]; }
-    else { n1 = mag[i-w-1]; n2 = mag[i+w+1]; }
-    thin[i] = (mag[i] >= n1 && mag[i] >= n2) ? mag[i] : 0;
+  return {mag,dir};
+}
+function canny(src,high,ratio,sigma){
+  const w=src.width,h=src.height;
+  const blurred=gaussianBlur(src,5,sigma).img;
+  const {mag,dir}=sobelMag(toGrayArray(blurred),w,h);
+  const thin=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x;let a=dir[i]*180/Math.PI;if(a<0)a+=180;
+    let n1,n2;
+    if(a<22.5||a>=157.5){n1=mag[i-1];n2=mag[i+1];}
+    else if(a<67.5){n1=mag[i-w+1];n2=mag[i+w-1];}
+    else if(a<112.5){n1=mag[i-w];n2=mag[i+w];}
+    else{n1=mag[i-w-1];n2=mag[i+w+1];}
+    thin[i]=(mag[i]>=n1&&mag[i]>=n2)?mag[i]:0;
   }
-  const low = high*0.4, out = new Float32Array(w*h), stack = [];
-  for(let i=0;i<w*h;i++) if(thin[i] >= high){ out[i] = 255; stack.push(i); }
+  const low=high*ratio,out=new Float32Array(w*h),stack=[];
+  for(let i=0;i<w*h;i++)if(thin[i]>=high){out[i]=255;stack.push(i);}
   while(stack.length){
-    const i = stack.pop(), x = i%w, y = (i/w)|0;
-    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
-      const xx = x+dx, yy = y+dy;
-      if(xx<0||yy<0||xx>=w||yy>=h) continue;
-      const j = yy*w+xx;
-      if(!out[j] && thin[j] >= low){ out[j] = 255; stack.push(j); }
+    const i=stack.pop(),x=i%w,y=(i/w)|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const xx=x+dx,yy=y+dy;
+      if(xx<0||yy<0||xx>=w||yy>=h)continue;
+      const j=yy*w+xx;
+      if(!out[j]&&thin[j]>=low){out[j]=255;stack.push(j);}
     }
   }
-  return grayToImageData(out, w, h);
+  return grayToImageData(out,w,h);
+}
+function imgToCanvas(img){
+  const c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+  c.getContext("2d").putImageData(img,0,0);return c;
 }
 
-function houghLines(src, w, h, edgeThresh, maxLines){
-  const scale = Math.min(1, 420/w);
-  const sw = Math.max(2, Math.round(w*scale)), sh = Math.max(2, Math.round(h*scale));
-  const tmp = document.createElement("canvas"); tmp.width = sw; tmp.height = sh;
-  const tctx = tmp.getContext("2d", {willReadFrequently:true});
-  tctx.drawImage(srcCanvas, 0, 0, sw, sh);
-  const gray = toGrayArray(tctx.getImageData(0,0,sw,sh));
-  const pts = [];
-  for(let y=1;y<sh-1;y++) for(let x=1;x<sw-1;x++){
-    const i = y*sw+x;
-    const gx = -gray[i-sw-1]-2*gray[i-1]-gray[i+sw-1] + gray[i-sw+1]+2*gray[i+1]+gray[i+sw+1];
-    const gy = -gray[i-sw-1]-2*gray[i-sw]-gray[i-sw+1] + gray[i+sw-1]+2*gray[i+sw]+gray[i+sw+1];
-    if(Math.hypot(gx,gy)/4 >= edgeThresh) pts.push([x,y]);
-  }
-  const thetas = 180, cosT = [], sinT = [];
-  for(let t=0;t<thetas;t++){ const r = t*Math.PI/180; cosT.push(Math.cos(r)); sinT.push(Math.sin(r)); }
-  const rhoMax = Math.ceil(Math.hypot(sw, sh)), rhoBins = rhoMax*2+1;
-  const acc = new Int32Array(thetas*rhoBins);
+function houghLines(src,P){
+  const w=src.width,h=src.height,scale=Math.min(1,420/w);
+  const sw=Math.max(2,Math.round(w*scale)),sh=Math.max(2,Math.round(h*scale));
+  const tmp=document.createElement("canvas");tmp.width=sw;tmp.height=sh;
+  const tctx=tmp.getContext("2d",{willReadFrequently:true});
+  tctx.drawImage(imgToCanvas(src),0,0,sw,sh);
+  const {mag}=sobelMag(toGrayArray(tctx.getImageData(0,0,sw,sh)),sw,sh);
+  const pts=[];
+  for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++)
+    if(mag[y*sw+x]>=P.threshold)pts.push([x,y]);
+  const thetas=180,cosT=[],sinT=[];
+  for(let t=0;t<thetas;t++){const r=t*Math.PI/180;cosT.push(Math.cos(r));sinT.push(Math.sin(r));}
+  const rhoMax=Math.ceil(Math.hypot(sw,sh)),rhoBins=rhoMax*2+1;
+  const acc=new Int32Array(thetas*rhoBins);
   for(const [x,y] of pts)
-    for(let t=0;t<thetas;t++){
-      const rho = Math.round(x*cosT[t] + y*sinT[t]) + rhoMax;
-      acc[t*rhoBins+rho]++;
-    }
-  const lines = [], work = Int32Array.from(acc);
-  for(let n=0;n<maxLines;n++){
-    let best = 0, bi = -1;
-    for(let i=0;i<work.length;i++) if(work[i] > best){ best = work[i]; bi = i; }
-    if(bi < 0 || best < 25) break;
-    const t = (bi/rhoBins)|0, rho = (bi%rhoBins) - rhoMax;
-    lines.push({theta:t, rho:rho/scale, votes:best});
-    for(let dt=-8;dt<=8;dt++) for(let dr=-10;dr<=10;dr++){
-      const tt = t+dt, rr = (bi%rhoBins)+dr;
-      if(tt>=0 && tt<thetas && rr>=0 && rr<rhoBins) work[tt*rhoBins+rr] = 0;
+    for(let t=0;t<thetas;t++)
+      acc[t*rhoBins+Math.round(x*cosT[t]+y*sinT[t])+rhoMax]++;
+  const lines=[],work=Int32Array.from(acc);
+  for(let n=0;n<P.lines;n++){
+    let best=0,bi=-1;
+    for(let i=0;i<work.length;i++)if(work[i]>best){best=work[i];bi=i;}
+    if(bi<0||best<P.minVotes)break;
+    const t=(bi/rhoBins)|0,rho=((bi%rhoBins)-rhoMax)/scale;
+    lines.push({theta:t,rho,votes:best});
+    for(let dt=-8;dt<=8;dt++)for(let dr=-10;dr<=10;dr++){
+      const tt=t+dt,rr=(bi%rhoBins)+dr;
+      if(tt>=0&&tt<thetas&&rr>=0&&rr<rhoBins)work[tt*rhoBins+rr]=0;
     }
   }
-  dctx.putImageData(src, 0, 0);
-  dctx.save();
-  dctx.strokeStyle = "#f43f5e"; dctx.lineWidth = Math.max(2, w/300);
-  dctx.shadowColor = "rgba(0,0,0,.7)"; dctx.shadowBlur = 4;
+  const c=imgToCanvas(src),x=c.getContext("2d");
+  x.strokeStyle="#f43f5e";x.lineWidth=Math.max(2,w/300);
+  x.shadowColor="rgba(0,0,0,.7)";x.shadowBlur=4;
   for(const L of lines){
-    const th = L.theta*Math.PI/180, c = Math.cos(th), s2 = Math.sin(th);
-    const x0 = c*L.rho, y0 = s2*L.rho, len = Math.hypot(w,h);
-    dctx.beginPath();
-    dctx.moveTo(x0 - s2*len, y0 + c*len);
-    dctx.lineTo(x0 + s2*len, y0 - c*len);
-    dctx.stroke();
+    const th=L.theta*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th);
+    const x0=cs*L.rho,y0=sn*L.rho,len=Math.hypot(w,h);
+    x.beginPath();x.moveTo(x0-sn*len,y0+cs*len);x.lineTo(x0+sn*len,y0-cs*len);x.stroke();
   }
-  dctx.restore();
-  return {result: dctx.getImageData(0,0,w,h), count: lines.length, edgePts: pts.length};
+  return {img:x.getImageData(0,0,w,h),
+    note:"偵測到 <b>"+lines.length+" 條</b>主要直線（邊緣點 "+pts.length+" 個）。"};
 }
-
-function haarResponse(src, w, h, size, type){
-  const gray = toGrayArray(src);
-  const iw = w+1, integral = new Float64Array(iw*(h+1));
+function haarResponse(src,P){
+  const w=src.width,h=src.height,gray=toGrayArray(src);
+  const iw=w+1,integral=new Float64Array(iw*(h+1));
   for(let y=0;y<h;y++){
-    let rowSum = 0;
-    for(let x=0;x<w;x++){
-      rowSum += gray[y*w+x];
-      integral[(y+1)*iw+x+1] = integral[y*iw+x+1] + rowSum;
-    }
+    let rowSum=0;
+    for(let x=0;x<w;x++){rowSum+=gray[y*w+x];
+      integral[(y+1)*iw+x+1]=integral[y*iw+x+1]+rowSum;}
   }
-  const rectSum = (x,y,rw,rh)=>{
-    x = Math.max(0,x); y = Math.max(0,y);
-    const x2 = Math.min(w,x+rw), y2 = Math.min(h,y+rh);
+  const rectSum=(x,y,rw,rh)=>{
+    x=Math.max(0,x);y=Math.max(0,y);
+    const x2=Math.min(w,x+rw),y2=Math.min(h,y+rh);
     return integral[y2*iw+x2]-integral[y*iw+x2]-integral[y2*iw+x]+integral[y*iw+x];
   };
-  const s = size*4, half = (s/2)|0, out = new Float32Array(w*h);
-  let maxAbs = 1;
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-    let v = 0;
-    if(type === 0)      v = rectSum(x-half,y-half,s,half) - rectSum(x-half,y,s,half);
-    else if(type === 1) v = rectSum(x-half,y-half,half,s) - rectSum(x,y-half,half,s);
-    else if(type === 2) v = rectSum(x-half,y-half,s,half) - 2*rectSum(x-half,y-half+(half/2|0),s,half)
-                            + rectSum(x-half,y,s,half);
-    else                v = rectSum(x-half,y-half,s,s) - 2*rectSum(x-(half/2|0),y-(half/2|0),half,half);
-    out[y*w+x] = v/(s*s);
-    if(Math.abs(out[y*w+x]) > maxAbs) maxAbs = Math.abs(out[y*w+x]);
+  const s=P.size*3,half=(s/2)|0,out=new Float32Array(w*h);
+  let maxAbs=1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let v=0;
+    if(P.type===0)v=rectSum(x-half,y-half,s,half)-rectSum(x-half,y,s,half);
+    else if(P.type===1)v=rectSum(x-half,y-half,half,s)-rectSum(x,y-half,half,s);
+    else if(P.type===2)v=rectSum(x-half,y-half,s,half)-2*rectSum(x-half,y-half+(half/2|0),s,half)+rectSum(x-half,y,s,half);
+    else if(P.type===3)v=rectSum(x-half,y-half,half,s)-2*rectSum(x-half+(half/2|0),y-half,half,s)+rectSum(x,y-half,half,s);
+    else v=rectSum(x-half,y-half,s,s)-2*rectSum(x-(half/2|0),y-(half/2|0),half,half);
+    out[y*w+x]=v/(s*s);
+    if(Math.abs(out[y*w+x])>maxAbs)maxAbs=Math.abs(out[y*w+x]);
   }
-  for(let i=0;i<w*h;i++) out[i] = 128 + out[i]/maxAbs*127;
-  return grayToImageData(out, w, h);
+  for(let i=0;i<w*h;i++)out[i]=128+out[i]/maxAbs*127;
+  return grayToImageData(out,w,h);
 }
-
-function faceDetect(src, w, h, sensitivity){
-  const s = src.data, mask = new Uint8Array(w*h);
-  const expand = (sensitivity-1)*18;
+function faceDetect(src,P){
+  const w=src.width,h=src.height,s=src.data,mask=new Uint8Array(w*h);
+  const expand=(P.sensitivity-1)*20;
   for(let i=0;i<w*h;i++){
-    const r = s[i*4], g = s[i*4+1], b = s[i*4+2];
-    const cb = 128 - 0.168736*r - 0.331264*g + 0.5*b;
-    const cr = 128 + 0.5*r - 0.418688*g - 0.081312*b;
-    mask[i] = (cb > 77-expand && cb < 127+expand && cr > 133-expand && cr < 173+expand
-               && r > 60 && r > g && r > b) ? 1 : 0;
+    const r=s[i*4],g=s[i*4+1],b=s[i*4+2];
+    const cb=128-0.168736*r-0.331264*g+0.5*b;
+    const cr=128+0.5*r-0.418688*g-0.081312*b;
+    mask[i]=(cb>77-expand&&cb<127+expand&&cr>133-expand&&cr<173+expand
+      &&r>60&&r>g&&r>b)?1:0;
   }
-  const seen = new Uint8Array(w*h), boxes = [];
+  const seen=new Uint8Array(w*h),boxes=[],minArea=w*h*P.minArea/100;
   for(let start=0;start<w*h;start++){
-    if(!mask[start] || seen[start]) continue;
+    if(!mask[start]||seen[start])continue;
     let minX=w,maxX=0,minY=h,maxY=0,area=0;
-    const stack = [start]; seen[start] = 1;
+    const stack=[start];seen[start]=1;
     while(stack.length){
-      const i = stack.pop(), x = i%w, y = (i/w)|0; area++;
-      if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
-      const nb = [i-1,i+1,i-w,i+w];
-      for(const j of nb){
-        if(j<0||j>=w*h||seen[j]||!mask[j]) continue;
-        if(Math.abs((j%w)-x) > 1) continue;
-        seen[j] = 1; stack.push(j);
+      const i=stack.pop(),x=i%w,y=(i/w)|0;area++;
+      if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+      for(const j of [i-1,i+1,i-w,i+w]){
+        if(j<0||j>=w*h||seen[j]||!mask[j])continue;
+        if(Math.abs((j%w)-x)>1)continue;
+        seen[j]=1;stack.push(j);
       }
     }
-    const bw = maxX-minX+1, bh = maxY-minY+1;
-    if(area > w*h*0.004 && bw > 24 && bh > 24 && bh/bw > 0.6 && bh/bw < 2.2)
+    const bw=maxX-minX+1,bh=maxY-minY+1;
+    if(area>minArea&&bw>24&&bh>24&&bh/bw>0.6&&bh/bw<2.2)
       boxes.push({x:minX,y:minY,w:bw,h:bh,area});
   }
   boxes.sort((a,b)=>b.area-a.area);
-  const top = boxes.slice(0,5);
-  dctx.putImageData(src, 0, 0);
-  const tint = dctx.getImageData(0,0,w,h);
-  for(let i=0;i<w*h;i++) if(mask[i]){
-    tint.data[i*4]   = tint.data[i*4]*0.55 + 45*0.45;
-    tint.data[i*4+1] = tint.data[i*4+1]*0.55 + 212*0.45;
-    tint.data[i*4+2] = tint.data[i*4+2]*0.55 + 191*0.45;
+  const top=boxes.slice(0,5),out=cloneImg(src);
+  for(let i=0;i<w*h;i++)if(mask[i]){
+    out.data[i*4]=out.data[i*4]*0.55+45*0.45;
+    out.data[i*4+1]=out.data[i*4+1]*0.55+212*0.45;
+    out.data[i*4+2]=out.data[i*4+2]*0.55+191*0.45;
   }
-  dctx.putImageData(tint, 0, 0);
-  dctx.save();
-  dctx.strokeStyle = "#2dd4bf"; dctx.lineWidth = Math.max(3, w/220);
-  dctx.font = "bold " + Math.max(16, w/36) + "px 'Noto Sans TC', sans-serif";
-  dctx.fillStyle = "#2dd4bf";
-  for(const b of top){
-    dctx.strokeRect(b.x, b.y, b.w, b.h);
-    dctx.fillText("FACE", b.x+4, Math.max(20, b.y-8));
-  }
-  dctx.restore();
-  return {result: dctx.getImageData(0,0,w,h), count: top.length};
+  const c=imgToCanvas(out),x=c.getContext("2d");
+  x.strokeStyle="#2dd4bf";x.lineWidth=Math.max(3,w/220);
+  x.font="bold "+Math.max(16,w/36)+"px 'Noto Sans TC', sans-serif";x.fillStyle="#2dd4bf";
+  for(const b of top){x.strokeRect(b.x,b.y,b.w,b.h);
+    x.fillText("FACE",b.x+4,Math.max(20,b.y-8));}
+  return {img:x.getImageData(0,0,w,h),
+    note:top.length?"框選出 <b>"+top.length+" 個</b>疑似臉部區域。"
+      :"未偵測到臉部區域，請上傳人像照片或調高膚色寬容度。"};
 }
-
-function kmeansQuantize(src, w, h, K){
-  const s = src.data, n = w*h, samples = [];
-  const step = Math.max(1, Math.floor(n/9000));
-  for(let i=0;i<n;i+=step) samples.push([s[i*4],s[i*4+1],s[i*4+2]]);
-  let centers = [];
-  for(let k=0;k<K;k++) centers.push(samples[Math.floor((k+0.5)*samples.length/K)].slice());
-  for(let iter=0;iter<14;iter++){
-    const sums = centers.map(()=>[0,0,0,0]);
+function kmeansQuantize(src,P){
+  const w=src.width,h=src.height,s=src.data,n=w*h,samples=[];
+  const step=Math.max(1,Math.floor(n/9000));
+  for(let i=0;i<n;i+=step)samples.push([s[i*4],s[i*4+1],s[i*4+2]]);
+  let centers=[];
+  for(let k=0;k<P.k;k++)centers.push(samples[Math.floor((k+0.5)*samples.length/P.k)].slice());
+  for(let iter=0;iter<P.iterations;iter++){
+    const sums=centers.map(()=>[0,0,0,0]);
     for(const px of samples){
-      let best=0, bd=Infinity;
+      let best=0,bd=Infinity;
       centers.forEach((c,k)=>{
-        const d = (px[0]-c[0])**2+(px[1]-c[1])**2+(px[2]-c[2])**2;
+        const d=(px[0]-c[0])**2+(px[1]-c[1])**2+(px[2]-c[2])**2;
         if(d<bd){bd=d;best=k;}
       });
-      sums[best][0]+=px[0]; sums[best][1]+=px[1]; sums[best][2]+=px[2]; sums[best][3]++;
+      sums[best][0]+=px[0];sums[best][1]+=px[1];sums[best][2]+=px[2];sums[best][3]++;
     }
-    centers = sums.map((sm,k)=> sm[3] ? [sm[0]/sm[3],sm[1]/sm[3],sm[2]/sm[3]] : centers[k]);
+    centers=sums.map((sm,k)=>sm[3]?[sm[0]/sm[3],sm[1]/sm[3],sm[2]/sm[3]]:centers[k]);
   }
-  const out = new ImageData(w,h);
+  const out=new ImageData(w,h);
   for(let i=0;i<n;i++){
-    let best=0, bd=Infinity;
+    let best=0,bd=Infinity;
     centers.forEach((c,k)=>{
-      const d = (s[i*4]-c[0])**2+(s[i*4+1]-c[1])**2+(s[i*4+2]-c[2])**2;
+      const d=(s[i*4]-c[0])**2+(s[i*4+1]-c[1])**2+(s[i*4+2]-c[2])**2;
       if(d<bd){bd=d;best=k;}
     });
-    out.data[i*4]=centers[best][0]; out.data[i*4+1]=centers[best][1];
-    out.data[i*4+2]=centers[best][2]; out.data[i*4+3]=255;
+    out.data[i*4]=centers[best][0];out.data[i*4+1]=centers[best][1];
+    out.data[i*4+2]=centers[best][2];out.data[i*4+3]=255;
   }
   return out;
 }
-
-function fftSpectrum(src, w, h){
-  const N = 256;
-  const tmp = document.createElement("canvas"); tmp.width = N; tmp.height = N;
-  const tctx = tmp.getContext("2d", {willReadFrequently:true});
-  tctx.drawImage(srcCanvas, 0, 0, N, N);
-  const gray = toGrayArray(tctx.getImageData(0,0,N,N));
-  const re = new Float64Array(N*N), im = new Float64Array(N*N);
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++)
-    re[y*N+x] = gray[y*N+x] * ((x+y)%2 ? -1 : 1);
-  const fft1d = (off, stride)=>{
+function fftProcess(src,P){
+  const w=src.width,h=src.height,N=256;
+  const tmp=document.createElement("canvas");tmp.width=N;tmp.height=N;
+  const tctx=tmp.getContext("2d",{willReadFrequently:true});
+  tctx.drawImage(imgToCanvas(src),0,0,N,N);
+  const gray=toGrayArray(tctx.getImageData(0,0,N,N));
+  const re=new Float64Array(N*N),im=new Float64Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)
+    re[y*N+x]=gray[y*N+x]*((x+y)%2?-1:1);
+  const fft1d=(off,stride,inverse)=>{
     for(let i=1,j=0;i<N;i++){
-      let bit = N>>1;
-      for(; j & bit; bit >>= 1) j ^= bit;
-      j ^= bit;
-      if(i < j){
-        const a = off+i*stride, b = off+j*stride;
-        [re[a],re[b]] = [re[b],re[a]]; [im[a],im[b]] = [im[b],im[a]];
-      }
+      let bit=N>>1;
+      for(;j&bit;bit>>=1)j^=bit;
+      j^=bit;
+      if(i<j){const a=off+i*stride,b=off+j*stride;
+        [re[a],re[b]]=[re[b],re[a]];[im[a],im[b]]=[im[b],im[a]];}
     }
     for(let len=2;len<=N;len<<=1){
-      const ang = -2*Math.PI/len, wr = Math.cos(ang), wi = Math.sin(ang);
+      const ang=(inverse?2:-2)*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
       for(let i=0;i<N;i+=len){
-        let cwr = 1, cwi = 0;
+        let cwr=1,cwi=0;
         for(let k=0;k<len/2;k++){
-          const a = off+(i+k)*stride, b = off+(i+k+len/2)*stride;
-          const vr = re[b]*cwr - im[b]*cwi, vi = re[b]*cwi + im[b]*cwr;
-          re[b] = re[a]-vr; im[b] = im[a]-vi;
-          re[a] += vr; im[a] += vi;
-          const nwr = cwr*wr - cwi*wi; cwi = cwr*wi + cwi*wr; cwr = nwr;
+          const a=off+(i+k)*stride,b=off+(i+k+len/2)*stride;
+          const vr=re[b]*cwr-im[b]*cwi,vi=re[b]*cwi+im[b]*cwr;
+          re[b]=re[a]-vr;im[b]=im[a]-vi;re[a]+=vr;im[a]+=vi;
+          const nwr=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=nwr;
         }
       }
     }
+    if(inverse)for(let i=0;i<N;i++){re[off+i*stride]/=N;im[off+i*stride]/=N;}
   };
-  for(let y=0;y<N;y++) fft1d(y*N, 1);
-  for(let x=0;x<N;x++) fft1d(x, N);
-  const mag = new Float32Array(N*N); let max = 0;
-  for(let i=0;i<N*N;i++){
-    mag[i] = Math.log(1 + Math.hypot(re[i], im[i]));
-    if(mag[i] > max) max = mag[i];
+  for(let y=0;y<N;y++)fft1d(y*N,1,false);
+  for(let x=0;x<N;x++)fft1d(x,N,false);
+  const out256=new ImageData(N,N);
+  if(P.type===0){
+    const mag=new Float32Array(N*N);let max=0;
+    for(let i=0;i<N*N;i++){mag[i]=Math.log(1+Math.hypot(re[i],im[i]));
+      if(mag[i]>max)max=mag[i];}
+    for(let i=0;i<N*N;i++){const v=mag[i]/max*255;
+      out256.data[i*4]=out256.data[i*4+1]=out256.data[i*4+2]=v;out256.data[i*4+3]=255;}
+  }else{
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const d=Math.hypot(x-N/2,y-N/2),i=y*N+x;
+      const keep=P.type===1?d<=P.cutoff:d>P.cutoff;
+      if(!keep){re[i]=0;im[i]=0;}
+    }
+    for(let y=0;y<N;y++)fft1d(y*N,1,true);
+    for(let x=0;x<N;x++)fft1d(x,N,true);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const i=y*N+x,v=clamp(re[i]*((x+y)%2?-1:1));
+      out256.data[i*4]=out256.data[i*4+1]=out256.data[i*4+2]=v;out256.data[i*4+3]=255;
+    }
   }
-  const spec = document.createElement("canvas"); spec.width = N; spec.height = N;
-  const sctx2 = spec.getContext("2d");
-  const img = sctx2.createImageData(N,N);
-  for(let i=0;i<N*N;i++){
-    const v = mag[i]/max*255;
-    img.data[i*4]=img.data[i*4+1]=img.data[i*4+2]=v; img.data[i*4+3]=255;
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const x=c.getContext("2d");
+  x.fillStyle="#0b1220";x.fillRect(0,0,w,h);
+  if(P.type===0){
+    const size=Math.min(w,h);x.imageSmoothingEnabled=false;
+    x.drawImage(imgToCanvas(out256),(w-size)/2,(h-size)/2,size,size);
+  }else x.drawImage(imgToCanvas(out256),0,0,w,h);
+  return x.getImageData(0,0,w,h);
+}
+function lsbWatermark(src,P){
+  const w=src.width,h=src.height,ch=P.channel;
+  const bytes=new TextEncoder().encode(P.text||"NKUST"),bits=[];
+  for(let i=15;i>=0;i--)bits.push((bytes.length>>i)&1);
+  for(const byte of bytes)for(let i=7;i>=0;i--)bits.push((byte>>i)&1);
+  const out=cloneImg(src);let changed=0;
+  const use=Math.min(bits.length,w*h);
+  for(let i=0;i<use;i++){
+    const idx=i*4+ch,nv=(out.data[idx]&0xFE)|bits[i];
+    if(nv!==out.data[idx])changed++;
+    out.data[idx]=nv;
   }
-  sctx2.putImageData(img,0,0);
-  dctx.fillStyle = "#0b1220"; dctx.fillRect(0,0,w,h);
-  const size = Math.min(w,h);
-  dctx.imageSmoothingEnabled = false;
-  dctx.drawImage(spec, (w-size)/2, (h-size)/2, size, size);
-  dctx.imageSmoothingEnabled = true;
-  return dctx.getImageData(0,0,w,h);
+  let extracted="";
+  try{
+    let rlen=0;
+    for(let i=0;i<16;i++)rlen=(rlen<<1)|(out.data[i*4+ch]&1);
+    const rb=new Uint8Array(rlen);
+    for(let i=0;i<rlen;i++){let v=0;
+      for(let k=0;k<8;k++)v=(v<<1)|(out.data[(16+i*8+k)*4+ch]&1);
+      rb[i]=v;}
+    extracted=new TextDecoder().decode(rb);
+  }catch(e){extracted="（擷取失敗）";}
+  const mse=changed/(w*h*3);
+  const psnr=mse>0?(10*Math.log10(255*255/mse)).toFixed(1):"∞";
+  return {img:out,note:"已嵌入並成功擷取文字：「<b>"+
+    extracted.replace(/</g,"&lt;")+"</b>」；改變 "+changed+" 個像素最低位，PSNR = "+psnr+
+    " dB，此影像最多可藏約 "+Math.floor(w*h/8)+" 位元組。"};
 }
 
-function lsbWatermark(src, w, h, text){
-  const bytes = new TextEncoder().encode(text);
-  const bits = [];
-  const len = bytes.length;
-  for(let i=15;i>=0;i--) bits.push((len>>i)&1);
-  for(const byte of bytes) for(let i=7;i>=0;i--) bits.push((byte>>i)&1);
-  const out = new ImageData(new Uint8ClampedArray(src.data), w, h);
-  let changed = 0;
-  const capacity = Math.floor(w*h/8);
-  const use = Math.min(bits.length, w*h);
-  for(let i=0;i<use;i++){
-    const idx = i*4;
-    const nv = (out.data[idx] & 0xFE) | bits[i];
-    if(nv !== out.data[idx]) changed++;
-    out.data[idx] = nv;
-  }
-  let extracted = "";
-  try{
-    let rlen = 0;
-    for(let i=0;i<16;i++) rlen = (rlen<<1) | (out.data[i*4]&1);
-    const rb = new Uint8Array(rlen);
-    for(let i=0;i<rlen;i++){
-      let v = 0;
-      for(let k=0;k<8;k++) v = (v<<1) | (out.data[(16+i*8+k)*4]&1);
-      rb[i] = v;
+/* ---------- 單一步驟套用 ---------- */
+function applyEffect(mode,src,P){
+  const w=src.width,h=src.height;
+  switch(mode){
+    case "gray":{
+      return {img:grayToImageData(toGrayArray(src,P.wr,P.wg,P.wb),w,h)};
     }
-    extracted = new TextDecoder().decode(rb);
-  }catch(e){ extracted = "（擷取失敗）"; }
-  const mse = changed/(w*h*3);
-  const psnr = mse > 0 ? (10*Math.log10(255*255/mse)).toFixed(1) : "∞";
-  return {result: out, extracted, changed, capacity, psnr};
+    case "channel":{
+      const out=new ImageData(w,h);
+      for(let i=0;i<w*h;i++){
+        const r=src.data[i*4],g=src.data[i*4+1],b=src.data[i*4+2];
+        let v;
+        if(P.type<3)v=src.data[i*4+P.type];
+        else{
+          const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+          if(P.type===3){
+            let hue=0;
+            if(d){if(mx===r)hue=((g-b)/d)%6;else if(mx===g)hue=(b-r)/d+2;else hue=(r-g)/d+4;
+              hue*=60;if(hue<0)hue+=360;}
+            v=hue/360*255;
+          }else if(P.type===4)v=mx?d/mx*255:0;
+          else v=mx;
+        }
+        out.data[i*4]=out.data[i*4+1]=out.data[i*4+2]=v;out.data[i*4+3]=255;
+      }
+      return {img:out};
+    }
+    case "contrast":{
+      const out=new ImageData(w,h),lut=new Array(256);
+      for(let v=0;v<256;v++){
+        const t=clamp((v-128)*P.contrast+128+P.brightness);
+        lut[v]=clamp(255*Math.pow(t/255,P.gamma));
+      }
+      for(let i=0;i<w*h*4;i++)out.data[i]=(i%4===3)?255:lut[src.data[i]];
+      return {img:out};
+    }
+    case "point":{
+      const out=new ImageData(w,h),lut=new Array(256),c=P.strength;
+      for(let v=0;v<256;v++){
+        if(P.type===0)lut[v]=clamp(255-(v-128)*c-128);
+        else if(P.type===1)lut[v]=clamp(255*Math.log(1+v*c)/Math.log(1+255*c));
+        else if(P.type===2)lut[v]=clamp(255*Math.pow(v/255,1/(1+c)));
+        else if(P.type===3)lut[v]=clamp(255*Math.pow(v/255,1+c));
+        else lut[v]=clamp(255*(Math.exp(c*v/255)-1)/(Math.exp(c)-1));
+      }
+      for(let i=0;i<w*h*4;i++)out.data[i]=(i%4===3)?255:lut[src.data[i]];
+      return {img:out};
+    }
+    case "histeq":{
+      const eq=new ImageData(w,h);
+      if(P.type===0){
+        for(let ch=0;ch<3;ch++){
+          const hist=new Array(256).fill(0);
+          for(let i=0;i<w*h;i++)hist[src.data[i*4+ch]]++;
+          const cdf=new Array(256);let acc=0,cdfMin=Infinity;
+          for(let v=0;v<256;v++){acc+=hist[v];cdf[v]=acc;
+            if(acc>0&&cdfMin===Infinity)cdfMin=acc;}
+          const lut=cdf.map(cv=>clamp(Math.round((cv-cdfMin)/((w*h)-cdfMin)*255)));
+          for(let i=0;i<w*h;i++)eq.data[i*4+ch]=lut[src.data[i*4+ch]];
+        }
+      }else{
+        const gray=toGrayArray(src),hist=new Array(256).fill(0);
+        for(let i=0;i<w*h;i++)hist[Math.round(gray[i])]++;
+        const cdf=new Array(256);let acc=0,cdfMin=Infinity;
+        for(let v=0;v<256;v++){acc+=hist[v];cdf[v]=acc;
+          if(acc>0&&cdfMin===Infinity)cdfMin=acc;}
+        const lut=cdf.map(cv=>clamp(Math.round((cv-cdfMin)/((w*h)-cdfMin)*255)));
+        for(let i=0;i<w*h;i++){
+          const ratio=gray[i]>0?lut[Math.round(gray[i])]/gray[i]:1;
+          eq.data[i*4]=clamp(src.data[i*4]*ratio);
+          eq.data[i*4+1]=clamp(src.data[i*4+1]*ratio);
+          eq.data[i*4+2]=clamp(src.data[i*4+2]*ratio);
+        }
+      }
+      const out=new ImageData(w,h);
+      for(let i=0;i<w*h*4;i++)
+        out.data[i]=(i%4===3)?255:src.data[i]*(1-P.blend)+eq.data[i]*P.blend;
+      return {img:out};
+    }
+    case "threshold":{
+      const gray=toGrayArray(src),out=new Float32Array(w*h);
+      if(P.type<2){
+        for(let i=0;i<w*h;i++)
+          out[i]=P.type===0?(gray[i]>=P.threshold?255:0):(gray[i]>=P.threshold?0:255);
+      }else{
+        const iw=w+1,integral=new Float64Array(iw*(h+1));
+        for(let y=0;y<h;y++){let rs=0;
+          for(let x=0;x<w;x++){rs+=gray[y*w+x];
+            integral[(y+1)*iw+x+1]=integral[y*iw+x+1]+rs;}}
+        const half=(P.block-1)/2;
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const x1=Math.max(0,x-half),y1=Math.max(0,y-half);
+          const x2=Math.min(w,x+half+1),y2=Math.min(h,y+half+1);
+          const sum=integral[y2*iw+x2]-integral[y1*iw+x2]-integral[y2*iw+x1]+integral[y1*iw+x1];
+          const mean=sum/((x2-x1)*(y2-y1));
+          out[y*w+x]=gray[y*w+x]>=mean-P.offset?255:0;
+        }
+      }
+      return {img:grayToImageData(out,w,h)};
+    }
+    case "blur":{
+      const {img,k1}=gaussianBlur(src,P.kernel,P.sigma);
+      const k2=k1.map(a=>k1.map(b=>a*b));
+      const kernelText="高斯 Kernel（"+P.kernel+"×"+P.kernel+"，σ="+P.sigma+"）\n"+
+        k2.slice(0,9).map(row=>row.slice(0,9).map(v=>v.toFixed(3).padStart(6)).join(" ")).join("\n")+
+        (P.kernel>9?"\n…（僅顯示左上 9×9）":"");
+      return {img,kernelText};
+    }
+    case "sharpen":{
+      const a=P.strength,k=[0,-a,0,-a,1+4*a,-a,0,-a,0];
+      return {img:convolution(src,k,3,1,0),
+        kernelText:"銳化 Kernel（強度 a = "+a+"）\n   0  "+(-a).toFixed(1).padStart(5)+"     0\n"+
+          (-a).toFixed(1).padStart(5)+(1+4*a).toFixed(1).padStart(6)+(-a).toFixed(1).padStart(6)+
+          "\n   0  "+(-a).toFixed(1).padStart(5)+"     0"};
+    }
+    case "emboss":{
+      const dirs=[[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]];
+      const [dx,dy]=dirs[P.dir],k=new Array(9).fill(0);
+      for(let ky=-1;ky<=1;ky++)for(let kx=-1;kx<=1;kx++)
+        k[(ky+1)*3+kx+1]=(kx*dx+ky*dy)*P.strength;
+      k[4]=P.strength;
+      return {img:convolution(src,k,3,1,P.offset),
+        kernelText:"浮雕 Kernel（偏移量 +"+P.offset+"）\n"+
+          [0,1,2].map(r=>k.slice(r*3,r*3+3).map(v=>v.toFixed(1).padStart(6)).join(" ")).join("\n")};
+    }
+    case "median":{
+      let img=src;
+      for(let i=0;i<P.iterations;i++)img=medianFilter(img,P.kernel);
+      return {img};
+    }
+    case "morph":{
+      let g=toGrayArray(src);
+      for(let i=0;i<P.iterations;i++){
+        if(P.type===0)g=morphOp(g,w,h,P.kernel,true);
+        else if(P.type===1)g=morphOp(g,w,h,P.kernel,false);
+        else if(P.type===2)g=morphOp(morphOp(g,w,h,P.kernel,true),w,h,P.kernel,false);
+        else if(P.type===3)g=morphOp(morphOp(g,w,h,P.kernel,false),w,h,P.kernel,true);
+        else{
+          const dil=morphOp(g,w,h,P.kernel,false),ero=morphOp(g,w,h,P.kernel,true);
+          g=dil.map((v,idx)=>v-ero[idx]);
+        }
+      }
+      return {img:grayToImageData(g,w,h)};
+    }
+    case "sobel":{
+      const {mag}=sobelMag(toGrayArray(src),w,h),out=new Float32Array(w*h);
+      for(let i=0;i<w*h;i++){
+        const v=mag[i]*P.strength;
+        const edge=v>=P.threshold?clamp(v):0;
+        out[i]=P.invert?255-edge:edge;
+      }
+      return {img:grayToImageData(out,w,h),
+        kernelText:"Sobel Gx          Sobel Gy\n -1   0   1       -1  -2  -1\n -2   0   2        0   0   0\n -1   0   1        1   2   1"};
+    }
+    case "canny":return {img:canny(src,P.high,P.ratio,P.sigma)};
+    case "hough":return houghLines(src,P);
+    case "haar":return {img:haarResponse(src,P)};
+    case "face":return faceDetect(src,P);
+    case "kmeans":return {img:kmeansQuantize(src,P)};
+    case "fft":return {img:fftProcess(src,P)};
+    case "rotate":{
+      const c=document.createElement("canvas");c.width=w;c.height=h;
+      const x=c.getContext("2d");
+      x.fillStyle="#0b1220";x.fillRect(0,0,w,h);
+      x.translate(w/2,h/2);
+      x.rotate(P.angle*Math.PI/180);
+      x.scale(P.scale*(P.flip===1||P.flip===3?-1:1),P.scale*(P.flip===2||P.flip===3?-1:1));
+      x.drawImage(imgToCanvas(src),-w/2,-h/2);
+      return {img:x.getImageData(0,0,w,h)};
+    }
+    case "watermark":{
+      const c=imgToCanvas(src),x=c.getContext("2d");
+      const size=Math.max(12,Math.round(w/14*P.size));
+      x.save();
+      x.font="bold "+size+"px 'Noto Sans TC', sans-serif";
+      x.textAlign="center";x.textBaseline="middle";
+      x.translate(w/2,h/2);x.rotate(P.angle*Math.PI/180);
+      x.globalAlpha=P.opacity;x.fillStyle="#ffffff";
+      x.shadowColor="rgba(0,0,0,.65)";x.shadowBlur=6;
+      const text=P.text||"NKUST";
+      const stepX=(x.measureText(text).width+size*1.6)*P.spacing;
+      const stepY=size*2.6*P.spacing,diag=Math.hypot(w,h);
+      for(let yy=-diag;yy<=diag;yy+=stepY)
+        for(let xx=-diag;xx<=diag;xx+=stepX)
+          x.fillText(text,xx+((Math.round(yy/stepY)%2)?stepX/2:0),yy);
+      x.restore();
+      return {img:x.getImageData(0,0,w,h)};
+    }
+    case "lsb":return lsbWatermark(src,P);
+    default:return {img:cloneImg(src)};
+  }
+}
+
+/* ---------- 處理流程（多步驟串接） ---------- */
+let layerSeq=0;
+function defaultParams(mode){
+  const p={};
+  for(const def of TECH[mode].params)p[def.key]=def.def;
+  return p;
+}
+function makeLayer(mode){
+  return {id:++layerSeq,mode,enabled:true,params:defaultParams(mode)};
+}
+let pipeline=[makeLayer("blur")];
+
+/* 參數防呆：非數字→恢復原值；超出範圍→修正到邊界；依 step 四捨五入；Kernel 強制奇數 */
+function sanitize(def,raw,fallback){
+  let v=typeof raw==="number"?raw:parseFloat(String(raw).trim());
+  if(!Number.isFinite(v))return {value:fallback,corrected:true,reason:"非數字，已恢復原值"};
+  let corrected=false;
+  if(v<def.min){v=def.min;corrected=true;}
+  if(v>def.max){v=def.max;corrected=true;}
+  const steps=Math.round((v-def.min)/def.step);
+  v=def.min+steps*def.step;
+  v=Math.round(v*1e6)/1e6;
+  if(def.odd&&Math.round(v)%2===0){
+    v=Math.round(v)+1<=def.max?Math.round(v)+1:Math.round(v)-1;
+    corrected=true;
+  }
+  if(v<def.min)v=def.min;
+  if(v>def.max)v=def.max;
+  return {value:v,corrected,reason:corrected?"已自動修正到有效範圍":""};
+}
+
+function buildModes(){
+  const box=$("modes");let lastGroup="";
+  for(const [mode,tech] of Object.entries(TECH)){
+    if(tech.group!==lastGroup){
+      lastGroup=tech.group;
+      const g=document.createElement("div");g.className="group";g.textContent=lastGroup;
+      box.appendChild(g);
+    }
+    const b=document.createElement("button");
+    b.dataset.mode=mode;
+    b.innerHTML=tech.name+"<small>"+tech.sub+"（點擊加入流程）</small>";
+    b.addEventListener("click",()=>{
+      if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
+      pipeline.push(makeLayer(mode));
+      renderPipeline();process();
+      const el=document.querySelector('[data-layer="'+pipeline[pipeline.length-1].id+'"]');
+      if(el)el.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    box.appendChild(b);
+  }
+}
+
+function renderPipeline(){
+  const box=$("pipeline");box.innerHTML="";
+  if(!pipeline.length){
+    box.innerHTML='<div class="empty">目前沒有處理步驟，右側顯示原圖。<br>點選上方任一技術加入流程。</div>';
+    return;
+  }
+  pipeline.forEach((layer,idx)=>{
+    const tech=TECH[layer.mode];
+    const card=document.createElement("div");
+    card.className="layer"+(layer.enabled?"":" disabled");
+    card.dataset.layer=layer.id;
+
+    const head=document.createElement("div");head.className="layer-head";
+    const num=document.createElement("span");num.className="num";num.textContent=idx+1;
+    const name=document.createElement("span");name.className="name";name.textContent=tech.name;
+    const toggle=document.createElement("input");
+    toggle.type="checkbox";toggle.checked=layer.enabled;toggle.title="啟用／停用此步驟";
+    toggle.addEventListener("change",()=>{layer.enabled=toggle.checked;renderPipeline();process();});
+    const mkBtn=(label,title,fn,cls="")=>{
+      const b=document.createElement("button");b.textContent=label;b.title=title;
+      if(cls)b.className=cls;
+      b.addEventListener("click",fn);return b;
+    };
+    head.append(num,name,toggle,
+      mkBtn("↑","上移一步",()=>{if(idx>0){[pipeline[idx-1],pipeline[idx]]=[pipeline[idx],pipeline[idx-1]];renderPipeline();process();}}),
+      mkBtn("↓","下移一步",()=>{if(idx<pipeline.length-1){[pipeline[idx+1],pipeline[idx]]=[pipeline[idx],pipeline[idx+1]];renderPipeline();process();}}),
+      mkBtn("↺ 重置","把此步驟參數恢復為預設值",()=>{layer.params=defaultParams(layer.mode);renderPipeline();process();}),
+      mkBtn("✕","移除此步驟",()=>{pipeline.splice(idx,1);renderPipeline();process();},"danger"));
+    card.appendChild(head);
+
+    for(const def of tech.params){
+      const row=document.createElement("div");row.className="param";
+      const label=document.createElement("label");
+      const labelText=document.createElement("span");labelText.textContent=def.label;
+      label.appendChild(labelText);
+      if(def.kind==="range"){
+        const note=document.createElement("span");note.className="range-note";
+        note.textContent="範圍 "+def.min+" ～ "+def.max+(def.odd?"（奇數）":"");
+        label.appendChild(note);
+      }
+      row.appendChild(label);
+
+      if(def.kind==="range"){
+        const controls=document.createElement("div");controls.className="controls";
+        const slider=document.createElement("input");
+        slider.type="range";slider.min=def.min;slider.max=def.max;slider.step=def.step;
+        slider.value=layer.params[def.key];
+        const numInput=document.createElement("input");
+        numInput.type="number";numInput.min=def.min;numInput.max=def.max;numInput.step=def.step;
+        numInput.value=layer.params[def.key];
+        numInput.title="可直接輸入數值，超出範圍會自動修正";
+        slider.addEventListener("input",()=>{
+          const {value}=sanitize(def,slider.value,layer.params[def.key]);
+          layer.params[def.key]=value;numInput.value=value;
+          numInput.classList.remove("invalid");scheduleProcess();
+        });
+        const commitNumber=()=>{
+          const {value,corrected}=sanitize(def,numInput.value,layer.params[def.key]);
+          layer.params[def.key]=value;
+          numInput.value=value;slider.value=value;
+          if(corrected){
+            numInput.classList.add("invalid");
+            setTimeout(()=>numInput.classList.remove("invalid"),900);
+          }
+          process();
+        };
+        numInput.addEventListener("change",commitNumber);
+        numInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commitNumber();numInput.blur();}});
+        controls.append(slider,numInput);
+        row.appendChild(controls);
+      }else if(def.kind==="select"){
+        const sel=document.createElement("select");
+        def.options.forEach((opt,i)=>{
+          const o=document.createElement("option");o.value=i;o.textContent=opt;
+          if(i===layer.params[def.key])o.selected=true;
+          sel.appendChild(o);
+        });
+        sel.addEventListener("change",()=>{
+          const v=parseInt(sel.value,10);
+          layer.params[def.key]=Number.isFinite(v)?Math.min(def.options.length-1,Math.max(0,v)):def.def;
+          process();
+        });
+        row.appendChild(sel);
+      }else{
+        const txt=document.createElement("input");
+        txt.type="text";txt.value=layer.params[def.key];txt.maxLength=60;
+        txt.addEventListener("input",()=>{
+          layer.params[def.key]=txt.value.slice(0,60);
+          scheduleProcess();
+        });
+        row.appendChild(txt);
+      }
+      card.appendChild(row);
+    }
+    box.appendChild(card);
+  });
+}
+
+/* ---------- 主處理流程 ---------- */
+let processTimer=null;
+function scheduleProcess(){
+  clearTimeout(processTimer);
+  processTimer=setTimeout(process,50);
+}
+function process(){
+  const w=srcCanvas.width,h=srcCanvas.height;
+  if(!w)return;
+  const t0=performance.now();
+  let img=sctx.getImageData(0,0,w,h);
+  const notes=[],activeNames=[];
+  let kernelText="";
+  for(const layer of pipeline){
+    if(!layer.enabled)continue;
+    activeNames.push(TECH[layer.mode].name);
+    try{
+      const r=applyEffect(layer.mode,img,layer.params);
+      img=r.img;
+      if(r.kernelText)kernelText=r.kernelText;
+      notes.push({name:TECH[layer.mode].name,mode:layer.mode,note:r.note||""});
+    }catch(err){
+      notes.push({name:TECH[layer.mode].name,mode:layer.mode,
+        note:"此步驟演算時發生問題，已略過（不影響其他步驟）。"});
+    }
+  }
+  dstCanvas.width=w;dstCanvas.height=h;
+  dctx.putImageData(img,0,0);
+
+  const gray=toGrayArray(img),hist=new Array(256).fill(0);let sum=0;
+  for(let i=0;i<gray.length;i++){hist[Math.round(clamp(gray[i]))]++;sum+=gray[i];}
+  drawHist(hist);
+  $("m-size").textContent=w+" × "+h;
+  $("m-steps").textContent=activeNames.length+" / "+pipeline.length+" 步";
+  $("m-time").textContent=Math.max(1,Math.round(performance.now()-t0))+" ms";
+  $("m-mean").textContent=(sum/gray.length).toFixed(1);
+  $("dst-name").textContent=activeNames.length?activeNames.join(" → "):"原圖（無步驟）";
+  $("explain").innerHTML=notes.length
+    ?notes.map((n,i)=>"<h4>步驟 "+(i+1)+"："+n.name+"</h4>"+EXPLAIN[n.mode]+
+        (n.note?"<br>"+n.note:"")).join("")
+    :"目前沒有啟用的處理步驟。點選左側技術加入流程，即可開始實驗。";
+  const kb=$("kernel-box");
+  if(kernelText){kb.textContent=kernelText;kb.classList.remove("hidden");}
+  else kb.classList.add("hidden");
+}
+function drawHist(hist){
+  const c=$("hist"),x=c.getContext("2d"),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);
+  const max=Math.max(...hist),bw=W/256;
+  for(let v=0;v<256;v++){
+    const bh=Math.sqrt(hist[v]/max)*(H-26);
+    x.fillStyle="hsl("+(190-v*0.45)+",80%,"+(32+v*0.16)+"%)";
+    x.fillRect(v*bw,H-18-bh,Math.max(1,bw-0.4),bh);
+  }
+  x.fillStyle="#94a3b8";x.font="20px sans-serif";
+  x.fillText("0",4,H-2);x.fillText("128",W/2-18,H-2);x.fillText("255",W-40,H-2);
+}
+function setSource(canvas,name){
+  const MAX=900,scale=Math.min(1,MAX/Math.max(canvas.width,canvas.height));
+  srcCanvas.width=Math.round(canvas.width*scale);
+  srcCanvas.height=Math.round(canvas.height*scale);
+  sctx.drawImage(canvas,0,0,srcCanvas.width,srcCanvas.height);
+  $("src-name").textContent=name;
+  process();
 }
 
 /* ---------- 事件綁定 ---------- */
-function syncParams(){
-  document.querySelectorAll(".param").forEach(el=>{
-    el.classList.toggle("hidden", !el.dataset.for.split(" ").includes(mode));
-  });
-  $("no-param").classList.toggle("hidden",
-    document.querySelectorAll(".param:not(.hidden)").length > 0);
-  $("o-kernel").textContent = $("p-kernel").value + " × " + $("p-kernel").value;
-  $("o-strength").textContent = (+$("p-strength").value).toFixed(1);
-  $("o-threshold").textContent = $("p-threshold").value;
-  $("o-contrast").textContent = (+$("p-contrast").value).toFixed(2);
-  $("o-brightness").textContent = $("p-brightness").value;
-  $("o-gamma").textContent = (+$("p-gamma").value).toFixed(2);
-  $("o-opacity").textContent = (+$("p-opacity").value).toFixed(2);
-  const labels = TYPE_LABELS[mode];
-  $("o-type").textContent = labels ? labels[+$("p-type").value] : "—";
-  $("o-k").textContent = $("p-k").value;
-  $("label-k").firstChild.textContent = (mode === "hough" ? "直線數量 " : "群數 K ");
-  $("o-angle").textContent = $("p-angle").value + "°";
-}
-
-$("modes").addEventListener("click", e=>{
-  const btn = e.target.closest("button[data-mode]"); if(!btn) return;
-  mode = btn.dataset.mode;
-  document.querySelectorAll("#modes button").forEach(b=>
-    b.classList.toggle("active", b === btn));
-  syncParams(); process();
+$("reset-params").addEventListener("click",()=>{
+  for(const layer of pipeline)layer.params=defaultParams(layer.mode);
+  renderPipeline();process();
 });
-document.querySelectorAll(".param input").forEach(el=>
-  el.addEventListener("input", ()=>{ syncParams(); process(); }));
-
+$("reset-pipeline").addEventListener("click",()=>{
+  pipeline=[makeLayer("blur")];
+  renderPipeline();process();
+});
+$("clear-pipeline").addEventListener("click",()=>{
+  pipeline=[];
+  renderPipeline();process();
+});
 document.querySelectorAll("[data-sample]").forEach(btn=>
-  btn.addEventListener("click", ()=>{
-    const names = {landscape:"範例：風景", city:"範例：城市", shapes:"範例：幾何圖形", portrait:"範例：人像"};
-    setSource(makeSample(btn.dataset.sample), names[btn.dataset.sample]);
+  btn.addEventListener("click",()=>{
+    const names={landscape:"範例：風景",city:"範例：城市",
+      shapes:"範例：幾何圖形",portrait:"範例：人像"};
+    setSource(makeSample(btn.dataset.sample),names[btn.dataset.sample]);
   }));
-
-const drop = $("drop"), fileInput = $("file");
-drop.addEventListener("click", ()=>fileInput.click());
+const drop=$("drop"),fileInput=$("file");
+drop.addEventListener("click",()=>fileInput.click());
 ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{
-  e.preventDefault(); drop.classList.add("over");}));
+  e.preventDefault();drop.classList.add("over");}));
 ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{
-  e.preventDefault(); drop.classList.remove("over");}));
-drop.addEventListener("drop", e=>{
-  const f = e.dataTransfer.files[0]; if(f) loadFile(f);
+  e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{
+  const f=e.dataTransfer.files[0];if(f)loadFile(f);
 });
-fileInput.addEventListener("change", ()=>{
-  if(fileInput.files[0]) loadFile(fileInput.files[0]);
+fileInput.addEventListener("change",()=>{
+  if(fileInput.files[0])loadFile(fileInput.files[0]);
 });
 function loadFile(file){
-  if(!file.type.startsWith("image/")){ alert("請選擇圖片檔案（JPG / PNG）"); return; }
-  const img = new Image();
-  img.onload = ()=>{ setSource(img, file.name); URL.revokeObjectURL(img.src); };
-  img.onerror = ()=>alert("圖片讀取失敗，請換一張試試");
-  img.src = URL.createObjectURL(file);
+  if(!file.type.startsWith("image/")){alert("請選擇圖片檔案（JPG / PNG）");return;}
+  const img=new Image();
+  img.onload=()=>{setSource(img,file.name);URL.revokeObjectURL(img.src);};
+  img.onerror=()=>alert("圖片讀取失敗，請換一張試試");
+  img.src=URL.createObjectURL(file);
 }
-
-$("download").addEventListener("click", ()=>{
-  const a = document.createElement("a");
-  a.download = "image-processing-" + mode + ".png";
-  a.href = dstCanvas.toDataURL("image/png");
+$("download").addEventListener("click",()=>{
+  const a=document.createElement("a");
+  a.download="image-processing-result.png";
+  a.href=dstCanvas.toDataURL("image/png");
   a.click();
 });
 
 /* 初始化 */
-document.querySelector('#modes button[data-mode="blur"]').classList.add("active");
-syncParams();
-setSource(makeSample("landscape"), "範例：風景");
+buildModes();
+renderPipeline();
+setSource(makeSample("landscape"),"範例：風景");
 </script>
 </body>
 </html>
