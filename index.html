@@ -269,7 +269,7 @@ function convRGB(img,kernel,ks,offset=0){const w=img.width,h=img.height,r=(ks-1)
     out.data[(y*w+x)*4+c]=clamp(s);}
   for(let i=0;i<w*h;i++)out.data[i*4+3]=255;return out;}
 function kernelText(name,k,ks){let t=name+" Kernel（"+ks+"×"+ks+"）：\n";
-  const dec=Math.max(...k.map(v=>Math.abs(v)))<0.02?5:3;
+  const dec=5;
   for(let j=0;j<ks;j++){t+=k.slice(j*ks,(j+1)*ks).map(v=>v.toFixed(dec).padStart(9)).join(" ")+"\n";}return t;}
 /* 定義：高斯模糊以高斯函數 exp(-(x²+y²)/(2σ²)) 為權重做加權平均，
    權重正規化總和為 1；σ 越大權重越分散、越模糊。可分離為水平+垂直一維捲積。 */
