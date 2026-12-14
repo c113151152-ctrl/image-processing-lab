@@ -106,8 +106,9 @@
   .snapshot img{width:100%;height:96px;object-fit:cover;display:block;cursor:pointer}
   .snapshot .snap-label{font-size:12px;color:var(--muted);padding:7px 9px 2px;line-height:1.5;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .snapshot .snap-actions{display:flex;gap:6px;padding:7px 9px 9px}
-  .snapshot .snap-actions button{flex:1;padding:5px 4px;font-size:12px;border-radius:8px}
+  .snapshot .snap-actions{display:flex;flex-wrap:wrap;gap:6px;padding:7px 9px 9px}
+  .snapshot .snap-actions button{flex:1 1 42%;padding:5px 4px;font-size:12px;border-radius:8px}
+  .param-why{font-size:12px;color:var(--muted);line-height:1.55;margin-top:5px}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 34px;line-height:1.8}
 </style>
 </head>
@@ -142,7 +143,7 @@
         </div>
         <div class="result-toolbar">
           <button id="snapshot-btn" class="primary" title="把目前處理結果暫存在下方清單">📌 暫存目前結果</button>
-          <button id="use-result-btn" title="把目前結果設為新的原始影像，清空流程重新開始">以結果為新原圖</button>
+          <button id="use-result-btn" title="把目前結果設為新的原始影像（目前圖片與流程會自動暫存），清空流程重新開始">以結果為新原圖</button>
           <button id="download">下載結果 PNG</button>
         </div>
       </section>
@@ -198,8 +199,8 @@
 
       <section class="card">
         <h2>暫存的處理結果</h2>
-        <p class="hint">按「📌 暫存目前結果」可把不同參數／流程的成果先存下來比較；
-          點任一張的「設為新原圖」，就能以該結果作為新的原始影像繼續處理（流程會清空重新開始）。</p>
+        <p class="hint">按「📌 暫存目前結果」可把成果連同當時的原圖與完整處理流程一起存下來；按「以結果為新原圖」也會自動暫存目前狀態。
+          點卡片的「回到此處理」可隨時還原該圖的原圖＋流程繼續調整；點「設為新原圖」則以該結果作為新的原始影像重新開始。</p>
         <div id="snapshots" class="snapshots"></div>
         <div id="snapshots-empty" class="empty">尚無暫存結果。調整出喜歡的效果後，按上方「📌 暫存目前結果」存起來。</div>
       </section>
@@ -1030,6 +1031,30 @@ function buildModes(){
   });
 }
 
+
+/* 每個參數範圍的設計理由，顯示在滑桿下方 */
+function paramWhy(def){
+  const L=def.label;
+  if(def.odd) return "為何是此範圍：窗口需為奇數，中心像素才能對齊；上限避免運算量過大與效果過度（模糊／侵蝕過頭），下限 1～3 保留接近原圖的微調空間。";
+  if(/Sigma|標準差/.test(L)) return "為何是此範圍：Sigma 控制高斯權重衰減速度，太小接近不模糊，太大權重趨於平均、細節全失；0.1～6 涵蓋由輕微到強力模糊。";
+  if(/Gamma/.test(L)) return "為何是此範圍：Gamma<1 提亮暗部、>1 壓暗；0.1 已接近全白、3 已接近全黑，超出此範圍影像幾乎失去層次。";
+  if(/對比/.test(L)) return "為何是此範圍：0 為全灰、1 為原圖、2～3 為強對比；再大會大量像素飽和成純黑／純白，細節反而消失。";
+  if(/亮度/.test(L)) return "為何是此範圍：灰階值域為 0～255，平移 ±150 已足以讓多數像素飽和；再大只會整張變黑或變白。";
+  if(/權重|混合|強度.*0|比例/.test(L) && def.max<=4) return "為何是此範圍：權重以 1 為完整套用、0 為不套用；上限刻意放大讓效果可過度強調，方便觀察演算法影響。";
+  if(/閾值|門檻/.test(L) && def.max===255) return "為何是此範圍：閾值與灰階值同為 0（黑）～255（白），在此範圍內才能切分出前景／背景或邊緣強弱。";
+  if(/角度|旋轉/.test(L)) return "為何是此範圍：±360° 涵蓋完整一圈旋轉，負值為逆時針、正值為順時針，超出只是重複相同角度。";
+  if(/縮放|倍率/.test(L)) return "為何是此範圍：0.2 倍已很小、3 倍放大後像素化明顯且運算量大增；此範圍兼顧觀察效果與效能。";
+  if(/K 值|群數|顏色數/.test(L)) return "為何是此範圍：K=2 是最少量化（近似二值），K=32 已接近原圖色彩；再大壓縮／簡化效果不明顯但運算變慢。";
+  if(/票數/.test(L)) return "為何是此範圍：票數太低會偵測出大量雜訊直線，太高則連主要直線都找不到；1～80 涵蓋由寬鬆到嚴格。";
+  if(/直線數|線條數|數量/.test(L)) return "為何是此範圍：只保留票數最高的主要直線，避免畫面被線條塞滿；上限 40 已足夠呈現複雜場景的結構。";
+  if(/半徑|截止|頻率/.test(L)) return "為何是此範圍：半徑決定保留／移除的頻率成分多寡，太小幾乎只剩平均亮度，太大接近原圖；此範圍可完整觀察低通／高通變化。";
+  if(/迭代|次數/.test(L)) return "為何是此範圍：迭代越多結果越收斂但越慢；上限確保即時調整不卡頓，下限保留快速預覽。";
+  if(/字體|文字大小|大小/.test(L) && def.max>30) return "為何是此範圍：依 800×500 影像尺寸設計，太小看不清、太大遮住主體；此範圍涵蓋由低調到醒目的浮水印。";
+  if(/透明|不透明/.test(L)) return "為何是此範圍：0 為完全透明（看不見）、1 為完全不透明；浮水印通常取中間值兼顧可見與不遮擋。";
+  if(/位置|座標|X|Y/.test(L)) return "為何是此範圍：以百分比定位（0～100%），不論影像尺寸都能把元素放在畫面任意位置且不超出邊界。";
+  return "為何是此範圍：下限接近不處理／最弱效果，上限刻意放大到效果明顯甚至過度，方便比較；再超出多半只會失真或讓運算變慢。";
+}
+
 function renderPipeline(){
   const box=$("pipeline");box.innerHTML="";
   if(!pipeline.length){
@@ -1107,6 +1132,9 @@ function renderPipeline(){
         numInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commitNumber();numInput.blur();}});
         controls.append(slider,numInput);
         row.appendChild(controls);
+        const why=document.createElement("div");why.className="param-why";
+        why.textContent=paramWhy(def);
+        row.appendChild(why);
       }else if(def.kind==="select"){
         const sel=document.createElement("select");
         def.options.forEach((opt,i)=>{
@@ -1253,6 +1281,32 @@ function currentChainLabel(){
   const names=pipeline.filter(l=>l.enabled).map(l=>TECH[l.mode].name);
   return names.length?names.join(" → "):"原圖";
 }
+function clonePipeline(){return JSON.parse(JSON.stringify(pipeline));}
+function makeSnapshot(auto){
+  return {id:++snapSeq,auto:!!auto,
+    dataUrl:dstCanvas.toDataURL("image/png"),
+    sourceDataUrl:srcCanvas.toDataURL("image/png"),
+    sourceName:$("src-name").textContent,
+    pipeline:clonePipeline(),
+    label:(auto?"（自動）":"")+currentChainLabel()};
+}
+function saveSnapshot(auto){
+  if(snapshots.length>=12){
+    if(!auto)alert("最多暫存 12 張結果，請先刪除不需要的。");
+    return false;
+  }
+  snapshots.unshift(makeSnapshot(auto));
+  renderSnapshots();
+  return true;
+}
+/* 以結果為新原圖前，自動暫存目前圖片與其處理流程（避免重複存同一狀態） */
+function autoSnapshotCurrent(){
+  if(!pipeline.length)return;
+  const top=snapshots[0];
+  if(top && top.sourceDataUrl===srcCanvas.toDataURL("image/png") &&
+     JSON.stringify(top.pipeline)===JSON.stringify(pipeline))return;
+  saveSnapshot(true);
+}
 function renderSnapshots(){
   const box=$("snapshots");box.innerHTML="";
   $("snapshots-empty").classList.toggle("hidden",snapshots.length>0);
@@ -1264,9 +1318,23 @@ function renderSnapshots(){
     const label=document.createElement("div");label.className="snap-label";
     label.textContent="#"+snap.id+" "+snap.label;label.title=snap.label;
     const actions=document.createElement("div");actions.className="snap-actions";
+    const backBtn=document.createElement("button");backBtn.textContent="回到此處理";
+    backBtn.title="還原這張圖當時的原圖與完整處理流程，繼續調整參數";
+    backBtn.addEventListener("click",()=>{
+      const im=new Image();
+      im.onload=()=>{
+        pipeline=JSON.parse(JSON.stringify(snap.pipeline||[]));
+        for(const layer of pipeline)layerSeq=Math.max(layerSeq,layer.id||0);
+        setSource(im,snap.sourceName||("暫存結果 #"+snap.id+" 的原圖"));
+        renderPipeline();process();
+        $("compare-card").scrollIntoView({behavior:"smooth",block:"start"});
+      };
+      im.src=snap.sourceDataUrl||snap.dataUrl;
+    });
     const useBtn=document.createElement("button");useBtn.textContent="設為新原圖";
-    useBtn.title="以此結果作為新的原始影像，清空流程重新開始";
+    useBtn.title="以此結果作為新的原始影像，清空流程重新開始（目前狀態會先自動暫存）";
     useBtn.addEventListener("click",()=>{
+      autoSnapshotCurrent();
       const im=new Image();
       im.onload=()=>{
         pipeline=[];
@@ -1283,18 +1351,14 @@ function renderSnapshots(){
     });
     const delBtn=document.createElement("button");delBtn.textContent="刪除";delBtn.className="danger";
     delBtn.addEventListener("click",()=>{snapshots.splice(idx,1);renderSnapshots();});
-    actions.append(useBtn,dlBtn,delBtn);
+    actions.append(backBtn,useBtn,dlBtn,delBtn);
     card.append(img,label,actions);
     box.appendChild(card);
   });
 }
-$("snapshot-btn").addEventListener("click",()=>{
-  if(snapshots.length>=12){alert("最多暫存 12 張結果，請先刪除不需要的。");return;}
-  snapshots.unshift({id:++snapSeq,dataUrl:dstCanvas.toDataURL("image/png"),
-    label:currentChainLabel()});
-  renderSnapshots();
-});
+$("snapshot-btn").addEventListener("click",()=>saveSnapshot(false));
 $("use-result-btn").addEventListener("click",()=>{
+  autoSnapshotCurrent();
   const im=new Image();
   im.onload=()=>{
     pipeline=[];
