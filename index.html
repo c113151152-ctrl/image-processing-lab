@@ -1004,14 +1004,25 @@ const DEF={
  watermark:"定義：把半透明文字平鋪疊加在影像上，宣示版權且不完全遮住主體。",
  lsb:"定義：把文字位元寫入選定通道的最低有效位（LSB），肉眼幾乎看不出改變。"
 };
-const OUTCH={gray:1,channel:1,contrast:3,point:3,histeq:3,threshold:1,blur:3,sharpen:3,emboss:3,
- median:3,morph:1,sobel:1,canny:1,hough:3,haar:1,face:3,kmeans:3,fft:1,rotate:3,watermark:3,lsb:3};
+const OUTCH={gray:1,channel:1,threshold:1,emboss:1,morph:1,sobel:1,canny:1,haar:1,fft:1,hough:3,face:3};
+/* 保持輸入通道數的運算：灰階輸入時輸出仍是單通道，不會變回 RGB */
+const PRESERVE=new Set(["contrast","point","histeq","blur","sharpen","median","kmeans","rotate","watermark","lsb"]);
+function stepWarning(mode,input,params){
+  if(input!==1)return "";
+  if(mode==="gray")return "⚠ 輸入已是單通道灰階，再做灰階轉換沒有意義（R=G=B，權重不起作用）。請移除此步，或把它移到彩色步驟之前。";
+  if(mode==="channel")return "⚠ 輸入已是單通道灰階，沒有 R／G／B 色彩通道可取（取任何通道結果都相同）。請移除此步，或把它移到灰階轉換之前。";
+  if(mode==="face")return "⚠ 輸入已是單通道灰階，膚色資訊已遺失，無法以膚色分割偵測臉部。請把此步移到灰階轉換之前。";
+  if(mode==="kmeans")return "⚠ 輸入是單通道灰階，K-means 只能量化灰階等級，沒有色彩可分群。";
+  if(mode==="histeq"&&params&&params.mode===0)return "⚠ 輸入是單通道灰階，「RGB 分別等化」與「僅亮度等化」結果相同。";
+  if(mode==="lsb")return "⚠ 輸入是單通道灰階，三個通道數值相同，嵌入通道的選擇沒有差別。";
+  return "";
+}
 function channelFlow(){
   let ch=3;const flows={};
   for(const layer of pipeline){
     if(!layer.enabled){flows[layer.id]=null;continue;}
-    const out=OUTCH[layer.mode];
-    flows[layer.id]={input:ch,output:out};
+    const out=PRESERVE.has(layer.mode)?ch:OUTCH[layer.mode];
+    flows[layer.id]={input:ch,output:out,warning:stepWarning(layer.mode,ch,layer.params)};
     ch=out;
   }
   return {flows,final:ch};
@@ -1062,6 +1073,15 @@ function buildModes(){
   }
   $("tech-add").addEventListener("click",()=>{
     if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
+    const finalCh=channelFlow().final;
+    if(finalCh===1&&(sel.value==="gray"||sel.value==="channel"||sel.value==="face")){
+      alert("目前流程結果已是單通道灰階，加入「"+TECH[sel.value].name+"」沒有意義："+
+        (sel.value==="channel"?"灰階圖沒有 R／G／B 色彩通道可取。":
+         sel.value==="gray"?"灰階圖再轉灰階，權重不起作用。":
+         "膚色資訊已遺失，無法膚色分割。")+
+        "\n請先移除造成單通道的步驟，或清空流程重新開始。");
+      return;
+    }
     for(const layer of pipeline)layer.collapsed=true;
     pipeline.push(makeLayer(sel.value));
     renderPipeline();process();
@@ -1074,7 +1094,9 @@ function buildModes(){
 /* 每個參數範圍的設計理由，顯示在滑桿下方 */
 function paramWhy(def,mode){
   const L=def.label;
-  if(mode==="gray") return "為何是此範圍：權重 0～1 表示該通道在亮度中的占比，程式會除以三權重總和正規化，所以重點是三者比例而非絕對值；預設 0.299／0.587／0.114 依人眼敏感度（綠色最高），某權重設 0 即完全忽略該通道，三者全 0 時退回不除（全黑）。";
+  if(mode==="gray"&&/R 權重/.test(L)) return "為何是此範圍：紅色通道在亮度中的占比，預設 0.299（人眼對紅色敏感度中等）；調高會讓紅色物體變亮，設 0 則完全忽略紅色。";
+  if(mode==="gray"&&/G 權重/.test(L)) return "為何是此範圍：綠色通道占比，預設 0.587 為三者最高，因人眼對綠色最敏感；三權重會除以總和正規化，重點是比例。";
+  if(mode==="gray"&&/B 權重/.test(L)) return "為何是此範圍：藍色通道占比，預設 0.114 最低（人眼對藍色最不敏感）；三者全設 0 時退回不除，結果全黑。";
   if(mode==="point") return "為何是此範圍：強度係數 c=1 為標準轉換形式；c 越大轉換曲線越陡、效果越強，0.1 接近微調，3 已接近極端壓縮／拉伸。";
   if(mode==="sharpen") return "為何是此範圍：強度 a=0 為原圖、1 為標準銳化；2～4 為刻意放大的過度銳化，會出現光暈並放大雜訊，方便觀察。";
   if(mode==="emboss"&&/強度/.test(L)) return "為何是此範圍：強度放大方向梯度，1 為標準浮雕對比；太小浮雕不明顯，太大邊緣明暗截斷成純黑／純白。";
@@ -1120,7 +1142,7 @@ function paramWhy(def,mode){
 /* 下拉／文字參數的說明 */
 function selectWhy(def,mode){
   const L=def.label;
-  if(mode==="channel") return "說明：選一個通道單獨檢視，它本身就是一張灰階圖，越亮代表該成分越強；HSV 三項分別是色相、飽和度、明度。";
+  if(mode==="channel") return "說明：HSV 三項分別是色相（0～360° 映射到 0～255）、飽和度、明度（V=max(R,G,B)）。";
   if(mode==="histeq") return "說明：RGB 分別等化效果強但可能改變色調；僅亮度等化依比例縮放三通道，較保留色彩。";
   if(mode==="threshold") return "說明：全域閾值適合光照均勻；自適應以區塊平均為基準，適合光照不均；反轉則黑白互換。";
   if(mode==="point") return "說明：負片反轉明暗；對數拉開暗部；平方根提亮；平方壓暗；指數強化亮部對比。強度係數=1 為標準形式。";
@@ -1178,6 +1200,11 @@ function renderPipeline(){
        (flow.output===1?"（單通道灰階，資料量約為 RGB 的 1/3）":"（RGB 三通道）")+"。"
       :" 此步驟目前停用，不影響通道流程。");
     body.appendChild(defBox);
+    if(flow&&flow.warning){
+      const warn=document.createElement("div");warn.className="param-why";
+      warn.style.color="#fbbf24";warn.textContent=flow.warning;
+      body.appendChild(warn);
+    }
 
     for(const def of tech.params){
       const row=document.createElement("div");row.className="param";
