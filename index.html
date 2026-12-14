@@ -40,7 +40,10 @@ input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--mu
 .choice-row button{min-width:52px;padding:8px 12px}
 .choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
-.kernel{white-space:pre;overflow:auto;max-height:220px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:monospace;font-size:12px;margin-top:10px}
+.kernel{overflow:auto;max-height:300px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.k-title{font-weight:700;margin:8px 0 6px}.k-legend{color:var(--muted);font-size:13px;margin-bottom:8px}
+.k-grid{display:grid;gap:3px;width:max-content}
+.k-cell{min-width:56px;text-align:center;padding:6px 4px;border-radius:6px;font-family:monospace;font-size:12.5px;color:#e8eefc}
 .snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .snap{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:8px}.snap img{width:100%;border-radius:7px;cursor:zoom-in}
 .snap .t{font-size:12.5px;color:var(--muted);margin:6px 0;word-break:break-all}.snap button{padding:4px 7px;font-size:12.5px;margin:2px 2px 0 0}
@@ -871,8 +874,35 @@ function process(){
         "</p><p>"+TECH[n.mode].explain+"</p>"+(n.note?"<p>"+n.note+"</p>":"")).join("")
     :"目前沒有啟用的處理步驟。從右側下拉選單加入技術，即可開始實驗。";
   const kb=$("kernel-box"),kp=$("kernel-panel");
-  if(kernel){kb.textContent=kernel;kp.style.display="block";}
+  if(kernel){renderKernel(kb,kernel);kp.style.display="block";}
   else kp.style.display="none";
+}
+function renderKernel(box,text){
+  box.innerHTML="";
+  const legend=document.createElement("div");legend.className="k-legend";
+  legend.textContent="色塊：青綠＝正權重、紅色＝負權重、深灰＝0；顏色越濃，權重絕對值越大（同表內相對比較）。";
+  box.appendChild(legend);
+  const lines=text.split("\n");let rows=[];
+  const flush=()=>{
+    if(!rows.length)return;
+    const max=Math.max(...rows.flat().map(v=>Math.abs(v)),1e-9);
+    const grid=document.createElement("div");grid.className="k-grid";
+    grid.style.gridTemplateColumns="repeat("+rows[0].length+",minmax(56px,auto))";
+    for(const row of rows)for(const v of row){
+      const cell=document.createElement("div");cell.className="k-cell";
+      const a=0.08+0.82*Math.sqrt(Math.abs(v)/max);
+      cell.style.background=v>0?"rgba(45,212,191,"+a+")"
+        :v<0?"rgba(251,113,133,"+a+")":"#1a2745";
+      cell.textContent=(Math.round(v*1000)/1000).toString();
+      grid.appendChild(cell);}
+    box.appendChild(grid);rows=[];};
+  for(const line of lines){
+    const nums=line.trim().split(/\s+/).filter(x=>x!=="").map(Number);
+    if(nums.length&&nums.every(n=>Number.isFinite(n)))rows.push(nums);
+    else{flush();
+      if(line.trim()){const t=document.createElement("div");
+        t.className="k-title";t.textContent=line.trim();box.appendChild(t);}}}
+  flush();
 }
 function drawTo(cv,img){
   cv.width=img.width;cv.height=img.height;
