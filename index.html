@@ -138,6 +138,7 @@
         <div class="meta">
           <span>影像尺寸 <b id="m-size">—</b></span>
           <span>啟用步驟 <b id="m-steps">—</b></span>
+          <span>結果通道 <b id="m-channels">—</b></span>
           <span>處理時間 <b id="m-time">—</b></span>
           <span>平均亮度（結果） <b id="m-mean">—</b></span>
         </div>
@@ -978,6 +979,44 @@ function applyEffect(mode,src,P){
   }
 }
 
+
+/* 每種技術的一句定義與輸出通道數（1=單通道灰階，3=RGB 三通道） */
+const DEF={
+ gray:"定義：把 RGB 三通道依權重合併為 1 個亮度通道（0 黑～255 白），資料量變為 1/3、運算更快。",
+ channel:"定義：取出 RGB／HSV 的單一通道檢視；單一通道本身就是一張灰階圖，越亮代表該成分越強。",
+ contrast:"定義：逐通道以線性映射調整對比／亮度，再以 Gamma 冪次調整明暗分布。",
+ point:"定義：逐像素以同一函數映射灰階值（負片／對數／平方根／平方／指數），不看鄰居。",
+ histeq:"定義：依累積分布函數（CDF）重新映射灰階，使分布趨於均勻、拉開對比。",
+ threshold:"定義：灰階 ≥ 閾值為白、其餘為黑，輸出只有 0 與 255 的二值圖（單通道）。",
+ blur:"定義：以高斯 Kernel 捲積，鄰居加權平均；Sigma 越大權重越分散、越模糊。",
+ sharpen:"定義：原圖加上拉普拉斯高頻成分，強化邊緣與細節，也會放大雜訊。",
+ emboss:"定義：方向梯度 Kernel（總和為 0、中心為 0），平坦區為偏移量中灰、邊緣一亮一暗。",
+ median:"定義：取窗口內像素的中位數取代中心，去除椒鹽雜訊且較保留邊緣（逐通道）。",
+ morph:"定義：先轉灰階，以方形結構元素做侵蝕（取最小）／膨脹（取最大）及其組合。",
+ sobel:"定義：以 Sobel Kernel 求水平／垂直梯度，梯度大小代表邊緣強度（輸出單通道）。",
+ canny:"定義：高斯平滑→梯度→非極大值抑制→雙閾值遲滯，得到細邊緣二值圖（單通道）。",
+ hough:"定義：邊緣點在 (ρ,θ) 參數空間投票，票數高者為直線，紅線疊回原圖。",
+ haar:"定義：以積分影像快速計算 Haar-like 矩形特徵響應（明暗區差），不是完整分類器。",
+ face:"定義：以 YCbCr 膚色範圍分割膚色，再以連通元件框出疑似臉部（不是 Haar 分類器）。",
+ kmeans:"定義：把像素顏色以 K-means 分成 K 群，每群以中心色取代，減少顏色數。",
+ fft:"定義：轉灰階縮至 256×256 後做傅立葉轉換，中心低頻、外圍高頻，可低通／高通。",
+ rotate:"定義：以影像中心做旋轉／縮放／翻轉的仿射變換，輸出尺寸不變、超出部分裁切。",
+ watermark:"定義：把半透明文字平鋪疊加在影像上，宣示版權且不完全遮住主體。",
+ lsb:"定義：把文字位元寫入選定通道的最低有效位（LSB），肉眼幾乎看不出改變。"
+};
+const OUTCH={gray:1,channel:1,contrast:3,point:3,histeq:3,threshold:1,blur:3,sharpen:3,emboss:3,
+ median:3,morph:1,sobel:1,canny:1,hough:3,haar:1,face:3,kmeans:3,fft:1,rotate:3,watermark:3,lsb:3};
+function channelFlow(){
+  let ch=3;const flows={};
+  for(const layer of pipeline){
+    if(!layer.enabled){flows[layer.id]=null;continue;}
+    const out=OUTCH[layer.mode];
+    flows[layer.id]={input:ch,output:out};
+    ch=out;
+  }
+  return {flows,final:ch};
+}
+
 /* ---------- 處理流程（多步驟串接） ---------- */
 let layerSeq=0;
 function defaultParams(mode){
@@ -1132,6 +1171,13 @@ function renderPipeline(){
     card.appendChild(head);
     const body=document.createElement("div");body.className="layer-body";
     card.appendChild(body);
+    const defBox=document.createElement("div");defBox.className="param-why";
+    const flow=channelFlow().flows[layer.id];
+    defBox.textContent=DEF[layer.mode]+(flow
+      ?" 通道流程：輸入 "+flow.input+" 通道 → 輸出 "+flow.output+" 通道"+
+       (flow.output===1?"（單通道灰階，資料量約為 RGB 的 1/3）":"（RGB 三通道）")+"。"
+      :" 此步驟目前停用，不影響通道流程。");
+    body.appendChild(defBox);
 
     for(const def of tech.params){
       const row=document.createElement("div");row.className="param";
@@ -1246,11 +1292,13 @@ function process(){
   drawHist(hist);
   $("m-size").textContent=w+" × "+h;
   $("m-steps").textContent=activeNames.length+" / "+pipeline.length+" 步";
+  const finalCh=channelFlow().final;
+  $("m-channels").textContent=finalCh+" 通道（約 "+Math.round(w*h*finalCh/1024)+" KB，未壓縮）";
   $("m-time").textContent=Math.max(1,Math.round(performance.now()-t0))+" ms";
   $("m-mean").textContent=(sum/gray.length).toFixed(1);
   $("dst-name").textContent=activeNames.length?activeNames.join(" → "):"原圖（無步驟）";
   $("explain").innerHTML=notes.length
-    ?notes.map((n,i)=>"<h4>步驟 "+(i+1)+"："+n.name+"</h4>"+EXPLAIN[n.mode]+
+    ?notes.map((n,i)=>"<h4>步驟 "+(i+1)+"："+n.name+"</h4><p>"+DEF[n.mode]+"</p>"+EXPLAIN[n.mode]+
         (n.note?"<br>"+n.note:"")).join("")
     :"目前沒有啟用的處理步驟。從右側下拉選單加入技術，即可開始實驗。";
   const kb=$("kernel-box");
