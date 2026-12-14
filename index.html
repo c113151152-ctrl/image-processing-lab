@@ -40,7 +40,7 @@ input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--mu
 .choice-row button{min-width:52px;padding:8px 12px}
 .choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
-.kernel{white-space:pre-wrap;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:monospace;font-size:13px}
+.kernel{white-space:pre;overflow:auto;max-height:220px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:monospace;font-size:12px;margin-top:10px}
 .snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .snap{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:8px}.snap img{width:100%;border-radius:7px;cursor:zoom-in}
 .snap .t{font-size:12.5px;color:var(--muted);margin:6px 0;word-break:break-all}.snap button{padding:4px 7px;font-size:12.5px;margin:2px 2px 0 0}
@@ -71,7 +71,6 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button id="snapshot-btn">📌 暫存目前結果</button>
       <button id="use-result-btn">以結果為新原圖</button>
     </div>
-    <div id="kernel-box" class="kernel" style="display:none;margin-top:12px"></div>
   </section>
 </div>
 <div>
@@ -98,6 +97,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
     <p class="hint">點步驟標題列可展開／收合參數；左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。</p>
     <div id="pipeline"></div>
   </section>
+  <details class="panel" id="kernel-panel" style="display:none"><summary>目前 Kernel（捲積權重，點此展開）</summary><div id="kernel-box" class="kernel"></div></details>
   <section class="panel">
     <h2><span class="n">4</span>暫存的處理結果</h2>
     <div id="snapshots" class="snaps"></div>
@@ -862,17 +862,17 @@ function process(){
     :"啟用 "+active.length+" 步（共 "+pipeline.length+" 步，停用 "+disabled+" 步）";
   const finalCh=channelFlow().final;
   $("m-channels").textContent=finalCh===1
-    ?"1 通道＝灰階（每像素 1 個亮度值，約 "+Math.round(img.width*img.height/1024)+" KB）"
-    :"3 通道＝彩色 RGB（每像素 R／G／B 三個值，約 "+Math.round(img.width*img.height*3/1024)+" KB）";
+    ?"1 通道＝灰階（每像素 1 值，約 "+Math.round(img.width*img.height/1024)+" KB）"
+    :"3 通道＝彩色 RGB（每像素 R／G／B 三值，約 "+Math.round(img.width*img.height*3/1024)+" KB）";
   $("m-mean").textContent=(sum/gray.length).toFixed(1);
   $("m-time").textContent=Math.max(1,Math.round(performance.now()-t0))+" ms";
   $("explain").innerHTML=notes.length
     ?notes.map((n,i)=>"<h4>步驟 "+(i+1)+"："+n.name+"</h4><p>定義："+TECH[n.mode].def+
         "</p><p>"+TECH[n.mode].explain+"</p>"+(n.note?"<p>"+n.note+"</p>":"")).join("")
     :"目前沒有啟用的處理步驟。從右側下拉選單加入技術，即可開始實驗。";
-  const kb=$("kernel-box");
-  if(kernel){kb.textContent=kernel;kb.style.display="block";}
-  else kb.style.display="none";
+  const kb=$("kernel-box"),kp=$("kernel-panel");
+  if(kernel){kb.textContent=kernel;kp.style.display="block";}
+  else kp.style.display="none";
 }
 function drawTo(cv,img){
   cv.width=img.width;cv.height=img.height;
