@@ -18,7 +18,7 @@
   .badge{display:inline-block;margin-top:12px;padding:4px 14px;border:1px solid var(--line);
     border-radius:999px;color:var(--muted);font-size:13px;background:rgba(30,41,59,.6)}
   main{max-width:1320px;margin:0 auto;padding:18px 16px 40px}
-  .layout{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+  .layout{display:grid;grid-template-columns:minmax(0,1.35fr) 430px;gap:18px;align-items:start}
   @media(max-width:980px){.layout{grid-template-columns:1fr}}
   .card{background:rgba(30,41,59,.85);border:1px solid var(--line);border-radius:var(--radius);
     padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-bottom:18px}
@@ -87,19 +87,93 @@
     font-size:13px;line-height:1.7;color:var(--accent2);white-space:pre;max-width:100%;overflow-x:auto}
   #hist{width:100%;height:110px;display:block;background:#0b1220;border:1px solid var(--line);border-radius:12px}
   .hidden{display:none!important}
+
+  .sticky-card{position:sticky;top:12px;z-index:5}
+  @media(max-width:980px){.sticky-card{top:8px}
+    .canvas-wrap canvas{max-height:34vh}}
+  .canvas-wrap canvas{max-height:52vh}
+  .result-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .result-toolbar button{flex:1;white-space:nowrap}
+  .tech-row{display:flex;gap:8px}
+  .tech-row select{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);
+    background:#0b1220;color:var(--text);font-family:inherit;font-size:15px}
+  .tech-row button{flex:none;padding:10px 18px}
+  .layer-head{cursor:pointer;user-select:none}
+  .layer-head .chev{color:var(--accent);font-size:14px;flex:none;width:16px;text-align:center}
+  .layer.collapsed .layer-body{display:none}
+  .snapshots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .snapshot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b1220}
+  .snapshot img{width:100%;height:96px;object-fit:cover;display:block;cursor:pointer}
+  .snapshot .snap-label{font-size:12px;color:var(--muted);padding:7px 9px 2px;line-height:1.5;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .snapshot .snap-actions{display:flex;gap:6px;padding:7px 9px 9px}
+  .snapshot .snap-actions button{flex:1;padding:5px 4px;font-size:12px;border-radius:8px}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 34px;line-height:1.8}
 </style>
 </head>
 <body>
 <header>
   <h1>影像處理<span class="grad">實驗室</span></h1>
-  <p>把多種課程技術串成一條處理流程：點選技術加入步驟，每一步都能用滑桿或直接輸入數值調整參數，
-     並可啟用／停用、排序、重置預設值，即時觀察捲積、邊緣偵測、霍夫變換、Haar 特徵、臉部偵測與浮水印的效果。</p>
+  <p>把多種課程技術串成一條處理流程：從下拉選單加入步驟，在結果圖旁邊即時調整參數（滑桿或直接輸入數值），
+     並可暫存每一次處理結果、選一個結果作為新原圖繼續處理。</p>
   <span class="badge">國立高雄科技大學・數位影像處理・期末作業－影像處理小程式</span>
 </header>
 
 <main>
   <div class="layout">
+    <!-- 左欄：影像對比（固定顯示）＋暫存結果＋說明 -->
+    <div>
+      <section class="card sticky-card" id="compare-card">
+        <div class="views">
+          <div class="view">
+            <h3>原始影像 <span id="src-name">範例：風景</span></h3>
+            <div class="canvas-wrap"><canvas id="src"></canvas></div>
+          </div>
+          <div class="view">
+            <h3>處理結果 <span id="dst-name">高斯模糊</span></h3>
+            <div class="canvas-wrap"><canvas id="dst"></canvas></div>
+          </div>
+        </div>
+        <div class="meta">
+          <span>影像尺寸 <b id="m-size">—</b></span>
+          <span>啟用步驟 <b id="m-steps">—</b></span>
+          <span>處理時間 <b id="m-time">—</b></span>
+          <span>平均亮度（結果） <b id="m-mean">—</b></span>
+        </div>
+        <div class="result-toolbar">
+          <button id="snapshot-btn" class="primary" title="把目前處理結果暫存在下方清單">📌 暫存目前結果</button>
+          <button id="use-result-btn" title="把目前結果設為新的原始影像，清空流程重新開始">以結果為新原圖</button>
+          <button id="download">下載結果 PNG</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>暫存的處理結果</h2>
+        <p class="hint">按「📌 暫存目前結果」可把不同參數／流程的成果先存下來比較；
+          點任一張的「設為新原圖」，就能以該結果作為新的原始影像繼續處理（流程會清空重新開始）。</p>
+        <div id="snapshots" class="snapshots"></div>
+        <div id="snapshots-empty" class="empty">尚無暫存結果。調整出喜歡的效果後，按上方「📌 暫存目前結果」存起來。</div>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary style="cursor:pointer;font-size:17px;font-weight:700">原理說明（點此展開／收合）</summary>
+          <div class="explain" id="explain" style="margin-top:12px"></div>
+          <div class="kernel hidden" id="kernel-box"></div>
+        </details>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary style="cursor:pointer;font-size:17px;font-weight:700">處理結果的灰階直方圖（點此展開／收合）</summary>
+          <canvas id="hist" width="900" height="220" style="margin-top:12px"></canvas>
+          <p class="hint" style="margin:10px 0 0">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量。
+            加入「直方圖等化」步驟時，可觀察分布如何被拉開、對比如何提升。</p>
+        </details>
+      </section>
+    </div>
+
+    <!-- 右欄：選擇影像＋處理技術（下拉選單）＋處理流程（可收合） -->
     <div>
       <section class="card">
         <h2><span class="step">1</span>選擇影像</h2>
@@ -120,57 +194,28 @@
 
       <section class="card">
         <h2><span class="step">2</span>加入處理技術</h2>
-        <p class="hint">點選任一技術，會把它<strong>加入下方處理流程</strong>；可重複加入同一種技術，
-          多個步驟會依序套用（例如：高斯模糊 → Canny → 霍夫直線）。</p>
-        <div class="modes" id="modes"></div>
+        <p class="hint">從下拉選單選擇技術後按「＋ 加入流程」；可重複加入同一種技術，
+          多個步驟依序套用（例如：高斯模糊 → Canny → 霍夫直線）。</p>
+        <div class="tech-row">
+          <select id="tech-select" aria-label="選擇處理技術"></select>
+          <button id="tech-add" class="primary">＋ 加入流程</button>
+        </div>
       </section>
 
-      <section class="card">
-        <h2><span class="step">3</span>處理流程（可同時調整多個）</h2>
+      <section class="card" id="pipeline-card">
+        <h2><span class="step">3</span>處理流程（就在結果旁邊調整）</h2>
         <div class="toolbar">
           <button id="reset-params" title="把所有步驟的參數恢復為預設值">↺ 重置全部參數</button>
           <button id="reset-pipeline" title="回到預設流程：單一步驟高斯模糊">恢復預設流程</button>
           <button id="clear-pipeline" class="danger" title="移除所有步驟，顯示原圖">清空流程</button>
         </div>
-        <p class="hint">每一步都可勾選啟用／停用、用 ↑ ↓ 調整順序、↺ 重置該步參數、✕ 移除。
-          參數可用滑桿或右側欄位<strong>直接輸入數值</strong>；輸入超出範圍會自動修正到邊界，
-          輸入非數字會恢復原值，不會造成演算錯誤。</p>
+        <div class="toolbar">
+          <button id="expand-all">全部展開</button>
+          <button id="collapse-all">全部收合</button>
+        </div>
+        <p class="hint">點步驟標題列可展開／收合該步參數，讓頁面保持精簡；左側結果圖會固定顯示，
+          調整時不用捲動就能看到變化。參數可用滑桿或直接輸入數值，輸入錯誤會自動修正。</p>
         <div id="pipeline"></div>
-        <button class="primary" id="download" style="width:100%;margin-top:6px">下載處理結果 PNG</button>
-      </section>
-    </div>
-
-    <div>
-      <section class="card">
-        <div class="views">
-          <div class="view">
-            <h3>原始影像 <span id="src-name">範例：風景</span></h3>
-            <div class="canvas-wrap"><canvas id="src"></canvas></div>
-          </div>
-          <div class="view">
-            <h3>處理結果 <span id="dst-name">高斯模糊</span></h3>
-            <div class="canvas-wrap"><canvas id="dst"></canvas></div>
-          </div>
-        </div>
-        <div class="meta">
-          <span>影像尺寸 <b id="m-size">—</b></span>
-          <span>啟用步驟 <b id="m-steps">—</b></span>
-          <span>處理時間 <b id="m-time">—</b></span>
-          <span>平均亮度（結果） <b id="m-mean">—</b></span>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>原理說明</h2>
-        <div class="explain" id="explain"></div>
-        <div class="kernel hidden" id="kernel-box"></div>
-      </section>
-
-      <section class="card">
-        <h2>處理結果的灰階直方圖</h2>
-        <canvas id="hist" width="900" height="220"></canvas>
-        <p class="hint" style="margin:10px 0 0">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量。
-          加入「直方圖等化」步驟時，可觀察分布如何被拉開、對比如何提升。</p>
       </section>
     </div>
   </div>
@@ -937,7 +982,7 @@ function defaultParams(mode){
   return p;
 }
 function makeLayer(mode){
-  return {id:++layerSeq,mode,enabled:true,params:defaultParams(mode)};
+  return {id:++layerSeq,mode,enabled:true,collapsed:false,params:defaultParams(mode)};
 }
 let pipeline=[makeLayer("blur")];
 
@@ -961,25 +1006,25 @@ function sanitize(def,raw,fallback){
 }
 
 function buildModes(){
-  const box=$("modes");let lastGroup="";
+  const sel=$("tech-select");let groupEl=null,lastGroup="";
   for(const [mode,tech] of Object.entries(TECH)){
     if(tech.group!==lastGroup){
       lastGroup=tech.group;
-      const g=document.createElement("div");g.className="group";g.textContent=lastGroup;
-      box.appendChild(g);
+      groupEl=document.createElement("optgroup");groupEl.label=lastGroup;
+      sel.appendChild(groupEl);
     }
-    const b=document.createElement("button");
-    b.dataset.mode=mode;
-    b.innerHTML=tech.name+"<small>"+tech.sub+"（點擊加入流程）</small>";
-    b.addEventListener("click",()=>{
-      if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
-      pipeline.push(makeLayer(mode));
-      renderPipeline();process();
-      const el=document.querySelector('[data-layer="'+pipeline[pipeline.length-1].id+'"]');
-      if(el)el.scrollIntoView({behavior:"smooth",block:"center"});
-    });
-    box.appendChild(b);
+    const o=document.createElement("option");
+    o.value=mode;o.textContent=tech.name+"（"+tech.sub+"）";
+    groupEl.appendChild(o);
   }
+  $("tech-add").addEventListener("click",()=>{
+    if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
+    for(const layer of pipeline)layer.collapsed=true;
+    pipeline.push(makeLayer(sel.value));
+    renderPipeline();process();
+    const el=document.querySelector('[data-layer="'+pipeline[pipeline.length-1].id+'"]');
+    if(el)el.scrollIntoView({behavior:"smooth",block:"nearest"});
+  });
 }
 
 function renderPipeline(){
@@ -991,26 +1036,33 @@ function renderPipeline(){
   pipeline.forEach((layer,idx)=>{
     const tech=TECH[layer.mode];
     const card=document.createElement("div");
-    card.className="layer"+(layer.enabled?"":" disabled");
+    card.className="layer"+(layer.enabled?"":" disabled")+(layer.collapsed?" collapsed":"");
     card.dataset.layer=layer.id;
 
     const head=document.createElement("div");head.className="layer-head";
+    const chev=document.createElement("span");chev.className="chev";
+    chev.textContent=layer.collapsed?"▸":"▾";
     const num=document.createElement("span");num.className="num";num.textContent=idx+1;
     const name=document.createElement("span");name.className="name";name.textContent=tech.name;
     const toggle=document.createElement("input");
     toggle.type="checkbox";toggle.checked=layer.enabled;toggle.title="啟用／停用此步驟";
+    toggle.addEventListener("click",e=>e.stopPropagation());
     toggle.addEventListener("change",()=>{layer.enabled=toggle.checked;renderPipeline();process();});
+    head.title="點此展開／收合此步驟參數";
+    head.addEventListener("click",()=>{layer.collapsed=!layer.collapsed;renderPipeline();});
     const mkBtn=(label,title,fn,cls="")=>{
       const b=document.createElement("button");b.textContent=label;b.title=title;
       if(cls)b.className=cls;
-      b.addEventListener("click",fn);return b;
+      b.addEventListener("click",e=>{e.stopPropagation();fn();});return b;
     };
-    head.append(num,name,toggle,
+    head.append(chev,num,name,toggle,
       mkBtn("↑","上移一步",()=>{if(idx>0){[pipeline[idx-1],pipeline[idx]]=[pipeline[idx],pipeline[idx-1]];renderPipeline();process();}}),
       mkBtn("↓","下移一步",()=>{if(idx<pipeline.length-1){[pipeline[idx+1],pipeline[idx]]=[pipeline[idx],pipeline[idx+1]];renderPipeline();process();}}),
       mkBtn("↺ 重置","把此步驟參數恢復為預設值",()=>{layer.params=defaultParams(layer.mode);renderPipeline();process();}),
       mkBtn("✕","移除此步驟",()=>{pipeline.splice(idx,1);renderPipeline();process();},"danger"));
     card.appendChild(head);
+    const body=document.createElement("div");body.className="layer-body";
+    card.appendChild(body);
 
     for(const def of tech.params){
       const row=document.createElement("div");row.className="param";
@@ -1074,7 +1126,7 @@ function renderPipeline(){
         });
         row.appendChild(txt);
       }
-      card.appendChild(row);
+      body.appendChild(row);
     }
     box.appendChild(card);
   });
@@ -1191,9 +1243,76 @@ $("download").addEventListener("click",()=>{
   a.click();
 });
 
+
+/* ---------- 暫存結果 ---------- */
+const snapshots=[];let snapSeq=0;
+function currentChainLabel(){
+  const names=pipeline.filter(l=>l.enabled).map(l=>TECH[l.mode].name);
+  return names.length?names.join(" → "):"原圖";
+}
+function renderSnapshots(){
+  const box=$("snapshots");box.innerHTML="";
+  $("snapshots-empty").classList.toggle("hidden",snapshots.length>0);
+  snapshots.forEach((snap,idx)=>{
+    const card=document.createElement("div");card.className="snapshot";
+    const img=document.createElement("img");
+    img.src=snap.dataUrl;img.alt=snap.label;img.title="點圖放大檢視（新分頁）";
+    img.addEventListener("click",()=>window.open(snap.dataUrl,"_blank"));
+    const label=document.createElement("div");label.className="snap-label";
+    label.textContent="#"+snap.id+" "+snap.label;label.title=snap.label;
+    const actions=document.createElement("div");actions.className="snap-actions";
+    const useBtn=document.createElement("button");useBtn.textContent="設為新原圖";
+    useBtn.title="以此結果作為新的原始影像，清空流程重新開始";
+    useBtn.addEventListener("click",()=>{
+      const im=new Image();
+      im.onload=()=>{
+        pipeline=[];
+        setSource(im,"暫存結果 #"+snap.id);
+        renderPipeline();process();
+        $("compare-card").scrollIntoView({behavior:"smooth",block:"start"});
+      };
+      im.src=snap.dataUrl;
+    });
+    const dlBtn=document.createElement("button");dlBtn.textContent="下載";
+    dlBtn.addEventListener("click",()=>{
+      const a=document.createElement("a");
+      a.download="snapshot-"+snap.id+".png";a.href=snap.dataUrl;a.click();
+    });
+    const delBtn=document.createElement("button");delBtn.textContent="刪除";delBtn.className="danger";
+    delBtn.addEventListener("click",()=>{snapshots.splice(idx,1);renderSnapshots();});
+    actions.append(useBtn,dlBtn,delBtn);
+    card.append(img,label,actions);
+    box.appendChild(card);
+  });
+}
+$("snapshot-btn").addEventListener("click",()=>{
+  if(snapshots.length>=12){alert("最多暫存 12 張結果，請先刪除不需要的。");return;}
+  snapshots.unshift({id:++snapSeq,dataUrl:dstCanvas.toDataURL("image/png"),
+    label:currentChainLabel()});
+  renderSnapshots();
+});
+$("use-result-btn").addEventListener("click",()=>{
+  const im=new Image();
+  im.onload=()=>{
+    pipeline=[];
+    setSource(im,"上一輪處理結果");
+    renderPipeline();process();
+  };
+  im.src=dstCanvas.toDataURL("image/png");
+});
+$("expand-all").addEventListener("click",()=>{
+  for(const layer of pipeline)layer.collapsed=false;
+  renderPipeline();
+});
+$("collapse-all").addEventListener("click",()=>{
+  for(const layer of pipeline)layer.collapsed=true;
+  renderPipeline();
+});
+
 /* 初始化 */
 buildModes();
 renderPipeline();
+renderSnapshots();
 setSource(makeSample("landscape"),"範例：風景");
 </script>
 </body>
