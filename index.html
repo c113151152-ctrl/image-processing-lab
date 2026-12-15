@@ -105,10 +105,10 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
   <section class="panel">
     <h2><span class="n">3</span>處理流程（就在結果旁邊調整）</h2>
     <div class="row" style="margin-bottom:10px">
-      <button id="reset-params">↺ 重置全部參數</button><button id="reset-pipeline">恢復預設流程</button>
+      <button id="reset-params">↺ 重置全部參數</button>
       <button id="clear-pipeline">清空流程</button><button id="expand-all">全部展開</button><button id="collapse-all">全部收合</button>
     </div>
-    <p class="hint">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「恢復預設流程」回到範例串接，「清空流程」移除所有步驟、左側顯示原圖。</p>
+    <p class="hint">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「清空流程」移除所有步驟、左側顯示原圖（開啟程式時流程即為清空狀態，無預設步驟）。</p>
     <div id="pipeline"></div>
   </section>
   <details class="panel" id="kernel-panel" style="display:none"><summary>各步驟 Kernel（捲積權重，點此展開查看；滑鼠移到色塊顯示該點權重）</summary><div id="kernel-box" class="kernel"></div></details>
@@ -857,7 +857,7 @@ const $=id=>document.getElementById(id);
 let layerSeq=0;
 const defaultParams=mode=>Object.fromEntries(TECH[mode].params.map(d=>[d.k,d.def]));
 const makeLayer=mode=>({id:++layerSeq,mode,enabled:true,collapsed:false,params:defaultParams(mode)});
-let pipeline=[makeLayer("blur")];
+let pipeline=[]; // 無預設流程：開啟時流程清空，左側顯示原圖
 let srcImg=null,srcName="範例：風景",dstImg=null,srcChannels=3;
 
 function channelFlow(){
@@ -1444,8 +1444,6 @@ function buildTechSelect(){
 $("reset-params").addEventListener("click",()=>{
   for(const layer of pipeline)layer.params=defaultParams(layer.mode);
   renderPipeline();process();});
-$("reset-pipeline").addEventListener("click",()=>{
-  pipeline=[makeLayer("blur")];renderPipeline();process();});
 $("clear-pipeline").addEventListener("click",()=>{
   pipeline=[];renderPipeline();process();});
 $("expand-all").addEventListener("click",()=>{
