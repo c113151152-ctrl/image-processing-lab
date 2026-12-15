@@ -87,9 +87,15 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
     <input type="file" id="file" accept="image/*" hidden>
     <div class="row">
       <button data-sample="landscape">範例：風景</button><button data-sample="city">範例：城市</button>
-      <button data-sample="shapes">範例：幾何圖形</button><button data-sample="portrait">範例：人像</button>
+      <button data-sample="shapes">範例：幾何圖形</button><button data-sample="portrait">範例：合照</button>
     </div>
-    <div class="hint" style="margin-top:6px">點範例圖即直接從網路找一張 CC0／公有領域圖片載入為原始影像（人像會挑 Haar 偵測得到臉的；網路失敗才用內建繪製備援），取代目前的圖、流程保留並重新套用。</div>
+    <div class="hint" style="margin-top:6px">點範例圖即直接從網路找一張 CC0／公有領域圖片載入為原始影像（合照為已驗證三張臉預設參數即可完整框選的固定測試圖；網路失敗才用內建繪製備援），取代目前的圖、流程保留並重新套用。</div>
+    <div class="row" style="margin-top:8px">
+      <button data-test="group">測試圖：合照</button><button data-test="doc">測試圖：文件</button>
+      <button data-test="plate">測試圖：車牌</button><button data-test="red">測試圖：紅蘋果</button>
+      <button data-test="product">測試圖：白底商品</button><button data-test="sign">測試圖：文字招牌</button>
+    </div>
+    <div class="hint" style="margin-top:6px">各功能專用測試圖（固定網路圖片，已驗證預設參數不必調整即可運作）：合照測臉部偵測/馬賽克、文件測掃描校正、車牌與招牌測文字區域偵測、紅蘋果測 HSV 分割、白底商品測背景移除。</div>
     <div class="web-search">
       <input id="web-q" type="text" placeholder="輸入關鍵字搜尋網路圖片（英文較多結果）">
       <button id="web-search-btn">搜尋網路圖片</button>
@@ -205,6 +211,13 @@ function wmImage(src){if(!src||typeof Image==="undefined")return null;
   if(!im){im=new Image();WM_CACHE[src]=im;
     im.onload=()=>{if(typeof process==="function")process();};im.src=src;}
   return im.complete&&im.naturalWidth?im:null;}
+/* 臉框後處理：合照中真臉大小相近，遠小於中位數的框多為誤判，濾除以免誤框 */
+function filterSmallBoxes(boxes){
+  if(boxes.length<3)return boxes;
+  const ws=boxes.map(b=>b.w).sort((a,b)=>a-b);
+  const med=ws[Math.floor(ws.length/2)];
+  const kept=boxes.filter(b=>b.w>=med*0.4);
+  return kept.length?kept:boxes;}
 /* ---------- 一、基礎與點運算 ---------- */
 /* 定義：灰階轉換把 RGB 三通道依權重合併為單一亮度通道 Y，
    常用 Y=0.299R+0.587G+0.114B；輸出無顏色資訊，資料量變為 1/3。 */
@@ -655,8 +668,8 @@ TECH.haarface={name:"臉部偵測（Haar 分類器）",group:"邊緣與偵測",o
                  y:Math.round(g.reduce((s,v)=>s+v[1],0)/g.length),
                  w:Math.round(g.reduce((s,v)=>s+v[2],0)/g.length),
                  h:Math.round(g.reduce((s,v)=>s+v[3],0)/g.length),n:g.length}))
-       .sort((a,b)=>b.n-a.n).slice(0,10);
-     return{boxes,hits:hits.length};};
+       .sort((a,b)=>b.n-a.n).slice(0,30);
+     return{boxes:filterSmallBoxes(boxes),hits:hits.length};};
    const TARGETS=[["face","正面臉",[45,230,210]],["eye","眼睛",[250,204,21]],
                   ["smile","微笑",[244,114,182]]];
    const out=cloneImg(img),parts=[];
@@ -713,12 +726,12 @@ function haarFaceBoxes(img,scaleFactor,minNeighbors,minSize){
    const iy=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
    if(ix*iy/(a[2]*a[3]+b[2]*b[3]-ix*iy)>0.25)parent[find(i)]=find(j);}
  const groups={};hits.forEach((hit,i)=>{(groups[find(i)]=groups[find(i)]||[]).push(hit);});
- return Object.values(groups).filter(g=>g.length>=Math.max(1,minNeighbors))
+ return filterSmallBoxes(Object.values(groups).filter(g=>g.length>=Math.max(1,minNeighbors))
    .map(g=>({x:Math.round(g.reduce((s,v)=>s+v[0],0)/g.length),
              y:Math.round(g.reduce((s,v)=>s+v[1],0)/g.length),
              w:Math.round(g.reduce((s,v)=>s+v[2],0)/g.length),
              h:Math.round(g.reduce((s,v)=>s+v[3],0)/g.length),n:g.length}))
-   .sort((a,b)=>b.n-a.n).slice(0,10);}
+   .sort((a,b)=>b.n-a.n).slice(0,30));}
 function drawBox(out,bx,color,thick){const w=out.width,h=out.height;
  for(let t=0;t<thick;t++){
   for(let x=bx.x;x<bx.x+bx.w&&x<w;x++)for(const y of[bx.y+t,bx.y+bx.h-1-t]){
@@ -1840,8 +1853,23 @@ async function loadWebSample(kind,onlyIfUnchanged){
   }catch(e){
     if(onlyIfUnchanged&&srcName!=="範例：風景")return;
     setSource(makeSample(kind),label.replace("（網路 CC0）","")+"（網路載入失敗，內建備援）");}}
+/* 各功能專用測試圖：固定選用已驗證預設參數即可正確運作的網路圖片（Wikimedia Commons，授權標示於名稱） */
+const TEST_IMAGES={
+ group:["測試圖：合照（三人，臉部偵測/馬賽克）","https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Portrait_photograph_at_bust_length_of_three_Lao_girls_joining_their_palms_for_the_Thai_greeting%2C_front_view%2C_in_Don_Khon%2C_Laos.jpg/960px-Portrait_photograph_at_bust_length_of_three_Lao_girls_joining_their_palms_for_the_Thai_greeting%2C_front_view%2C_in_Don_Khon%2C_Laos.jpg","CC BY-SA 4.0"],
+ doc:["測試圖：文件（文件掃描校正）","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Bond_Paper_na_A4_size.jpg/960px-Bond_Paper_na_A4_size.jpg","CC BY-SA 4.0"],
+ plate:["測試圖：車牌（車牌/文字區域偵測）","https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/DRC_presidential_license_plate.jpg/960px-DRC_presidential_license_plate.jpg","CC BY-SA 4.0"],
+ red:["測試圖：紅蘋果（HSV 色彩分割）","https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Red_Apple.jpg/960px-Red_Apple.jpg","CC BY 2.0"],
+ product:["測試圖：白底商品（背景移除）","https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Shoe-Norway-Black.jpg/960px-Shoe-Norway-Black.jpg","CC0"],
+ sign:["測試圖：文字招牌（文字區域偵測）","https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Road_sign_in_Madhya_Pradesh.jpg/960px-Road_sign_in_Madhya_Pradesh.jpg","CC BY-SA 3.0"]};
+async function loadTestImage(key){
+  const[label,url,lic]=TEST_IMAGES[key];
+  try{const im=await loadImgEl(url);
+    setSource(imgElToData(im),label+"（Wikimedia Commons，"+lic+"）");}
+  catch(e){alert("測試圖載入失敗，請檢查網路後再試。");}}
+document.querySelectorAll("[data-test]").forEach(btn=>
+  btn.addEventListener("click",()=>loadTestImage(btn.dataset.test)));
 document.querySelectorAll("[data-sample]").forEach(btn=>
-  btn.addEventListener("click",()=>loadWebSample(btn.dataset.sample,false)));
+  btn.addEventListener("click",()=>btn.dataset.sample==="portrait"?loadTestImage("group"):loadWebSample(btn.dataset.sample,false)));
 const drop=$("drop"),fileInput=$("file");
 drop.addEventListener("click",()=>fileInput.click());
 ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{
