@@ -47,7 +47,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
 .k-cell{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;padding:0;border-radius:6px;font-family:monospace;color:#e8eefc;overflow:hidden;box-sizing:border-box}
 .k-zoom{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .k-zoom button{padding:5px 11px;font-size:13.5px}
-#snap-toggle{position:fixed;left:16px;bottom:16px;z-index:60;border-radius:999px;padding:11px 18px;font-weight:700;background:linear-gradient(90deg,#0d9488,#0284c7);color:#fff;border:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#snap-toggle{border-radius:999px;padding:9px 16px;font-weight:700;background:linear-gradient(90deg,#0d9488,#0284c7);color:#fff;border:none}
 #snap-window{position:fixed;left:16px;bottom:70px;z-index:59;width:min(430px,94vw);max-height:76vh;display:none;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);overflow:hidden}
 #snap-window.open{display:flex}
 #snap-window .sw-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
@@ -105,8 +105,9 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button id="download" class="primary">⬇ 下載結果 PNG</button>
       <button id="snapshot-btn">📌 暫存目前結果</button>
       <button id="use-result-btn">以結果為新原圖</button>
+      <button id="snap-toggle" title="開啟/關閉暫存樹小視窗：以樹狀查看每張暫存圖由哪張圖、經什麼流程製成，又製成了哪些圖">🌳 暫存樹（0）</button>
     </div>
-    <p class="hint">「下載結果 PNG」把處理結果存成檔案；「暫存目前結果」把結果存進左下角「🌳 暫存樹」小視窗，以樹狀記錄它由哪張圖、經什麼流程製成，之後可回到該狀態；「以結果為新原圖」把結果變成新的原始影像並清空流程重新開始（目前狀態會自動暫存）。</p>
+    <p class="hint">「下載結果 PNG」把處理結果存成檔案；「暫存目前結果」把結果存進「🌳 暫存樹」小視窗，以樹狀記錄它由哪張圖、經什麼流程製成，之後可回到該狀態；「以結果為新原圖」把結果變成新的原始影像並清空流程重新開始（目前狀態會自動暫存）。</p>
   </section>
 </div>
 <div>
@@ -145,7 +146,6 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
   </details>
 </div>
 </div>
-<button id="snap-toggle" title="開啟/關閉暫存樹小視窗：以樹狀查看每張暫存圖由哪張圖、經什麼流程製成，又製成了哪些圖">🌳 暫存樹（0）</button>
 <div id="snap-window" role="dialog" aria-label="暫存的處理結果（樹狀）">
   <div class="sw-head"><b>🌳 暫存的處理結果（樹狀血緣）</b><button id="snap-close" title="關閉小視窗（暫存不會消失）">✕ 關閉</button></div>
   <div class="sw-body">
