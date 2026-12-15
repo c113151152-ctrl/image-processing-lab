@@ -1940,7 +1940,7 @@ $("web-search-btn").addEventListener("click",()=>{
 $("web-q").addEventListener("keydown",e=>{
   if(e.key==="Enter")$("web-search-btn").click();});
 /* 即時攝影機特效：Webcam 串流 + 即時濾鏡/臉部框選/馬賽克，擷取畫面為原始影像 */
-let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0;
+let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0,camFaceDetector=null;
 const camVideo=document.createElement("video");
 camVideo.muted=true;camVideo.playsInline=true;
 function camLoop(){
@@ -1962,14 +1962,29 @@ function camLoop(){
   if(eff==="face"||eff==="mosaic"){
     const now=performance.now();
     if(now-camLastDetect>700){camLastDetect=now;
-      const small=document.createElement("canvas");
-      small.width=320;small.height=Math.round(320*cv.height/cv.width);
-      small.getContext("2d").drawImage(camVideo,0,0,small.width,small.height);
-      const sid=small.getContext("2d").getImageData(0,0,small.width,small.height);
-      const simg={data:sid.data,width:small.width,height:small.height};
-      const sx=cv.width/small.width,sy=cv.height/small.height;
-      camBoxes=haarFaceBoxes(simg,1.2,2,30).map(b=>(
-        {x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy}));}
+      // 優先用瀏覽器內建 FaceDetector（Chrome），背光/眼鏡也較穩；不支援才用 Haar
+      if(window.FaceDetector){
+        if(!camFaceDetector)camFaceDetector=new FaceDetector({fastMode:true,maxDetectedFaces:10});
+        camFaceDetector.detect(camVideo).then(faces=>{
+          const sx=cv.width/camVideo.videoWidth,sy=cv.height/camVideo.videoHeight;
+          camBoxes=faces.map(f=>({x:f.boundingBox.x*sx,y:f.boundingBox.y*sy,
+            w:f.boundingBox.width*sx,h:f.boundingBox.height*sy}));
+        }).catch(()=>{});
+      }else{
+        const small=document.createElement("canvas");
+        small.width=480;small.height=Math.round(480*cv.height/cv.width);
+        small.getContext("2d").drawImage(camVideo,0,0,small.width,small.height);
+        const sid=small.getContext("2d").getImageData(0,0,small.width,small.height);
+        const simg={data:sid.data,width:small.width,height:small.height};
+        // 背光臉太暗時 Haar 易漏判，另以 Gamma 提亮版再偵測一次合併
+        const bright={data:new Uint8ClampedArray(sid.data),width:small.width,height:small.height};
+        for(let i=0;i<bright.data.length;i+=4)for(let c=0;c<3;c++)
+          bright.data[i+c]=255*Math.pow(bright.data[i+c]/255,0.5);
+        const sx=cv.width/small.width,sy=cv.height/small.height;
+        let boxes=haarFaceBoxes(simg,1.1,2,24);
+        if(!boxes.length)boxes=haarFaceBoxes(bright,1.1,2,24);
+        camBoxes=boxes.filter(b=>b.w>=small.width*0.08).map(b=>(
+          {x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy}));}}
     for(const b of camBoxes){
       if(eff==="face"){ctx.strokeStyle="#2dd4bf";ctx.lineWidth=3;
         ctx.strokeRect(b.x,b.y,b.w,b.h);}
