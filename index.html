@@ -38,7 +38,7 @@ input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--mu
 .param select,.param input[type=text]{width:100%;margin-top:5px}
 .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .choice-row button{min-width:52px;padding:8px 12px}
-.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
+.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
 .kernel{overflow:auto;max-height:300px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .k-title{font-weight:700;margin:8px 0 6px}.k-legend{color:var(--muted);font-size:13px;margin-bottom:8px}
@@ -807,13 +807,16 @@ function channelFlow(){
   return{flows,final:ch};
 }
 /* 參數防呆：非數字恢復原值、超範圍修正到邊界、依 step 四捨五入、奇數強制 */
-function sanitize(def,raw,fallback){
+function sanitize(def,raw,fallback,exact){
   let v=typeof raw==="number"?raw:parseFloat(String(raw).trim());
   if(!Number.isFinite(v))return{value:fallback,corrected:true};
   let corrected=false;
   if(v<def.min){v=def.min;corrected=true;}
   if(v>def.max){v=def.max;corrected=true;}
-  v=def.min+Math.round((v-def.min)/def.step)*def.step;
+  // 浮點參數直接輸入（exact）不依調節間隔四捨五入，保留至小數點後 6 位直接計算；
+  // 整數／奇數參數（像素值、計數、Kernel 大小）小數無意義，仍依間隔修正。
+  if(!(exact&&def.step<1))
+    v=def.min+Math.round((v-def.min)/def.step)*def.step;
   v=Math.round(v*1e6)/1e6;
   if(def.odd&&Math.round(v)%2===0){
     v=Math.round(v)+1<=def.max?Math.round(v)+1:Math.round(v)-1;corrected=true;}
@@ -869,7 +872,7 @@ function renderPipeline(){
         const cc=Math.round((def.max-def.min)/def.step)+1;
         note.textContent=cc<=12?"點選即可（共 "+cc+" 個值）"
           :"範圍 "+def.min+" ～ "+def.max+(def.odd?"（奇數）":"")+
-          (dec>0?"・可調整到小數點後 "+dec+" 位（每格 "+def.step+"）"
+          (dec>0?"・滑桿每格 "+def.step+"（小數點後 "+dec+" 位），直接輸入可細到小數點後 6 位"
                 :"・整數調整（每格 "+def.step+"）");
         label.appendChild(note);}
       row.appendChild(label);
@@ -890,14 +893,18 @@ function renderPipeline(){
         slider.type="range";slider.min=def.min;slider.max=def.max;slider.step=def.step;
         slider.value=layer.params[def.k];
         const num=document.createElement("input");
-        num.type="number";num.min=def.min;num.max=def.max;num.step=def.step;
-        num.value=layer.params[def.k];num.title="可直接輸入數值，超出範圍會自動修正";
+        layer.spin=layer.spin||{};
+        const spinStep=layer.spin[def.k]||def.step;
+        num.type="number";num.min=def.min;num.max=def.max;num.step=spinStep;
+        num.value=layer.params[def.k];
+        num.title=def.step<1?"可直接輸入比調節間隔更細的數值（至小數點後 6 位），超出範圍會自動修正"
+                            :"可直接輸入數值，超出範圍會自動修正";
         slider.addEventListener("input",()=>{
           const{value}=sanitize(def,slider.value,layer.params[def.k]);
           layer.params[def.k]=value;num.value=value;num.classList.remove("invalid");
           scheduleProcess();});
         const commit=()=>{
-          const{value,corrected}=sanitize(def,num.value,layer.params[def.k]);
+          const{value,corrected}=sanitize(def,num.value,layer.params[def.k],true);
           layer.params[def.k]=value;num.value=value;slider.value=value;
           if(corrected){num.classList.add("invalid");
             setTimeout(()=>num.classList.remove("invalid"),900);}
@@ -905,6 +912,26 @@ function renderPipeline(){
         num.addEventListener("change",commit);
         num.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();num.blur();}});
         controls.append(slider,num);row.appendChild(controls);
+        // 調節鈕位數：可選不同每格大小（粗調到細調），設定數值框上下調節鈕的間隔
+        const places=[];const range=def.max-def.min;
+        let top=Math.pow(10,Math.floor(Math.log10(range)));
+        if(top>=range)top/=10;
+        const finest=def.step<1?def.step/100:def.step;
+        for(let v=top;v>=finest*0.999&&places.length<6;v/=10)
+          places.push(Math.round(v*1e6)/1e6);
+        if(!places.includes(def.step))places.push(def.step);
+        places.sort((a,b)=>b-a);
+        if(places.length>1){
+          const spinRow=document.createElement("div");spinRow.className="spin-row";
+          const cap=document.createElement("span");cap.textContent="調節鈕每格：";
+          spinRow.appendChild(cap);
+          for(const v of places){
+            const b=document.createElement("button");b.textContent=v;
+            if(v===spinStep)b.className="active";
+            b.addEventListener("click",()=>{
+              layer.spin[def.k]=v;renderPipeline();});
+            spinRow.appendChild(b);}
+          row.appendChild(spinRow);}
       }else if(def.kind==="checks"){
         const row2=document.createElement("div");row2.className="choice-row";
         def.options.forEach((opt,i)=>{
@@ -933,7 +960,12 @@ function renderPipeline(){
         row.appendChild(txt);
       }
       const why=document.createElement("div");why.className="why";
-      why.textContent=(def.kind==="range"?"為何是此範圍：":"說明：")+def.why;
+      let stepWhy="";
+      if(def.kind==="range"){
+        if(def.odd)stepWhy="最小間隔 "+def.step+" 的原因：大小必須是奇數才有中心像素（對稱窗口），間隔 2 保持奇數。";
+        else if(def.step>=1)stepWhy="最小間隔 "+def.step+" 的原因：此參數是像素值或計數，本身為整數，小於 1 的小數沒有意義；調節鈕可改選較大位數粗調。";
+        else stepWhy="最小間隔 "+def.step+" 的原因：滑桿與調節鈕預設每格 "+def.step+"，兼顧調整速度與肉眼可辨的變化；直接輸入可比此間隔更細（至小數點後 6 位），計算直接使用輸入值、不四捨五入，調節鈕也可改選不同位數。";}
+      why.textContent=(def.kind==="range"?"為何是此範圍：":"說明：")+def.why+stepWhy;
       row.appendChild(why);
       body.appendChild(row);
     }
