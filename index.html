@@ -570,7 +570,7 @@ TECH.haar={name:"Haar 特徵響應",group:"邊緣與偵測",test:"group",out:1,
  explain:"積分影像 II(x,y) 是左上所有像素的總和，任意矩形總和＝II 右下−左下−右上+左上，只需 4 次查表。特徵響應＝亮區平均−暗區平均，視窗邊長＝特徵大小×2，響應為平均差版本（非原始總和差）；顯示時依全圖最大響應正規化映射到 128±127：128 中灰表示無差異、越亮表示亮區比暗區越亮、越暗相反（相對值，不能跨圖比較）。真正的 Viola–Jones 還需要訓練好的 cascade 分類器逐級篩選，本程式只呈現單一特徵響應。",
  params:[
   S("type","特徵類型",["水平邊緣","垂直邊緣","水平線","垂直線","中心環繞"],0,
-    "邊緣特徵反應明暗交界、線特徵反應細線、中心環繞反應中心與周圍差異。"),
+    "邊緣特徵反應明暗交界、線特徵反應細線、中心環繞反應中心與周圍差異。每種特徵分別記錄特徵大小：首次切換用預設值 7，調整後切回恢復該特徵記錄值。"),
   R("size","特徵大小（半寬）",3,21,2,7,"視窗邊長為此值×2；太小只反應細紋理，太大反應大面積明暗對比。",true)],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
    const ii=new Float64Array((w+1)*(h+1));
@@ -646,7 +646,7 @@ TECH.haarface={name:"臉部偵測（Haar 分類器）",group:"邊緣與偵測",t
  explain:"模板是 OpenCV 開源的預訓練分類器（Intel 開源授權）：正面臉 haarcascade_frontalface_default（Rainer Lienhart 製作，24×24、25 級、2913 個弱分類器）、眼睛 haarcascade_eye（20×20、24 級、1066 個）、微笑 haarcascade_smile（36×18、20 級、569 個）。偵測目標可多選同時框選：臉框青色、眼框黃色、微笑框粉紅色。每個弱分類器比較相鄰矩形的灰階總和差（Haar-like 特徵，用積分影像快速計算），特徵值以視窗標準差正規化後與閾值比較；任一級未通過就淘汰該視窗，全部通過才算命中。程式以不同尺度滑動視窗掃描全圖，再把重疊的命中框分群平均。正面、光線均勻時效果最好；側臉、遮擋、太小或強逆光會漏判，眼睛與微笑模板誤判較多（微笑整圖掃描尤其明顯），實務上常先框臉再在臉框內找眼睛／微笑。灰階輸入也可偵測（分類器本來就只用灰階），輸出框為彩色標示。",
  params:[
   C("targets","偵測目標（開源模板，可多選）",["正面臉","眼睛","微笑"],3,
-    "三個都是 OpenCV 開源預訓練模板，可同時勾選一起框（臉青色、眼睛黃色、微笑粉紅色），至少保留一個；臉最穩定，微笑誤判較多。"),
+    "三個都是 OpenCV 開源預訓練模板，可同時勾選一起框（臉青色、眼睛黃色、微笑粉紅色），至少保留一個；臉最穩定，微笑誤判較多。每種模板組合分別記錄縮放係數／最少鄰居數／最小目標尺寸：首次切換到該組合用預設值 1.1／3／24，調整後切回恢復該組合記錄值。"),
   R("scaleFactor","縮放係數",1.05,1.5,0.01,1.1,"OpenCV detectMultiScale 的 scaleFactor；1.1 為常用平衡值。"),
   R("minNeighbors","最少鄰居數",0,10,1,3,"重疊命中框分群後，群內框數至少達此值才保留（OpenCV 的 minNeighbors）；調大減少誤判但可能漏掉目標，0 不分群過濾。合照 2～10 結果相同，0～1 會多出誤判框；模糊或小臉才需調小。"),
   R("minSize","最小目標尺寸（px）",18,300,1,24,"小於此寬度的視窗不掃描；模板原始視窗寬 20～36px，預設 24 讓臉與眼睛都能框到，調大排除小目標並加速，但小目標會漏判。")],
@@ -1476,7 +1476,7 @@ function paramResetBtn(layer,def){
   b.title=isDef?"此參數目前已是預設值（"+defLabel+"）"
     :"只把「"+def.label+"」重置回預設值 "+defLabel+"，其他參數不變";
   b.addEventListener("click",()=>{
-    if(def.kind==="select")switchSelect(layer,def.k,def.def);
+    if(def.kind==="select"||def.kind==="checks")switchSelect(layer,def.k,def.def);
     else layer.params[def.k]=def.def;
     renderPipeline();process();});
   return b;
@@ -1537,6 +1537,9 @@ const SELECT_MEMORY={
  "docscan.mode":{params:["inset"],firstAll:{inset:8}},
  "docscan.outMode":{params:["thresh"],firstAll:{thresh:160}},
  "mosaic.mode":{params:["block"],firstAll:{block:16}},
+ "haar.type":{params:["size"],firstAll:{size:7}},
+ "haarface.targets":{params:["scaleFactor","minNeighbors","minSize"],
+   firstAll:{scaleFactor:1.1,minNeighbors:3,minSize:24}},
 };
 function switchSelect(layer,key,newVal){
   const p=layer.params,old=p[key];
@@ -1834,7 +1837,7 @@ function renderPipeline(){
           b.addEventListener("click",()=>{
             const next=layer.params[def.k]^(1<<i);
             if(next===0)return; // 至少保留一個模板
-            layer.params[def.k]=next;renderPipeline();process();});
+            switchSelect(layer,def.k,next);renderPipeline();process();});
           row2.appendChild(b);});
         row.appendChild(row2);
       }else if(def.kind==="select"){
