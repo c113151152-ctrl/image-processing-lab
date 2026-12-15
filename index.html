@@ -759,7 +759,7 @@ TECH.rotate={name:"幾何變換",group:"進階應用",out:"same",
    以 alpha 混合 out=文字色×α+原圖×(1-α)，宣示版權且不完全遮住主體。 */
 TECH.watermark={name:"可見浮水印",group:"進階應用",out:"same",
  def:"把半透明文字與／或圖片疊加在影像上（平鋪／指定數量格狀／單一位置），宣示版權且不完全遮住主體。",
- explain:"白色文字加陰影、或上傳的圖片（可同時使用），以不透明度 α 與原圖混合。排列方式：平鋪以間距倍率控制密度；指定數量以橫向×縱向個數均勻格狀分布，位置偏移整體移動；單一位置只放一個，位置以影像寬高百分比指定（50%,50% 為中心）。文字大小以影像寬度/14 為基準乘倍率，圖片寬度以影像寬度/4 為基準乘倍率；文字留空且未上傳圖片時使用預設文字「NKUST 數位影像處理」，已上傳圖片時留空則只顯示圖片。陰影使文字實際混合非單一 alpha。",
+ explain:"白色文字加陰影、或上傳的圖片（可同時使用），以不透明度 α 與原圖混合。排列方式：平鋪以橫向／縱向間距倍率分別控制密度；指定數量以橫向×縱向個數均勻格狀分布，位置偏移整體移動；單一位置只放一個，位置以影像寬高百分比指定（50%,50% 為中心）。文字大小以影像寬度/14 為基準乘倍率，圖片寬度以影像寬度/4 為基準乘倍率；文字留空且未上傳圖片時使用預設文字「NKUST 數位影像處理」，已上傳圖片時留空則只顯示圖片。陰影使文字實際混合非單一 alpha。",
  params:[
   T("text","浮水印文字","NKUST 數位影像處理","可輸入中英文，與圖片可同時使用；留空且未上傳圖片時使用預設文字，已上傳圖片時留空則只顯示圖片。"),
   I("img","浮水印圖片（可選）","上傳圖片（logo 等）或搜尋網路 CC0／公有領域圖片，與文字同時平鋪；圖片會縮到長邊 400px 內保存，透明背景 PNG 效果最好。"),
@@ -768,7 +768,8 @@ TECH.watermark={name:"可見浮水印",group:"進階應用",out:"same",
   R("angle","旋轉角度（度）",-360,360,0.1,0,"正值順時針、負值逆時針，預設 0 度（水平）；每 360 度回到原樣（週期性），改用圓形旋鈕拖曳並附常用角度快速按鈕，常見浮水印方向約 -30 度。",false,true),
   S("layout","排列方式（數量／位置）",["平鋪（間距控制）","指定數量（格狀）","單一位置"],0,
     "平鋪數量由間距決定；指定數量直接設定橫向×縱向個數；單一位置只放一個並指定位置。"),
-  Object.assign(R("spacing","間距倍率",0.5,3,0.01,1.4,"平鋪間距倍率，越小越密集（0.5 時圖文可能重疊）、保護越強但越干擾觀看；越大越稀疏。"),{when:p=>p.layout===0}),
+  Object.assign(R("spacingX","橫向間距倍率",0.5,3,0.01,1.4,"左右相鄰浮水印的間距倍率，越小橫向越密集（0.5 時圖文可能重疊）、越大越稀疏；格狀模式以 1.4 為基準縮放橫向分布寬度。"),{when:p=>p.layout!==2}),
+  Object.assign(R("spacingY","縱向間距倍率",0.5,3,0.01,1.4,"上下相鄰浮水印的間距倍率，越小縱向越密集、越大越稀疏；格狀模式以 1.4 為基準縮放縱向分布高度。"),{when:p=>p.layout!==2}),
   Object.assign(R("cols","橫向數量",1,10,1,3,"格狀排列橫向個數，1～10 個已涵蓋稀疏到密集；再多圖文會互相重疊。"),{when:p=>p.layout===1}),
   Object.assign(R("rows","縱向數量",1,10,1,3,"格狀排列縱向個數，1～10 個已涵蓋稀疏到密集；再多圖文會互相重疊。"),{when:p=>p.layout===1}),
   Object.assign(R("posX","位置 X（%）",-50,150,0.1,50,"以影像寬度百分比指定水平位置，50% 為中心、0% 左緣、100% 右緣；超出 0～100 可把浮水印部分移出畫面。格狀模式為整體偏移基準。"),{when:p=>p.layout!==0}),
@@ -785,15 +786,15 @@ TECH.watermark={name:"可見浮水印",group:"進階應用",out:"same",
      const tw=text?ctx.measureText(text).width:0;
      const wm=wmImage(p.img);
      const iw=wm?img.width/4*p.size:0,ih=wm?iw*wm.height/wm.width:0;
-     const stepX=(Math.max(tw,iw)+60)*p.spacing;
-     const stepY=Math.max(fontPx*2.6,ih+fontPx)*p.spacing;
+     const stepX=(Math.max(tw,iw)+60)*(p.spacingX??1.4);
+     const stepY=Math.max(fontPx*2.6,ih+fontPx)*(p.spacingY??1.4);
      ctx.translate(img.width/2,img.height/2);ctx.rotate(p.angle*Math.PI/180);
      const diag=Math.hypot(img.width,img.height);
      const spots=[];
      if(p.layout===1){ // 指定數量格狀，posX/posY 為整體偏移基準（50,50 置中）
        for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++)
-         spots.push([(c+0.5)/p.cols*img.width-img.width/2+(p.posX-50)/100*img.width,
-                     (r+0.5)/p.rows*img.height-img.height/2+(p.posY-50)/100*img.height]);
+         spots.push([((c+0.5)/p.cols-0.5)*img.width*((p.spacingX??1.4)/1.4)+(p.posX-50)/100*img.width,
+                     ((r+0.5)/p.rows-0.5)*img.height*((p.spacingY??1.4)/1.4)+(p.posY-50)/100*img.height]);
      }else if(p.layout===2){ // 單一位置
        spots.push([(p.posX/100-0.5)*img.width,(p.posY/100-0.5)*img.height]);
      }else for(let y=-diag;y<diag;y+=stepY)for(let x=-diag;x<diag;x+=stepX)
