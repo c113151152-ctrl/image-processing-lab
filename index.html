@@ -38,7 +38,7 @@ input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--mu
 .param select,.param input[type=text]{width:100%;margin-top:5px}
 .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .choice-row button{min-width:52px;padding:8px 12px}
-.dial-wrap{display:flex;align-items:center;gap:14px}.dial{position:relative;width:104px;height:104px;flex:none;border-radius:50%;cursor:grab;touch-action:none;background:radial-gradient(circle at 50% 50%,#1e293b 58%,#0f172a 59%);border:2px solid #334155}.dial:active{cursor:grabbing}.dial .needle{position:absolute;left:50%;bottom:50%;width:3px;height:42px;margin-left:-1.5px;background:#2dd4bf;border-radius:2px;transform-origin:50% 100%}.dial .hub{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#2dd4bf}.dial .tick{position:absolute;font-size:11px;color:var(--muted);transform:translate(-50%,-50%)}.dial-hint{color:var(--muted);font-size:13px}.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
+.dial-wrap{display:flex;align-items:center;gap:14px}.dial{position:relative;width:104px;height:104px;flex:none;border-radius:50%;cursor:grab;touch-action:none;background:radial-gradient(circle at 50% 50%,#1e293b 58%,#0f172a 59%);border:2px solid #334155}.dial:active{cursor:grabbing}.dial .needle{position:absolute;left:50%;bottom:50%;width:3px;height:42px;margin-left:-1.5px;background:#2dd4bf;border-radius:2px;transform-origin:50% 100%}.dial .hub{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#2dd4bf}.dial .tick{position:absolute;font-size:11px;color:var(--muted);transform:translate(-50%,-50%)}.dial-hint{color:var(--muted);font-size:13px}.web-results{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.web-results figure{margin:0;width:104px;cursor:pointer}.web-results img{width:104px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #334155;display:block}.web-results figcaption{font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.web-search{display:flex;gap:8px;margin-top:10px}.web-search input{flex:1;min-width:0}.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
 .kernel{overflow:auto;max-height:300px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .k-title{font-weight:700;margin:8px 0 6px}.k-legend{color:var(--muted);font-size:13px;margin-bottom:8px}
@@ -88,6 +88,12 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button data-sample="landscape">範例：風景</button><button data-sample="city">範例：城市</button>
       <button data-sample="shapes">範例：幾何圖形</button><button data-sample="portrait">範例：人像</button>
     </div>
+    <div class="web-search">
+      <input id="web-q" type="text" placeholder="輸入關鍵字搜尋網路圖片（英文較多結果）">
+      <button id="web-search-btn">搜尋網路圖片</button>
+    </div>
+    <div class="hint" style="margin-top:6px">搜尋 Openverse 的 CC0／公有領域圖片，可自由修改使用；點縮圖即載入為原始影像。</div>
+    <div id="web-results" class="web-results"></div>
   </section>
   <section class="panel">
     <h2><span class="n">2</span>加入處理技術</h2>
@@ -147,6 +153,33 @@ const C=(k,label,options,def,why)=>({k,label,kind:"checks",options,def,why});
 const I=(k,label,why)=>({k,label,kind:"image",def:"",why});
 
 const TECH={};
+/* 網路圖片搜尋：Openverse CC0／公有領域（可自由修改使用），
+   用其縮圖代理載入避免跨來源污染 canvas。 */
+function searchWebImages(q,container,onPick){
+  container.innerHTML="搜尋中…";
+  fetch("https://api.openverse.org/v1/images/?q="+encodeURIComponent(q)+
+        "&license=cc0,pdm&page_size=8")
+    .then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
+    .then(data=>{
+      container.innerHTML="";
+      if(!data.results||!data.results.length){
+        container.textContent="找不到圖片，換個關鍵字試試（英文較多結果）。";return;}
+      for(const item of data.results){
+        const fig=document.createElement("figure");
+        const im=document.createElement("img");
+        im.src=item.thumbnail;im.alt=item.title||"";
+        im.title=(item.title||"")+"（"+(item.license||"").toUpperCase()+"，點選使用）";
+        const cap=document.createElement("figcaption");
+        cap.textContent=(item.title||"未命名")+" · "+(item.license||"").toUpperCase();
+        fig.append(im,cap);
+        fig.addEventListener("click",()=>{
+          const full=new Image();full.crossOrigin="anonymous";
+          full.onload=()=>onPick(full,item);
+          full.onerror=()=>alert("這張圖片無法跨來源載入，請換一張或下載後上傳。");
+          full.src=item.thumbnail;});
+        container.appendChild(fig);}})
+    .catch(()=>{container.textContent="搜尋失敗（網路或服務限制），稍後再試或改用上傳。";});
+}
 const WM_CACHE={};
 function wmImage(src){if(!src||typeof Image==="undefined")return null;
   let im=WM_CACHE[src];
@@ -728,7 +761,7 @@ TECH.watermark={name:"可見浮水印",group:"進階應用",out:"same",
  explain:"白色文字加陰影、或上傳的圖片（可同時使用），以不透明度 α 與原圖混合，旋轉平鋪整個畫面。文字大小以影像寬度/14 為基準乘倍率，圖片寬度以影像寬度/4 為基準乘倍率，間距倍率控制平鋪密度；文字留空且未上傳圖片時使用預設文字「NKUST 數位影像處理」，已上傳圖片時留空則只顯示圖片。陰影使文字實際混合非單一 alpha。",
  params:[
   T("text","浮水印文字","NKUST 數位影像處理","可輸入中英文，與圖片可同時使用；留空且未上傳圖片時使用預設文字，已上傳圖片時留空則只顯示圖片。"),
-  I("img","浮水印圖片（可選）","上傳圖片（logo 等）與文字同時平鋪；圖片會縮到長邊 400px 內保存，透明背景 PNG 效果最好。"),
+  I("img","浮水印圖片（可選）","上傳圖片（logo 等）或搜尋網路 CC0／公有領域圖片，與文字同時平鋪；圖片會縮到長邊 400px 內保存，透明背景 PNG 效果最好。"),
   R("opacity","不透明度",0.02,1,0.001,0.35,"接近 0 幾乎透明、1 完全不透明；浮水印通常取中間值兼顧可見與不遮擋。文字與圖片共用此值。"),
   R("size","大小倍率",0.3,3,0.01,1,"文字以影像寬度/14、圖片寬度以影像寬度/4 為基準的倍率，0.3 為低調小圖文，3 為醒目大圖文；再大遮住主體。"),
   R("angle","旋轉角度（度）",-360,360,0.1,0,"正值順時針、負值逆時針，預設 0 度（水平）；每 360 度回到原樣（週期性），改用圓形旋鈕拖曳並附常用角度快速按鈕，常見浮水印方向約 -30 度。",false,true),
@@ -1034,6 +1067,24 @@ function renderPipeline(){
             im.src=reader.result;};
           reader.readAsDataURL(f);});
         wrap.appendChild(file);
+        const searchRow=document.createElement("div");searchRow.className="web-search";
+        const qInput=document.createElement("input");qInput.type="text";
+        qInput.placeholder="或搜尋網路圖片（CC0／公有領域）";
+        const qBtn=document.createElement("button");qBtn.textContent="搜尋";
+        const results=document.createElement("div");results.className="web-results";
+        qBtn.addEventListener("click",()=>{
+          const q=qInput.value.trim();if(!q)return;
+          searchWebImages(q,results,(im)=>{
+            const scale=Math.min(1,400/Math.max(im.width,im.height));
+            const cv=document.createElement("canvas");
+            cv.width=Math.max(1,Math.round(im.width*scale));
+            cv.height=Math.max(1,Math.round(im.height*scale));
+            cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+            layer.params[def.k]=cv.toDataURL("image/png");
+            renderPipeline();process();});});
+        qInput.addEventListener("keydown",e=>{
+          if(e.key==="Enter"){e.preventDefault();qBtn.click();}});
+        searchRow.append(qInput,qBtn);
         if(layer.params[def.k]){
           const thumb=document.createElement("img");
           thumb.src=layer.params[def.k];
@@ -1042,7 +1093,7 @@ function renderPipeline(){
           clear.addEventListener("click",()=>{
             layer.params[def.k]="";renderPipeline();process();});
           wrap.append(thumb,clear);}
-        row.appendChild(wrap);
+        row.append(wrap,searchRow,results);
       }else if(def.kind==="checks"){
         const row2=document.createElement("div");row2.className="choice-row";
         def.options.forEach((opt,i)=>{
@@ -1417,6 +1468,19 @@ $("use-result-btn").addEventListener("click",()=>{
   saveSnapshot(true);
   srcChannels=channelFlow().final;srcImg=cloneImg(dstImg);srcName="處理結果（新原圖）";pipeline=[];
   renderPipeline();process();});
+$("web-search-btn").addEventListener("click",()=>{
+  const q=$("web-q").value.trim();if(!q)return;
+  searchWebImages(q,$("web-results"),(im,item)=>{
+    const scale=Math.min(1,900/Math.max(im.width,im.height));
+    const cv=document.createElement("canvas");
+    cv.width=Math.max(1,Math.round(im.width*scale));
+    cv.height=Math.max(1,Math.round(im.height*scale));
+    const ctx=cv.getContext("2d");ctx.drawImage(im,0,0,cv.width,cv.height);
+    const id=ctx.getImageData(0,0,cv.width,cv.height);
+    setSource({data:new Uint8ClampedArray(id.data),width:cv.width,height:cv.height},
+      "網路圖片："+(item.title||"未命名")+"（"+(item.license||"").toUpperCase()+"）");});});
+$("web-q").addEventListener("keydown",e=>{
+  if(e.key==="Enter")$("web-search-btn").click();});
 buildTechSelect();
 renderPipeline();
 renderSnapshots();
