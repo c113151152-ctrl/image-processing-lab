@@ -77,22 +77,24 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button id="snapshot-btn">📌 暫存目前結果</button>
       <button id="use-result-btn">以結果為新原圖</button>
     </div>
+    <p class="hint">「下載結果 PNG」把處理結果存成檔案；「暫存目前結果」保存結果與流程，之後可回到該狀態；「以結果為新原圖」把結果變成新的原始影像並清空流程重新開始（目前狀態會自動暫存）。</p>
   </section>
 </div>
 <div>
   <section class="panel">
     <h2><span class="n">1</span>選擇影像</h2>
-    <div class="drop" id="drop">點此上傳圖片、把圖片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；長邊超過 900px 會等比例縮小以維持即時運算</span></div>
+    <div class="drop" id="drop">點此上傳圖片、把圖片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
     <input type="file" id="file" accept="image/*" hidden>
     <div class="row">
       <button data-sample="landscape">範例：風景</button><button data-sample="city">範例：城市</button>
       <button data-sample="shapes">範例：幾何圖形</button><button data-sample="portrait">範例：人像</button>
     </div>
+    <div class="hint" style="margin-top:6px">點範例圖即載入為原始影像（取代目前的圖，目前流程保留並重新套用）。</div>
     <div class="web-search">
       <input id="web-q" type="text" placeholder="輸入關鍵字搜尋網路圖片（英文較多結果）">
       <button id="web-search-btn">搜尋網路圖片</button>
     </div>
-    <div class="hint" style="margin-top:6px">搜尋 Openverse 的 CC0／公有領域圖片，可自由修改使用；點縮圖即載入為原始影像。</div>
+    <div class="hint" style="margin-top:6px">輸入關鍵字後按「搜尋網路圖片」或 Enter，搜尋 Openverse 的 CC0／公有領域圖片（可自由修改使用）；點縮圖即載入為原始影像並套用目前流程。</div>
     <div id="web-results" class="web-results"></div>
   </section>
   <section class="panel">
@@ -106,16 +108,17 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button id="reset-params">↺ 重置全部參數</button><button id="reset-pipeline">恢復預設流程</button>
       <button id="clear-pipeline">清空流程</button><button id="expand-all">全部展開</button><button id="collapse-all">全部收合</button>
     </div>
-    <p class="hint">點步驟標題列可展開／收合參數；左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。</p>
+    <p class="hint">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「恢復預設流程」回到範例串接，「清空流程」移除所有步驟、左側顯示原圖。</p>
     <div id="pipeline"></div>
   </section>
-  <details class="panel" id="kernel-panel" style="display:none"><summary>各步驟 Kernel（捲積權重，點此展開）</summary><div id="kernel-box" class="kernel"></div></details>
+  <details class="panel" id="kernel-panel" style="display:none"><summary>各步驟 Kernel（捲積權重，點此展開查看；滑鼠移到色塊顯示該點權重）</summary><div id="kernel-box" class="kernel"></div></details>
   <section class="panel">
     <h2><span class="n">4</span>暫存的處理結果</h2>
+    <p class="hint">點暫存縮圖可放大查看；「回到此處理」還原當時的原圖與完整流程繼續調整，「設為新原圖」以該結果重新開始（清空流程），「下載」存成 PNG，「刪除」移除該暫存。</p>
     <div id="snapshots" class="snaps"></div>
   </section>
-  <details class="panel"><summary>原理說明（依處理流程順序）</summary><div id="explain" class="explain"></div></details>
-  <details class="panel"><summary>灰階直方圖</summary>
+  <details class="panel"><summary>原理說明（點此展開，依處理流程順序說明每一步的原理與效果）</summary><div id="explain" class="explain"></div></details>
+  <details class="panel"><summary>灰階直方圖（點此展開，查看處理結果的灰階分布）</summary>
     <canvas id="hist" width="640" height="220" style="width:100%"></canvas>
     <p class="hint">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量（平方根縮放顯示，避免高峰遮住其他分布）。</p>
   </details>
@@ -906,7 +909,7 @@ function renderPipeline(){
       '</span><span class="name"></span>';
     head.querySelector(".name").textContent=tech.name;
     const toggle=document.createElement("input");
-    toggle.type="checkbox";toggle.checked=layer.enabled;toggle.title="啟用／停用此步驟";
+    toggle.type="checkbox";toggle.checked=layer.enabled;toggle.title="勾選啟用、取消停用此步驟（停用時跳過、不影響結果）";
     toggle.addEventListener("click",e=>e.stopPropagation());
     toggle.addEventListener("change",()=>{layer.enabled=toggle.checked;renderPipeline();process();});
     head.title="點此展開／收合此步驟參數";
@@ -915,10 +918,10 @@ function renderPipeline(){
       b.textContent=label;b.title=title;
       b.addEventListener("click",e=>{e.stopPropagation();fn();});return b;};
     head.append(toggle,
-      mkBtn("↑","上移一步",()=>{if(idx>0){[pipeline[idx-1],pipeline[idx]]=[pipeline[idx],pipeline[idx-1]];renderPipeline();process();}}),
-      mkBtn("↓","下移一步",()=>{if(idx<pipeline.length-1){[pipeline[idx+1],pipeline[idx]]=[pipeline[idx],pipeline[idx+1]];renderPipeline();process();}}),
+      mkBtn("↑","上移一步（與上一步交換順序，結果隨之改變）",()=>{if(idx>0){[pipeline[idx-1],pipeline[idx]]=[pipeline[idx],pipeline[idx-1]];renderPipeline();process();}}),
+      mkBtn("↓","下移一步（與下一步交換順序，結果隨之改變）",()=>{if(idx<pipeline.length-1){[pipeline[idx+1],pipeline[idx]]=[pipeline[idx],pipeline[idx+1]];renderPipeline();process();}}),
       mkBtn("↺ 重置","把此步驟參數恢復為預設值",()=>{layer.params=defaultParams(layer.mode);renderPipeline();process();}),
-      mkBtn("✕","移除此步驟",()=>{pipeline.splice(idx,1);renderPipeline();process();}));
+      mkBtn("✕","移除此步驟（後續步驟改接前一步的輸出）",()=>{pipeline.splice(idx,1);renderPipeline();process();}));
     card.appendChild(head);
     const body=document.createElement("div");body.className="layer-body";
     const defBox=document.createElement("div");defBox.className="def";
@@ -1387,7 +1390,7 @@ function renderSnapshots(){
   snapshots.forEach((snap,idx)=>{
     const card=document.createElement("div");card.className="snap";
     const im=document.createElement("img");im.src=snap.dataUrl;
-    im.title="點圖放大";im.addEventListener("click",()=>window.open(snap.dataUrl,"_blank"));
+    im.title="點圖放大查看";im.addEventListener("click",()=>window.open(snap.dataUrl,"_blank"));
     const t=document.createElement("div");t.className="t";
     t.textContent="#"+snap.id+" "+snap.label;
     const mk=(label,fn)=>{const b=document.createElement("button");
