@@ -154,7 +154,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
       <button id="clear-pipeline">清空流程</button><button id="expand-all">全部展開</button><button id="collapse-all">全部收合</button>
       <button class="toggle-text" title="一鍵顯示或隱藏頁面全部說明文字（操作提示、定義、參數與類型說明、原理內容）；每段說明也可點其旁寫明項目的「說明：項目 ▸」分別切換。只影響顯示，不影響功能與數值">👁 顯示全部說明文字</button>
     </div>
-    <p class="hint" data-desc-label="說明：流程步驟操作">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值、點選按鈕（可選值少的參數）或「常用值」快速設定，每個參數旁有「↺ 預設」只重置該參數；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「清空流程」移除所有步驟、左側顯示原圖（開啟程式時流程即為清空狀態，無預設步驟）。</p>
+    <p class="hint" data-desc-label="說明：流程步驟操作">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值、點選按鈕（可選值少的參數）或「常用值」快速設定，常用值按鈕中標「（預設）」者點按只重置該參數；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「清空流程」移除所有步驟、左側顯示原圖（開啟程式時流程即為清空狀態，無預設步驟）。</p>
     <div id="pipeline"></div>
   </section>
   <details class="panel" id="kernel-panel" style="display:none"><summary><span class="n" style="color:var(--accent)">3</span> 各步驟 Kernel（捲積權重，點此展開查看；滑鼠移到色塊顯示該點權重）</summary><div id="kernel-box" class="kernel"></div></details>
@@ -1603,12 +1603,13 @@ function renderPipeline(){
         const row2=document.createElement("div");row2.className="choice-row";
         for(let i=0;i<choiceCount;i++){
           const v=+(def.min+i*def.step).toFixed(6);
-          const b=document.createElement("button");b.textContent=v;
-          if(v===layer.params[def.k])b.className="active";
+          const b=document.createElement("button");
+          b.textContent=v+(Math.abs(v-def.def)<1e-9?"（預設）":"");
+          if(Math.abs(v-def.def)<1e-9)b.title="預設值，點按回到預設";
+          if(Math.abs(v-layer.params[def.k])<1e-9)b.className="active";
           b.addEventListener("click",()=>{
             layer.params[def.k]=v;renderPipeline();process();});
           row2.appendChild(b);}
-        row2.appendChild(paramResetBtn(layer,def));
         row.appendChild(row2);
       }else if(def.kind==="range"){
         const controls=document.createElement("div");controls.className="controls";
@@ -1622,14 +1623,17 @@ function renderPipeline(){
         num.value=layer.params[def.k];
         num.title=def.step<1?"可直接輸入比調節間隔更細的數值（至小數點後 6 位），超出範圍會自動修正"
                             :"可直接輸入數值，超出範圍會自動修正";
+        const quickBtns=[]; // 常用值/常用角度按鈕，數值改變時即時同步亮燈
+        const syncQuick=()=>{for(const{btn,v}of quickBtns)
+          btn.classList.toggle("active",Math.abs(layer.params[def.k]-v)<1e-9);};
         slider.addEventListener("input",()=>{
           const{value}=sanitize(def,slider.value,layer.params[def.k]);
           layer.params[def.k]=value;num.value=value;num.classList.remove("invalid");
-          scheduleProcess();});
+          syncQuick();scheduleProcess();});
         let syncDial=()=>{};
         const commit=()=>{
           const{value,corrected}=sanitize(def,num.value,layer.params[def.k],true);
-          layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();
+          layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();syncQuick();
           if(corrected){num.classList.add("invalid");
             setTimeout(()=>num.classList.remove("invalid"),900);}
           process();};
@@ -1644,7 +1648,7 @@ function renderPipeline(){
           b.addEventListener("click",()=>{
             const{value}=sanitize(def,layer.params[def.k]+dir*spinStep,
               layer.params[def.k],true);
-            layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();process();});
+            layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();syncQuick();process();});
           spinBtns.appendChild(b);}
         numWrap.append(num,spinBtns);
         let quickEl=null;
@@ -1672,7 +1676,7 @@ function renderPipeline(){
             let target=lastA+360*Math.round((cur-lastA)/360);
             const{value}=sanitize(def,target,cur);
             layer.params[def.k]=value;num.value=value;slider.value=value;
-            syncDial();scheduleProcess();});
+            syncDial();syncQuick();scheduleProcess();});
           dial.addEventListener("pointermove",e=>{
             if(!dragging)return;
             const a=pointerAngle(e);
@@ -1681,7 +1685,7 @@ function renderPipeline(){
             lastA=a;
             const{value}=sanitize(def,layer.params[def.k]+delta,layer.params[def.k]);
             layer.params[def.k]=value;num.value=value;slider.value=value;
-            syncDial();scheduleProcess();});
+            syncDial();syncQuick();scheduleProcess();});
           const endDrag=()=>{dragging=false;};
           dial.addEventListener("pointerup",endDrag);
           dial.addEventListener("pointercancel",endDrag);
@@ -1693,8 +1697,11 @@ function renderPipeline(){
           const qcap=document.createElement("span");qcap.textContent="常用角度：";
           quick.appendChild(qcap);
           for(const v of[0,-30,-45,-90,30,45,90,180]){
-            const b=document.createElement("button");b.textContent=v+"°";
-            if(layer.params[def.k]===v)b.className="active";
+            const b=document.createElement("button");
+            b.textContent=v+"°"+(v===def.def?"（預設）":"");
+            if(v===def.def)b.title="預設值，點按回到預設";
+            quickBtns.push({btn:b,v});
+            if(Math.abs(layer.params[def.k]-v)<1e-9)b.className="active";
             b.addEventListener("click",()=>{
               layer.params[def.k]=v;num.value=v;slider.value=v;
               syncDial();renderPipeline();process();});
@@ -1702,19 +1709,22 @@ function renderPipeline(){
           quickEl=quick;
         }else controls.append(slider,numWrap);
         row.appendChild(controls);
-        if(quickEl){quickEl.appendChild(paramResetBtn(layer,def));row.appendChild(quickEl);}
+        if(quickEl){row.appendChild(quickEl);}
         else{
           const crow=document.createElement("div");crow.className="spin-row";
           const ccap=document.createElement("span");ccap.textContent="常用值：";
           crow.appendChild(ccap);
           for(const v of commonValues(layer.mode,def)){
-            const b=document.createElement("button");b.textContent=v;
+            const b=document.createElement("button");
+            const isDefV=Math.abs(v-def.def)<1e-9;
+            b.textContent=v+(isDefV?"（預設）":"");
+            quickBtns.push({btn:b,v});
             if(Math.abs(layer.params[def.k]-v)<1e-9)b.className="active";
-            b.title="把「"+def.label+"」設為常用值 "+v+" 並即時處理";
+            b.title=isDefV?"預設值，點按回到預設（只重置此參數）"
+              :"把「"+def.label+"」設為常用值 "+v+" 並即時處理";
             b.addEventListener("click",()=>{
               layer.params[def.k]=v;renderPipeline();process();});
             crow.appendChild(b);}
-          crow.appendChild(paramResetBtn(layer,def));
           row.appendChild(crow);}
         // 調節鈕位數：可選不同每格大小（粗調到細調），設定數值框上下調節鈕的間隔
         const places=[];const range=def.max-def.min;
@@ -1791,7 +1801,7 @@ function renderPipeline(){
       }else if(def.kind==="select"){
         const sel=document.createElement("select");
         def.options.forEach((opt,i)=>{const o=document.createElement("option");
-          o.value=i;o.textContent=opt;if(i===layer.params[def.k])o.selected=true;
+          o.value=i;o.textContent=opt+(i===def.def?"（預設）":"");if(i===layer.params[def.k])o.selected=true;
           sel.appendChild(o);});
         sel.addEventListener("change",()=>{
           layer.params[def.k]=Math.min(def.options.length-1,Math.max(0,parseInt(sel.value,10)||0));
