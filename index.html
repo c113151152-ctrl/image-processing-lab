@@ -96,6 +96,21 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
     </div>
     <div class="hint" style="margin-top:6px">輸入關鍵字後按「搜尋網路圖片」或 Enter，搜尋 Openverse 的 CC0／公有領域圖片（可自由修改使用）；點縮圖即載入為原始影像並套用目前流程。</div>
     <div id="web-results" class="web-results"></div>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <button id="cam-start">開啟攝影機</button>
+      <select id="cam-effect" title="選擇即時特效，立即套用到攝影機畫面">
+        <option value="none">即時特效：無</option>
+        <option value="gray">即時特效：灰階</option>
+        <option value="blur">即時特效：模糊</option>
+        <option value="contrast">即時特效：高對比飽和</option>
+        <option value="edge">即時特效：Sobel 邊緣</option>
+        <option value="face">即時特效：臉部框選</option>
+        <option value="mosaic">即時特效：臉部馬賽克</option>
+      </select>
+      <button id="cam-capture">擷取目前畫面</button>
+    </div>
+    <canvas id="cam-canvas" width="640" height="400" style="width:100%;border-radius:12px;background:#0f172a;margin-top:8px"></canvas>
+    <div class="hint" id="cam-status" style="margin-top:6px">按「開啟攝影機」並允許權限後，即時顯示 Webcam 串流並套用所選特效（灰階／模糊／邊緣／臉部框選／馬賽克）；按「擷取目前畫面」把這一幀載入為原始影像，再用下方流程處理。影像只在本機瀏覽器處理，不上傳。</div>
   </section>
   <section class="panel">
     <h2><span class="n">2</span>加入處理技術</h2>
@@ -659,6 +674,336 @@ TECH.haarface={name:"臉部偵測（Haar 分類器）",group:"邊緣與偵測",o
        (!boxes.length&&hits?"，分群後未達最少鄰居數 "+p.minNeighbors:"")+"）");});
    return{img:out,note:"Haar 分類器同時框選："+parts.join("、")+
      "。框色：臉青色、眼睛黃色、微笑粉紅色。"};}};
+/* ---------- 五、題目靈感應用 ---------- */
+/* 共用：Haar 正面臉偵測（供馬賽克與攝影機使用，模板同 haarface） */
+function haarFaceBoxes(img,scaleFactor,minNeighbors,minSize){
+ const w=img.width,h=img.height,gray=grayOf(img),cas=HAAR_CASCADES.face;
+ const ii=new Float64Array((w+1)*(h+1)),sq=new Float64Array((w+1)*(h+1));
+ for(let y=0;y<h;y++){let r1=0,r2=0;for(let x=0;x<w;x++){const v=gray[y*w+x];r1+=v;r2+=v*v;
+   ii[(y+1)*(w+1)+x+1]=ii[y*(w+1)+x+1]+r1;sq[(y+1)*(w+1)+x+1]=sq[y*(w+1)+x+1]+r2;}}
+ const rsum=(t,x,y,rw,rh)=>t[(y+rh)*(w+1)+x+rw]-t[y*(w+1)+x+rw]-t[(y+rh)*(w+1)+x]+t[y*(w+1)+x];
+ const hits=[];let scale=Math.max(1,minSize/cas.w);
+ while(cas.w*scale<=w&&cas.h*scale<=h){
+   const winW=Math.round(cas.w*scale),winH=Math.round(cas.h*scale);
+   const step=Math.max(1,Math.round(Math.min(winW,winH)*0.05));
+   const scaled=cas.stages.map(st=>[st[0],st[1].map(wk=>{
+     const rects=[];for(let i=0;i<wk.length-3;i+=5){
+       let rx=Math.round(wk[i]*scale),ry=Math.round(wk[i+1]*scale);
+       let rw=Math.max(1,Math.round(wk[i+2]*scale)),rh=Math.max(1,Math.round(wk[i+3]*scale));
+       if(rx+rw>winW)rw=winW-rx;if(ry+rh>winH)rh=winH-ry;
+       rects.push(rx,ry,rw,rh,wk[i+4]);}
+     return[rects,wk[wk.length-3],wk[wk.length-2],wk[wk.length-1]];})]);
+   for(let y=0;y+winH<=h;y+=step)for(let x=0;x+winW<=w;x+=step){
+     const area=winW*winH,mean=rsum(ii,x,y,winW,winH)/area;
+     const varr=rsum(sq,x,y,winW,winH)/area-mean*mean;
+     if(varr<1)continue;const norm=Math.sqrt(varr)*area;let ok=true;
+     for(const[sthr,weaks]of scaled){let ssum=0;
+       for(const[rects,thr,lv0,lv1]of weaks){let fv=0;
+         for(let i=0;i<rects.length;i+=5)
+           fv+=rects[i+4]*rsum(ii,x+rects[i],y+rects[i+1],rects[i+2],rects[i+3]);
+         ssum+=fv/norm<thr?lv0:lv1;}
+       if(ssum<sthr){ok=false;break;}}
+     if(ok)hits.push([x,y,winW,winH]);}
+   scale*=scaleFactor;}
+ const parent=hits.map((_,i)=>i);
+ const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+ for(let i=0;i<hits.length;i++)for(let j=i+1;j<hits.length;j++){
+   const a=hits[i],b=hits[j];
+   const ix=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]));
+   const iy=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+   if(ix*iy/(a[2]*a[3]+b[2]*b[3]-ix*iy)>0.25)parent[find(i)]=find(j);}
+ const groups={};hits.forEach((hit,i)=>{(groups[find(i)]=groups[find(i)]||[]).push(hit);});
+ return Object.values(groups).filter(g=>g.length>=Math.max(1,minNeighbors))
+   .map(g=>({x:Math.round(g.reduce((s,v)=>s+v[0],0)/g.length),
+             y:Math.round(g.reduce((s,v)=>s+v[1],0)/g.length),
+             w:Math.round(g.reduce((s,v)=>s+v[2],0)/g.length),
+             h:Math.round(g.reduce((s,v)=>s+v[3],0)/g.length),n:g.length}))
+   .sort((a,b)=>b.n-a.n).slice(0,10);}
+function drawBox(out,bx,color,thick){const w=out.width,h=out.height;
+ for(let t=0;t<thick;t++){
+  for(let x=bx.x;x<bx.x+bx.w&&x<w;x++)for(const y of[bx.y+t,bx.y+bx.h-1-t]){
+   if(y<0||y>=h||x<0)continue;const i=(y*w+x)*4;
+   out.data[i]=color[0];out.data[i+1]=color[1];out.data[i+2]=color[2];}
+  for(let y=bx.y;y<bx.y+bx.h&&y<h;y++)for(const x of[bx.x+t,bx.x+bx.w-1-t]){
+   if(x<0||x>=w||y<0)continue;const i=(y*w+x)*4;
+   out.data[i]=color[0];out.data[i+1]=color[1];out.data[i+2]=color[2];}}}
+function morphMask(mask,w,h,op,iter){ // op:0開 1閉 2開後閉
+ const erode=m=>{const o=new Uint8Array(w*h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=1;
+     for(let dy=-1;dy<=1&&v;dy++)for(let dx=-1;dx<=1;dx++){
+       const xx=x+dx,yy=y+dy;
+       if(xx<0||yy<0||xx>=w||yy>=h||!m[yy*w+xx]){v=0;break;}}
+     o[y*w+x]=v;}return o;};
+ const dilate=m=>{const o=new Uint8Array(w*h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;
+     for(let dy=-1;dy<=1&&!v;dy++)for(let dx=-1;dx<=1;dx++){
+       const xx=x+dx,yy=y+dy;
+       if(xx>=0&&yy>=0&&xx<w&&yy<h&&m[yy*w+xx])v=1;}
+     o[y*w+x]=v;}return o;};
+ let m=mask;
+ const open=()=>{for(let i=0;i<iter;i++)m=erode(m);for(let i=0;i<iter;i++)m=dilate(m);};
+ const close=()=>{for(let i=0;i<iter;i++)m=dilate(m);for(let i=0;i<iter;i++)m=erode(m);};
+ if(op===0)open();else if(op===1)close();else{open();close();}
+ return m;}
+function components(mask,w,h){ // 連通元件（4 連通）回傳 bbox 與面積
+ const seen=new Uint8Array(w*h),comps=[],stack=[];
+ for(let s=0;s<w*h;s++){if(!mask[s]||seen[s])continue;
+   let minx=w,miny=h,maxx=0,maxy=0,area=0;stack.length=0;stack.push(s);seen[s]=1;
+   while(stack.length){const i=stack.pop(),x=i%w,y=(i/w)|0;area++;
+     if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
+     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+       const xx=x+dx,yy=y+dy;
+       if(xx<0||yy<0||xx>=w||yy>=h)continue;const j=yy*w+xx;
+       if(mask[j]&&!seen[j]){seen[j]=1;stack.push(j);}}}
+   comps.push({x:minx,y:miny,w:maxx-minx+1,h:maxy-miny+1,area});}
+ return comps;}
+/* 臉部馬賽克定義：Haar 偵測臉部 ROI，只對 ROI 做像素化／模糊／黑條遮蔽（隱私保護），其餘不變。 */
+TECH.mosaic={name:"臉部偵測與馬賽克",group:"題目靈感應用",out:3,
+ def:"Haar 偵測臉部 ROI，只對臉部區域像素化／模糊／黑條遮蔽做隱私保護，其餘畫面不變。",
+ explain:"先以 OpenCV 開源 Haar 正面臉模板偵測臉框（同臉部偵測分類器），再只處理框內 ROI：像素化把 ROI 切成大色塊取平均、模糊做多次盒狀平均、黑條直接塗黑。擴大比例把框往外放大避免邊緣露出。偵測不到臉時畫面不變並在說明提示。側臉或遮擋可能漏判。",
+ params:[
+  S("mode","遮蔽方式",["像素化馬賽克","模糊","黑條遮蔽"],0,"像素化保留大致明暗但看不清五官；模糊較柔和；黑條遮蔽最徹底。"),
+  Object.assign(R("block","馬賽克色塊大小（px）",4,64,1,16,"色塊越大越看不清；4 仍可辨認、64 只剩大色塊。"),{when:p=>p.mode===0}),
+  R("expand","框擴大比例（%）",0,50,1,10,"把臉框往外擴大此比例再遮蔽，避免額頭下巴露出；0 為原框。"),
+  R("minNeighbors","最少鄰居數",0,10,1,3,"分群後群內框數至少達此值才遮蔽；調大減少誤遮，調小減少漏遮。")],
+ apply(img,p){const out=cloneImg(img),w=img.width,h=img.height;
+   const boxes=haarFaceBoxes(img,1.1,p.minNeighbors,24);
+   for(const b of boxes){
+     const ex=b.w*p.expand/100,ey=b.h*p.expand/100;
+     const x0=Math.max(0,Math.round(b.x-ex)),y0=Math.max(0,Math.round(b.y-ey));
+     const x1=Math.min(w,Math.round(b.x+b.w+ex)),y1=Math.min(h,Math.round(b.y+b.h+ey));
+     if(p.mode===2){for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+       const i=(y*w+x)*4;out.data[i]=out.data[i+1]=out.data[i+2]=0;}}
+     else if(p.mode===0){const bs=Math.max(2,p.block);
+       for(let by=y0;by<y1;by+=bs)for(let bx=x0;bx<x1;bx+=bs){
+         let r=0,g=0,bl=0,n=0;
+         for(let y=by;y<Math.min(y1,by+bs);y++)for(let x=bx;x<Math.min(x1,bx+bs);x++){
+           const i=(y*w+x)*4;r+=img.data[i];g+=img.data[i+1];bl+=img.data[i+2];n++;}
+         for(let y=by;y<Math.min(y1,by+bs);y++)for(let x=bx;x<Math.min(x1,bx+bs);x++){
+           const i=(y*w+x)*4;out.data[i]=r/n;out.data[i+1]=g/n;out.data[i+2]=bl/n;}}}
+     else{let src=cloneImg(img);
+       for(let pass=0;pass<6;pass++){const tmp=cloneImg(src);
+         for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+           let r=0,g=0,bl=0,n=0;
+           for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+             const xx=Math.min(w-1,Math.max(0,x+dx)),yy=Math.min(h-1,Math.max(0,y+dy));
+             const i=(yy*w+xx)*4;r+=src.data[i];g+=src.data[i+1];bl+=src.data[i+2];n++;}
+           const i=(y*w+x)*4;tmp.data[i]=r/n;tmp.data[i+1]=g/n;tmp.data[i+2]=bl/n;}
+         src=tmp;}
+       for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+         const i=(y*w+x)*4;out.data[i]=src.data[i];out.data[i+1]=src.data[i+1];out.data[i+2]=src.data[i+2];}}}
+   return{img:out,note:boxes.length?"臉部馬賽克：遮蔽 <b>"+boxes.length+" 張臉</b>（ROI 隱私遮蔽）。"
+     :"臉部馬賽克：未偵測到臉，畫面未遮蔽。可調小最少鄰居數或換正面清楚的照片。"};}};
+/* 文件掃描校正定義：找文件四邊形輪廓，四點透視變換拉正成矩形，再二值化成掃描件。 */
+TECH.docscan={name:"文件掃描校正",group:"題目靈感應用",out:3,
+ def:"找文件四邊形輪廓，以四點透視變換拉正成矩形，再輸出彩色／灰階／二值化掃描件。",
+ explain:"自動模式：Otsu 二值化後取最大連通元件（文件主體），以其極值點估計四個角；文件與背景對比太低時改手動內縮模式，用內縮比例指定四角。透視變換解 8 個未知數的單應性矩陣，把四邊形映射到同尺寸矩形（雙線性取樣）。輸出二值化即一般掃描件效果。",
+ params:[
+  S("mode","四角取得方式",["自動偵測文件輪廓","手動內縮比例"],0,"自動適合文件與背景對比明顯的照片；偵測失敗或文件貼滿畫面時改手動內縮。"),
+  Object.assign(R("inset","內縮比例（%）",0,45,0.5,8,"四角由畫面邊緣往內縮此比例；文件在畫面中越小內縮越大。"),{when:p=>p.mode===1}),
+  S("outMode","輸出方式",["彩色拉正","灰階拉正","二值化掃描"],2,"二值化為黑白掃描件；灰階保留濃淡；彩色保留原色。"),
+  Object.assign(R("thresh","二值化閾值",0,255,1,160,"高於閾值變白、低於變黑；文件陰影重時調低，字跡淡時調高。"),{when:p=>p.outMode===2})],
+ apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
+   let quad;
+   if(p.mode===1){const ix=w*p.inset/100,iy=h*p.inset/100;
+     quad=[[ix,iy],[w-ix,iy],[w-ix,h-iy],[ix,h-iy]];}
+   else{ // Otsu + 最大連通元件極值點
+     const hist=new Array(256).fill(0);
+     for(let i=0;i<w*h;i++)hist[Math.round(gray[i])]++;
+     let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+     let sumB=0,wB=0,maxVar=-1,otsu=128;
+     for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;
+       const wF=w*h-wB;if(!wF)break;sumB+=t*hist[t];
+       const mB=sumB/wB,mF=(sum-sumB)/wF,v=wB*wF*(mB-mF)*(mB-mF);
+       if(v>maxVar){maxVar=v;otsu=t;}}
+     let mask=new Uint8Array(w*h);
+     for(let i=0;i<w*h;i++)mask[i]=Math.round(gray[i])>otsu?1:0;
+     let comps=components(mask,w,h).sort((a,b)=>b.area-a.area);
+     if(!comps.length||comps[0].area<w*h*0.05){
+       for(let i=0;i<w*h;i++)mask[i]=Math.round(gray[i])<=otsu?1:0;
+       comps=components(mask,w,h).sort((a,b)=>b.area-a.area);}
+     const c=comps[0]||{x:0,y:0,w:w,h:h};
+     // 在元件 bbox 內找四個極值角
+     let tl=[c.x,c.y],tr=[c.x+c.w,c.y],br=[c.x+c.w,c.y+c.h],bl=[c.x,c.y+c.h];
+     let vtl=1e18,vtr=-1e18,vbr=-1e18,vbl=-1e18;
+     for(let y=c.y;y<c.y+c.h;y++)for(let x=c.x;x<c.x+c.w;x++){
+       if(!mask[y*w+x])continue;
+       if(x+y<vtl){vtl=x+y;tl=[x,y];} if(x-y>vtr){vtr=x-y;tr=[x,y];}
+       if(x+y>vbr){vbr=x+y;br=[x,y];} if(y-x>vbl){vbl=y-x;bl=[x,y];}}
+     quad=[tl,tr,br,bl];}
+   // 單應性：矩形 -> quad（反向映射取樣）
+   const dst=[[0,0],[w-1,0],[w-1,h-1],[0,h-1]],A=[],B=[];
+   for(let k=0;k<4;k++){const[x,y]=dst[k],[u,v]=quad[k];
+     A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);
+     A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v);}
+   for(let i=0;i<8;i++){let piv=i;
+     for(let r=i;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;
+     [A[i],A[piv]]=[A[piv],A[i]];[B[i],B[piv]]=[B[piv],B[i]];
+     const d=A[i][i]||1e-9;
+     for(let r=0;r<8;r++){if(r===i)continue;const f=A[r][i]/d;
+       for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i];}}
+   const H=B.map((v,i)=>v/(A[i][i]||1e-9));
+   const out=makeImg(w,h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const den=H[6]*x+H[7]*y+1;
+     const sx=(H[0]*x+H[1]*y+H[2])/den,sy=(H[3]*x+H[4]*y+H[5])/den;
+     const idx=(y*w+x)*4;out.data[idx+3]=255;
+     if(sx<0||sy<0||sx>w-1||sy>h-1){out.data[idx]=out.data[idx+1]=out.data[idx+2]=255;continue;}
+     const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1);
+     const ax=sx-x0,ay=sy-y0;
+     for(let c=0;c<3;c++)
+       out.data[idx+c]=img.data[(y0*w+x0)*4+c]*(1-ax)*(1-ay)+img.data[(y0*w+x1)*4+c]*ax*(1-ay)+
+         img.data[(y1*w+x0)*4+c]*(1-ax)*ay+img.data[(y1*w+x1)*4+c]*ax*ay;
+     if(p.outMode===1){const g=LUMA[0]*out.data[idx]+LUMA[1]*out.data[idx+1]+LUMA[2]*out.data[idx+2];
+       out.data[idx]=out.data[idx+1]=out.data[idx+2]=g;}
+     else if(p.outMode===2){const g=LUMA[0]*out.data[idx]+LUMA[1]*out.data[idx+1]+LUMA[2]*out.data[idx+2];
+       const v=g>p.thresh?255:0;out.data[idx]=out.data[idx+1]=out.data[idx+2]=v;}}
+   return{img:out,note:"文件掃描校正：四角 "+quad.map(q=>"("+Math.round(q[0])+","+Math.round(q[1])+")").join(" ")+
+     " 已透視拉正。若四角不準，改「手動內縮比例」調整。"};}};
+/* HSV 色彩分割定義：轉 HSV 後以 inRange 取色相範圍遮罩，形態學開閉去雜訊補洞。 */
+TECH.hsvseg={name:"HSV 色彩分割",group:"題目靈感應用",out:3,needsColor:true,
+ def:"轉 HSV 色彩空間，以 inRange 取指定色相範圍做遮罩，再用形態學開閉運算去雜訊補洞。",
+ explain:"HSV 把顏色拆成色相 H（0～179，OpenCV 尺度）、飽和度 S、明度 V；inRange 保留 H 在範圍內且 S、V 高於下限的像素。H 下限大於上限時表示跨越 0 的紅色範圍。開運算（先侵蝕後膨脹）去小雜點，閉運算（先膨脹後侵蝕）補小洞。預設抓紅色。",
+ params:[
+  R("hMin","色相 H 下限（0～179）",0,179,1,170,"OpenCV 色相尺度：紅約 0/179、綠約 60、藍約 120。下限大於上限＝跨 0 範圍（紅色）。"),
+  R("hMax","色相 H 上限（0～179）",0,179,1,10,"與下限一起決定要抓的顏色範圍，範圍越寬抓越多相近色。"),
+  R("sMin","飽和度 S 下限",0,255,1,80,"低於此值太灰白不算該顏色；調高只抓鮮豔的顏色。"),
+  R("vMin","明度 V 下限",0,255,1,50,"低於此值太暗不算；調高排除陰影。"),
+  S("morphOp","形態學後處理",["開運算（去雜點）","閉運算（補小洞）","開後閉","不處理"],2,"開運算去小雜點、閉運算補小洞，兩者都做最乾淨。"),
+  R("iter","形態學迭代次數",1,5,1,2,"次數越多去雜訊/補洞越強，但細小目標可能被吃掉。"),
+  S("outMode","輸出方式",["保留原色（其餘變黑）","遮罩（白＝抓到）","標示框選"],0,"保留原色看分割結果；遮罩看 inRange 範圍；框選標出每個色塊位置。")],
+ apply(img,p){const w=img.width,h=img.height,d=img.data;
+   let mask=new Uint8Array(w*h);
+   for(let i=0;i<w*h;i++){const r=d[i*4]/255,g=d[i*4+1]/255,b=d[i*4+2]/255;
+     const mx=Math.max(r,g,b),mn=Math.min(r,g,b),df=mx-mn;
+     let hh=0;
+     if(df>0){if(mx===r)hh=((g-b)/df)%6;else if(mx===g)hh=(b-r)/df+2;else hh=(r-g)/df+4;
+       hh*=30;if(hh<0)hh+=180;}
+     const ss=mx===0?0:df/mx*255,vv=mx*255;
+     const hOk=p.hMin<=p.hMax?(hh>=p.hMin&&hh<=p.hMax):(hh>=p.hMin||hh<=p.hMax);
+     mask[i]=(hOk&&ss>=p.sMin&&vv>=p.vMin)?1:0;}
+   if(p.morphOp<3)mask=morphMask(mask,w,h,p.morphOp,p.iter);
+   const out=makeImg(w,h);let cnt=0;
+   for(let i=0;i<w*h;i++){const idx=i*4;out.data[idx+3]=255;
+     if(mask[i])cnt++;
+     if(p.outMode===1){const v=mask[i]?255:0;out.data[idx]=out.data[idx+1]=out.data[idx+2]=v;}
+     else if(mask[i]){out.data[idx]=d[idx];out.data[idx+1]=d[idx+1];out.data[idx+2]=d[idx+2];}}
+   let boxes=0;
+   if(p.outMode===2){const comps=components(mask,w,h).filter(c=>c.area>=50)
+       .sort((a,b)=>b.area-a.area).slice(0,20);boxes=comps.length;
+     for(const c of comps)drawBox(out,c,[45,230,210],3);}
+   return{img:out,note:"HSV 分割：抓到 <b>"+(cnt/(w*h)*100).toFixed(1)+"%</b> 像素"+
+     (p.outMode===2?"，框出 "+boxes+" 個色塊":"")+"。抓不到時放寬 H 範圍或降低 S/V 下限。"};}};
+/* 影像修復定義：標記受損像素（刮痕/指定色），以周圍像素擴散填補（inpainting 概念）。 */
+TECH.inpaint={name:"影像修復（Inpainting）",group:"題目靈感應用",out:"same",
+ def:"標記受損像素（亮/暗刮痕或指定顏色），以周圍完好像素逐步擴散填補修復。",
+ explain:"先依條件標記受損區（例如白色刮痕、黑色污點或指定顏色），再反覆把受損像素改為鄰居平均，由邊界往內擴散填補，這是 OpenCV inpaint（Telea/Navier-Stokes）的簡化概念版。大面積受損填補會模糊，適合細刮痕與小污點。",
+ params:[
+  S("target","修復對象",["亮色刮痕（接近白）","暗色污點（接近黑）","指定顏色"],0,"依受損外觀選標記方式；指定顏色可填 R/G/B 精確標記。"),
+  Object.assign(R("tr","指定顏色 R",0,255,1,255,"要修復掉的顏色紅色分量。"),{when:p=>p.target===2}),
+  Object.assign(R("tg","指定顏色 G",0,255,1,0,"要修復掉的顏色綠色分量。"),{when:p=>p.target===2}),
+  Object.assign(R("tb","指定顏色 B",0,255,1,0,"要修復掉的顏色藍色分量。"),{when:p=>p.target===2}),
+  R("tol","標記寬容度",5,150,1,40,"與目標越接近越容易被標記；調大修復範圍變大，但可能誤修正常區域。"),
+  R("iter","擴散迭代次數",10,300,10,120,"次數越多填補越深入大面積受損；細刮痕 60 次左右足夠。")],
+ apply(img,p){const w=img.width,h=img.height,out=cloneImg(img),d=img.data;
+   const mask=new Uint8Array(w*h);let cnt=0;
+   for(let i=0;i<w*h;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];let hit=false;
+     if(p.target===0)hit=r>255-p.tol&&g>255-p.tol&&b>255-p.tol;
+     else if(p.target===1)hit=r<p.tol&&g<p.tol&&b<p.tol;
+     else hit=Math.hypot(r-p.tr,g-p.tg,b-p.tb)<p.tol;
+     if(hit){mask[i]=1;cnt++;}}
+   const cur=new Float32Array(w*h*3);
+   for(let i=0;i<w*h;i++)for(let c=0;c<3;c++)cur[i*3+c]=d[i*4+c];
+   for(let it=0;it<p.iter;it++){const prev=Float32Array.from(cur);
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!mask[i])continue;
+       let n=0;const acc=[0,0,0];
+       for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+         const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;
+         const j=yy*w+xx;for(let c=0;c<3;c++)acc[c]+=prev[j*3+c];n++;}
+       if(n)for(let c=0;c<3;c++)cur[i*3+c]=acc[c]/n;}}
+   for(let i=0;i<w*h;i++)if(mask[i])for(let c=0;c<3;c++)out.data[i*4+c]=cur[i*3+c];
+   return{img:out,note:"影像修復：標記並填補 <b>"+(cnt/(w*h)*100).toFixed(2)+"%</b> 像素。"+
+     (cnt>w*h*0.3?"標記範圍很大，可能誤修正常區域，請調小寬容度。":"")};}};
+/* 去背定義：以影像邊界顏色為背景模型， flood fill 移除相連背景（GrabCut 概念簡化）。 */
+TECH.bgremove={name:"背景移除（去背）",group:"題目靈感應用",out:3,
+ def:"以影像邊界顏色建立背景模型，從邊界 flood fill 移除相連的背景，保留前景主體。",
+ explain:"GrabCut 以前景/背景顏色模型反覆分割；本程式用簡化版：取四邊像素平均色為背景模型，從邊界往內 flood fill，與背景色距離在寬容度內的相連像素視為背景移除。主體顏色與背景接近、或背景花俏時效果有限；單色背景（證件照、商品圖）效果最好。",
+ params:[
+  R("tol","背景寬容度",5,150,1,45,"與邊界背景色距離在此內視為背景；調大去得更乾淨，但可能吃掉主體邊緣。"),
+  S("outMode","背景輸出",["透明（棋盤格顯示）","白底","黑底"],0,"透明適合合成到其他圖；下載 PNG 會保留透明。"),
+  R("feather","邊緣羽化（px）",0,5,1,1,"邊界過渡寬度，減少鋸齒與殘邊。")],
+ apply(img,p){const w=img.width,h=img.height,d=img.data;
+   let br=0,bg=0,bb=0,n=0;
+   const sample=(x,y)=>{const i=(y*w+x)*4;br+=d[i];bg+=d[i+1];bb+=d[i+2];n++;};
+   for(let x=0;x<w;x+=4){sample(x,0);sample(x,h-1);}
+   for(let y=0;y<h;y+=4){sample(0,y);sample(w-1,y);}
+   br/=n;bg/=n;bb/=n;
+   const dist=i=>Math.hypot(d[i*4]-br,d[i*4+1]-bg,d[i*4+2]-bb);
+   const isBg=new Uint8Array(w*h),stack=[];
+   const push=i=>{if(!isBg[i]&&dist(i)<p.tol){isBg[i]=1;stack.push(i);}};
+   for(let x=0;x<w;x++){push(x);push((h-1)*w+x);}
+   for(let y=0;y<h;y++){push(y*w);push(y*w+w-1);}
+   while(stack.length){const i=stack.pop(),x=i%w,y=(i/w)|0;
+     if(x>0)push(i-1);if(x<w-1)push(i+1);if(y>0)push(i-w);if(y<h-1)push(i+w);}
+   let alpha=new Float32Array(w*h);
+   for(let i=0;i<w*h;i++)alpha[i]=isBg[i]?0:1;
+   for(let f=0;f<p.feather;f++){const prev=Float32Array.from(alpha);
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let s=0,c=0;
+       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+         const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;
+         s+=prev[yy*w+xx];c++;}
+       alpha[i]=s/c;}}
+   const out=makeImg(w,h);let removed=0;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,idx=i*4,a=alpha[i];
+     if(isBg[i])removed++;
+     if(p.outMode===0){const chk=((x>>3)+(y>>3))%2?200:255;
+       for(let c=0;c<3;c++)out.data[idx+c]=d[idx+c]*a+chk*(1-a);
+       out.data[idx+3]=Math.round(a*255);}
+     else{const bgc=p.outMode===1?255:0;
+       for(let c=0;c<3;c++)out.data[idx+c]=d[idx+c]*a+bgc*(1-a);
+       out.data[idx+3]=255;}}
+   return{img:out,note:"背景移除：邊界背景色約 RGB("+Math.round(br)+","+Math.round(bg)+","+Math.round(bb)+
+     ")，移除 <b>"+(removed/(w*h)*100).toFixed(1)+"%</b> 背景像素。"};}};
+/* 車牌/文字區域偵測定義：自適應二值化找字元連通元件，以幾何條件篩選並合併成候選區域。 */
+TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",out:3,
+ def:"自適應二值化找字元連通元件，以寬高比與面積等幾何條件篩選，合併框出車牌/文字候選區域。",
+ explain:"先用局部平均自適應二值化取得暗色字元，再以連通元件找每個字元，用寬高比、高度範圍與面積篩掉雜訊，最後把同一列相鄰字元合併成候選區域框。OCR 文字辨識為選配，本程式只做區域偵測（框出位置），不辨識內容。",
+ params:[
+  R("block","自適應區塊大小",15,101,2,41,"局部平均窗口，需為奇數；越大越能處理大範圍光照變化。",true),
+  R("offset","自適應偏移量",0,40,1,12,"門檻＝區塊平均−偏移；調大只抓更暗的字元、雜訊較少。"),
+  R("minH","字元最小高度（px）",6,80,1,14,"小於此高度的元件視為雜訊排除。"),
+  R("maxH","字元最大高度（px）",20,300,1,120,"大於此高度的元件視為背景區塊排除。"),
+  R("mergeGap","同列合併間距（px）",5,120,1,40,"同一列字元水平間距在此內合併為同一候選區域；車牌字距大可調大。")],
+ apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
+   const ii=new Float64Array((w+1)*(h+1));
+   for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=gray[y*w+x];
+     ii[(y+1)*(w+1)+x+1]=ii[y*(w+1)+x+1]+r;}}
+   const half=(p.block-1)/2,mask=new Uint8Array(w*h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const x0=Math.max(0,x-half),x1=Math.min(w,x+half+1);
+     const y0=Math.max(0,y-half),y1=Math.min(h,y+half+1);
+     const mean=(ii[y1*(w+1)+x1]-ii[y0*(w+1)+x1]-ii[y1*(w+1)+x0]+ii[y0*(w+1)+x0])/
+       ((x1-x0)*(y1-y0));
+     mask[y*w+x]=gray[y*w+x]<mean-p.offset?1:0;}
+   const chars=components(mask,w,h).filter(c=>
+     c.h>=p.minH&&c.h<=p.maxH&&c.w>=3&&c.w<=c.h*1.6&&c.area>=c.w*c.h*0.15);
+   chars.sort((a,b)=>a.y-b.y||a.x-b.x);
+   const regions=[];
+   for(const c of chars){let placed=false;
+     for(const r of regions){
+       const overlapY=Math.min(r.y+r.h,c.y+c.h)-Math.max(r.y,c.y);
+       const gap=c.x-(r.x+r.w);
+       if(overlapY>Math.min(r.h,c.h)*0.5&&gap>=-5&&gap<=p.mergeGap){
+         const x0=Math.min(r.x,c.x),y0=Math.min(r.y,c.y);
+         r.w=Math.max(r.x+r.w,c.x+c.w)-x0;r.h=Math.max(r.y+r.h,c.y+c.h)-y0;
+         r.x=x0;r.y=y0;r.n++;placed=true;break;}}
+     if(!placed)regions.push({x:c.x,y:c.y,w:c.w,h:c.h,n:1});}
+   const cand=regions.filter(r=>r.n>=2&&r.w>r.h*1.2)
+     .sort((a,b)=>b.n-a.n).slice(0,10);
+   const out=cloneImg(img);
+   for(const r of cand)drawBox(out,r,[255,80,80],3);
+   return{img:out,note:"車牌/文字區域：字元元件 "+chars.length+" 個，合併候選區域 <b>"+
+     cand.length+" 個</b>（紅框）。OCR 辨識為選配，本程式只偵測區域位置。"};}};
 /* ---------- 四、進階應用 ---------- */
 /* K-means 定義：把像素顏色視為 RGB 空間的點，反覆「指派到最近中心 →
    以群內平均更新中心」，使群內平方距離總和最小；最後以中心色取代，顏色數降為 K。 */
@@ -1508,6 +1853,67 @@ $("web-search-btn").addEventListener("click",()=>{
       "網路圖片："+(item.title||"未命名")+"（"+(item.license||"").toUpperCase()+"）");});});
 $("web-q").addEventListener("keydown",e=>{
   if(e.key==="Enter")$("web-search-btn").click();});
+/* 即時攝影機特效：Webcam 串流 + 即時濾鏡/臉部框選/馬賽克，擷取畫面為原始影像 */
+let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0;
+const camVideo=document.createElement("video");
+camVideo.muted=true;camVideo.playsInline=true;
+function camLoop(){
+  if(!camStream)return;
+  const cv=$("cam-canvas"),ctx=cv.getContext("2d");
+  const eff=$("cam-effect").value;
+  ctx.filter=eff==="gray"?"grayscale(1)":eff==="blur"?"blur(6px)":
+    eff==="contrast"?"contrast(1.5) saturate(1.6)":"none";
+  ctx.drawImage(camVideo,0,0,cv.width,cv.height);
+  ctx.filter="none";
+  if(eff==="edge"){
+    const id=ctx.getImageData(0,0,cv.width,cv.height);
+    const img={data:id.data,width:cv.width,height:cv.height};
+    const{mag}=sobelGrad(grayOf(img),cv.width,cv.height);
+    for(let i=0;i<cv.width*cv.height;i++){
+      const v=Math.min(255,mag[i]/2);
+      id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v;}
+    ctx.putImageData(id,0,0);}
+  if(eff==="face"||eff==="mosaic"){
+    const now=performance.now();
+    if(now-camLastDetect>700){camLastDetect=now;
+      const small=document.createElement("canvas");
+      small.width=320;small.height=Math.round(320*cv.height/cv.width);
+      small.getContext("2d").drawImage(camVideo,0,0,small.width,small.height);
+      const sid=small.getContext("2d").getImageData(0,0,small.width,small.height);
+      const simg={data:sid.data,width:small.width,height:small.height};
+      const sx=cv.width/small.width,sy=cv.height/small.height;
+      camBoxes=haarFaceBoxes(simg,1.2,2,30).map(b=>(
+        {x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy}));}
+    for(const b of camBoxes){
+      if(eff==="face"){ctx.strokeStyle="#2dd4bf";ctx.lineWidth=3;
+        ctx.strokeRect(b.x,b.y,b.w,b.h);}
+      else{const bs=18;
+        for(let by=b.y;by<b.y+b.h;by+=bs)for(let bx=b.x;bx<b.x+b.w;bx+=bs){
+          const id=ctx.getImageData(bx,by,1,1).data;
+          ctx.fillStyle="rgb("+id[0]+","+id[1]+","+id[2]+")";
+          ctx.fillRect(bx,by,Math.min(bs,b.x+b.w-bx),Math.min(bs,b.y+b.h-by));}}}}
+  camRAF=requestAnimationFrame(camLoop);}
+$("cam-start").addEventListener("click",async()=>{
+  if(camStream){ // 停止
+    camStream.getTracks().forEach(t=>t.stop());camStream=null;
+    cancelAnimationFrame(camRAF);
+    $("cam-start").textContent="開啟攝影機";
+    $("cam-status").textContent="攝影機已關閉。按「開啟攝影機」並允許權限後，即時顯示特效畫面。";
+    return;}
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    camVideo.srcObject=camStream;await camVideo.play();
+    $("cam-start").textContent="關閉攝影機";
+    $("cam-status").textContent="攝影機運作中：切換特效即時套用，按「擷取目前畫面」把這一幀載入為原始影像再用流程處理。";
+    camLoop();
+  }catch(e){
+    $("cam-status").textContent="無法開啟攝影機（權限被拒或無裝置）。請允許瀏覽器攝影機權限後再試。";}});
+$("cam-capture").addEventListener("click",()=>{
+  if(!camStream){$("cam-status").textContent="請先開啟攝影機，再擷取畫面。";return;}
+  const cv=$("cam-canvas"),ctx=cv.getContext("2d");
+  const id=ctx.getImageData(0,0,cv.width,cv.height);
+  setSource({data:new Uint8ClampedArray(id.data),width:cv.width,height:cv.height},
+    "攝影機擷取畫面");});
 buildTechSelect();
 renderPipeline();
 renderSnapshots();
