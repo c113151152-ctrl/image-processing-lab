@@ -32,7 +32,7 @@ h2{font-size:19px;margin:0 0 12px}h2 .n{color:var(--accent);margin-right:6px}.hi
 .layer-body{padding:2px 14px 14px}.layer.collapsed .layer-body{display:none}
 .def{color:var(--muted);font-size:14px;margin:6px 0 10px}.warn{color:var(--warn);font-size:14px;margin:6px 0}
 .param{margin:12px 0}.param label{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.range-note{color:var(--muted);font-size:13px}.controls{display:grid;grid-template-columns:1fr 105px;gap:12px;align-items:center;margin-top:4px}
+.range-note{color:var(--muted);font-size:13px}.controls{display:grid;grid-template-columns:1fr 132px;gap:12px;align-items:center;margin-top:4px}.num-wrap{display:flex;gap:4px;align-items:stretch}.num-wrap input{flex:1;min-width:0}.num-wrap input[type=number]::-webkit-inner-spin-button,.num-wrap input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.num-wrap input[type=number]{-moz-appearance:textfield;appearance:textfield}.spin-btns{display:flex;flex-direction:column;gap:2px}.spin-btns button{flex:1;padding:0 7px;font-size:10px;line-height:1}
 input[type=range]{width:100%;accent-color:var(--accent)}input[type=number]{background:#0b1220;color:var(--accent);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:16px;text-align:center;width:100%}
 input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--muted);font-size:13.5px;margin-top:4px}
 .param select,.param input[type=text]{width:100%;margin-top:5px}
@@ -911,7 +911,19 @@ function renderPipeline(){
           process();};
         num.addEventListener("change",commit);
         num.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();num.blur();}});
-        controls.append(slider,num);row.appendChild(controls);
+        // 自製調節鈕：精確加減所選每格，不像瀏覽器原生調節鈕會先對齊格線吃掉更細位數
+        const numWrap=document.createElement("div");numWrap.className="num-wrap";
+        const spinBtns=document.createElement("div");spinBtns.className="spin-btns";
+        for(const[txt,dir]of[["▲",1],["▼",-1]]){
+          const b=document.createElement("button");b.textContent=txt;
+          b.title=(dir>0?"增加 ":"減少 ")+spinStep;
+          b.addEventListener("click",()=>{
+            const{value}=sanitize(def,layer.params[def.k]+dir*spinStep,
+              layer.params[def.k],true);
+            layer.params[def.k]=value;num.value=value;slider.value=value;process();});
+          spinBtns.appendChild(b);}
+        numWrap.append(num,spinBtns);
+        controls.append(slider,numWrap);row.appendChild(controls);
         // 調節鈕位數：可選不同每格大小（粗調到細調），設定數值框上下調節鈕的間隔
         const places=[];const range=def.max-def.min;
         let top=Math.pow(10,Math.floor(Math.log10(range)));
