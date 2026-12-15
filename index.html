@@ -130,8 +130,8 @@ body.hide-text .desc{display:none!important}
     <h2><span class="n">1</span>選擇影像</h2>
     <div class="drop" id="drop">點此上傳圖片或影片、把圖片/影片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
     <input type="file" id="file" accept="image/*,video/*" hidden>
-    <div class="row" id="gallery"></div>
-    <div class="hint" style="margin-top:6px">固定圖庫（全部內建於程式、不連網路、數量不設上限）：點任一圖即載入為原始影像，流程保留並重新套用。每張圖已驗證適合功能的預設參數可直接運作；滑鼠停在按鈕上可看用途與來源授權。各功能步驟卡也有「載入適合測試圖」按鈕，不適合的圖（如無文字圖用文字偵測）會拒判說明、不硬套效果。</div>
+    <button id="gallery-toggle" class="tech-toggle" style="margin-top:10px">🖼 點選範例／測試圖 ▾</button><div id="gallery" class="tech-list"></div>
+    <div class="hint" style="margin-top:6px">固定圖庫（全部內建於程式、不連網路、數量不設上限）：在選單點選即載入為原始影像，流程保留並重新套用。每張圖已驗證適合功能的預設參數可直接運作；滑鼠停在按鈕上可看用途與來源授權。各功能步驟卡也有「載入適合測試圖」按鈕，不適合的圖（如無文字圖用文字偵測）會拒判說明、不硬套效果。</div>
     <div class="web-search">
       <input id="web-q" type="text" placeholder="輸入關鍵字搜尋網路圖片（英文較多結果）">
       <button id="web-search-btn">搜尋網路圖片</button>
@@ -2215,14 +2215,22 @@ async function loadTestImage(key){
     setSource({data:new Uint8ClampedArray(id.data),width:cv.width,height:cv.height},
       g.name+"（"+g.src+"，"+g.lic+"）");}
   catch(e){alert("圖庫圖片載入失敗。");}}
-/* 圖庫按鈕列：由 GALLERY 自動產生，圖庫不設上限 */
+/* 圖庫選單：由 GALLERY 自動產生（縮圖＋名稱＋用途），圖庫不設上限 */
 (function buildGallery(){
-  const box=$("gallery");if(!box)return;
+  const box=$("gallery"),toggle=$("gallery-toggle");if(!box)return;
+  let lastGroup="";
   for(const g of GALLERY){
-    const b=document.createElement("button");
-    b.textContent=g.name;b.title="載入固定內建圖「"+g.name+"」為原始影像（用途："+g.use+"；來源："+g.src+"，"+g.lic+"），流程保留並重新套用";
-    b.addEventListener("click",()=>loadTestImage(g.key));
-    box.appendChild(b);}})();
+    const grp=g.name.startsWith("範例")?"範例圖":"測試圖";
+    if(grp!==lastGroup){lastGroup=grp;const h=document.createElement("div");h.className="tech-group";h.textContent=grp;box.appendChild(h);}
+    const b=document.createElement("button");b.className="tech-item";b.style.display="flex";b.style.gap="10px";b.style.alignItems="center";b.style.textAlign="left";
+    const im=document.createElement("img");im.src=g.data;im.alt=g.name;im.style.cssText="width:64px;height:44px;object-fit:cover;border-radius:6px;flex:none";
+    const tx=document.createElement("span");tx.innerHTML="<b></b><br><span class=\"hint desc\"></span>";
+    tx.querySelector("b").textContent=g.name;tx.querySelector(".hint").textContent="用途："+g.use+"（"+g.src+"，"+g.lic+"）";
+    b.append(im,tx);b.title="載入固定內建圖「"+g.name+"」為原始影像，流程保留並重新套用";
+    b.addEventListener("click",()=>{box.classList.remove("open");loadTestImage(g.key);});
+    box.appendChild(b);}
+  toggle.addEventListener("click",()=>box.classList.toggle("open"));
+  document.addEventListener("click",e=>{if(!box.contains(e.target)&&e.target!==toggle)box.classList.remove("open");});})();
 const drop=$("drop"),fileInput=$("file");
 drop.addEventListener("click",()=>fileInput.click());
 ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{
