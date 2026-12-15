@@ -1145,7 +1145,7 @@ function renderPipeline(){
       if(def.kind==="range"){
         if(def.odd)stepWhy="最小間隔 "+def.step+" 的原因：大小必須是奇數才有中心像素（對稱窗口），間隔 2 保持奇數。";
         else if(def.step>=1)stepWhy="最小間隔 "+def.step+" 的原因：此參數是像素值或計數，本身為整數，1 是最小的有意義變化（小於 1 的小數沒有意義），所以間隔取 1；調節鈕可改選較大位數粗調。";
-        else stepWhy="最小間隔 "+def.step+" 的原因：滑桿與調節鈕預設每格 "+def.step+"（全範圍約 "+Math.round((def.max-def.min)/def.step)+" 格），兼顧調整速度與肉眼可辨的變化；直接輸入可比此間隔更細（至小數點後 6 位），計算直接使用輸入值、不四捨五入，調節鈕也可改選不同位數。";}
+        else stepWhy="此參數不設最小間隔：直接輸入允許的最小位數為小數點後 6 位（0.000001），計算直接使用輸入值、不四捨五入；滑桿與調節鈕預設每格 "+def.step+" 只是方便調整，調節鈕可改選不同位數。";}
       why.textContent=(def.kind==="range"?"為何是此範圍：":"說明：")+def.why+stepWhy;
       row.appendChild(why);
       body.appendChild(row);
