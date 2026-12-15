@@ -989,46 +989,108 @@ TECH.bgremove={name:"背景移除（去背）",group:"題目靈感應用",out:3,
        out.data[idx+3]=255;}}
    return{img:out,note:"背景移除：邊界背景色約 RGB("+Math.round(br)+","+Math.round(bg)+","+Math.round(bb)+
      ")，移除 <b>"+(removed/(w*h)*100).toFixed(1)+"%</b> 背景像素。"};}};
-/* 車牌/文字區域偵測定義：自適應二值化找字元連通元件，以幾何條件篩選並合併成候選區域。 */
+/* 車牌/文字區域偵測定義：目的導向參數（偵測目標/書寫方向/靈敏度），
+   底層閾值依目的與影像尺寸自動推導；自適應二值化（雙極性）找字元連通元件，
+   依字元排列判斷直書/橫書，橫書以列合併、直書以欄合併成候選區域。 */
 TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",out:3,
- def:"自適應二值化找字元連通元件，以寬高比與面積等幾何條件篩選，合併框出車牌/文字候選區域。",
- explain:"先用局部平均自適應二值化取得暗色字元，再以連通元件找每個字元，用寬高比、高度範圍與面積篩掉雜訊，最後把同一列相鄰字元合併成候選區域框。OCR 文字辨識為選配，本程式只做區域偵測（框出位置），不辨識內容。",
+ def:"依偵測目的自動推導閾值，找字元連通元件並判斷直書/橫書，合併框出車牌/文字候選區域。",
+ explain:"參數以目的為準，不攤開底層數值：偵測目標決定字元大小假設（車牌字元大而少、文字區域字元小而多），書寫方向可自動判斷（比較每個字元最近鄰居在垂直/水平方向的數量，直書鄰居多在上下、橫書多在左右），靈敏度一次調整二值化偏移、最小字元與合併間距。實作：局部平均自適應二值化同時取暗字與亮字兩種極性（白字深底招牌也抓得到），連通元件以相對影像尺寸的幾何條件篩選（排除邊框細長線與整片底板），橫書同列合併、直書同欄合併成直條框。OCR 文字辨識為選配，本程式只做區域偵測（框出位置），不辨識內容。",
  params:[
-  R("block","自適應區塊大小",15,101,2,41,"局部平均窗口，需為奇數；越大越能處理大範圍光照變化。",true),
-  R("offset","自適應偏移量",0,40,1,12,"門檻＝區塊平均−偏移；調大只抓更暗的字元、雜訊較少。"),
-  R("minH","字元最小高度（px）",6,80,1,14,"小於此高度的元件視為雜訊排除。"),
-  R("maxH","字元最大高度（px）",20,300,1,220,"大於此高度的元件視為背景區塊排除。"),
-  R("mergeGap","同列合併間距（px）",5,120,1,40,"同一列字元水平間距在此內合併為同一候選區域；車牌字距大可調大。")],
+  S("target","偵測目標",["自動判斷","車牌","文字區域"],0,"目的決定字元大小假設：車牌字元大而少、只框主要號碼列；文字區域字元小而多、整欄整列框出。自動判斷依字元大小與數量選擇。"),
+  S("direction","書寫方向",["自動判斷","橫書","直書"],0,"直書（如降書）以欄合併成直條框，橫書以列合併；自動判斷比較字元最近鄰居的垂直/水平數量，結果與依據數字顯示在說明。"),
+  S("sens","偵測靈敏度",["保守（少誤判）","標準","積極（少漏字）"],1,"一次調整二值化偏移、最小字元尺寸與合併間距：保守只抓對比強的字元、框較少；積極抓淡字與小字、框較多較完整。")],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
+   const PRE=[{offset:14,minHF:0.018,gapF:0.5,minN:3},
+              {offset:10,minHF:0.012,gapF:1.2,minN:2},
+              {offset:6, minHF:0.008,gapF:1.6,minN:2}][p.sens];
+   let block=Math.round(Math.min(w,h)/12);if(block%2===0)block++;
+   block=Math.max(21,Math.min(61,block));
    const ii=new Float64Array((w+1)*(h+1));
    for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=gray[y*w+x];
      ii[(y+1)*(w+1)+x+1]=ii[y*(w+1)+x+1]+r;}}
-   const half=(p.block-1)/2,mask=new Uint8Array(w*h);
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-     const x0=Math.max(0,x-half),x1=Math.min(w,x+half+1);
-     const y0=Math.max(0,y-half),y1=Math.min(h,y+half+1);
-     const mean=(ii[y1*(w+1)+x1]-ii[y0*(w+1)+x1]-ii[y1*(w+1)+x0]+ii[y0*(w+1)+x0])/
-       ((x1-x0)*(y1-y0));
-     mask[y*w+x]=gray[y*w+x]<mean-p.offset?1:0;}
-   const chars=components(mask,w,h).filter(c=>
-     c.h>=p.minH&&c.h<=p.maxH&&c.w>=3&&c.w<=c.h*1.6&&c.area>=c.w*c.h*0.15);
-   chars.sort((a,b)=>a.y-b.y||a.x-b.x);
-   const regions=[];
-   for(const c of chars){let placed=false;
-     for(const r of regions){
-       const overlapY=Math.min(r.y+r.h,c.y+c.h)-Math.max(r.y,c.y);
-       const gap=c.x-(r.x+r.w);
-       if(overlapY>Math.min(r.h,c.h)*0.5&&gap>=-5&&gap<=p.mergeGap){
-         const x0=Math.min(r.x,c.x),y0=Math.min(r.y,c.y);
-         r.w=Math.max(r.x+r.w,c.x+c.w)-x0;r.h=Math.max(r.y+r.h,c.y+c.h)-y0;
-         r.x=x0;r.y=y0;r.n++;placed=true;break;}}
-     if(!placed)regions.push({x:c.x,y:c.y,w:c.w,h:c.h,n:1});}
-   const cand=regions.filter(r=>r.n>=2&&r.w>r.h*1.2)
-     .sort((a,b)=>b.n-a.n).slice(0,10);
-   const out=cloneImg(img);
-   for(const r of cand)drawBox(out,r,[255,80,80],3);
-   return{img:out,note:"車牌/文字區域：字元元件 "+chars.length+" 個，合併候選區域 <b>"+
-     cand.length+" 個</b>（紅框）。OCR 辨識為選配，本程式只偵測區域位置。"};}};
+   const half=(block-1)/2;
+   const charsOf=inv=>{const mask=new Uint8Array(w*h);
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+       const x0=Math.max(0,x-half),x1=Math.min(w,x+half+1);
+       const y0=Math.max(0,y-half),y1=Math.min(h,y+half+1);
+       const mean=(ii[y1*(w+1)+x1]-ii[y0*(w+1)+x1]-ii[y1*(w+1)+x0]+ii[y0*(w+1)+x0])/
+         ((x1-x0)*(y1-y0));
+       mask[y*w+x]=(inv?gray[y*w+x]>mean+PRE.offset
+                        :gray[y*w+x]<mean-PRE.offset)?1:0;}
+     return components(mask,w,h).filter(c=>
+       c.h>=Math.max(6,h*PRE.minHF)&&c.h<=h*0.55&&c.w>=2&&c.w<w*0.6&&
+       c.w<=Math.max(c.h*2.2,10)&&c.area>=c.w*c.h*0.08&&c.area<=c.w*c.h*0.9&&
+       !(c.w<=3&&c.h>h*0.08)&&!(c.h<=3&&c.w>w*0.08));};
+   const dark=charsOf(false),light=charsOf(true);
+   const band=a=>a.filter(c=>c.h>=h*0.02&&c.h<=h*0.25).length;
+   let chars=band(dark)>=band(light)?dark:light;
+   const other=chars===dark?light:dark;
+   if(band(other)>=band(chars)*0.35&&band(other)>=10)chars=chars.concat(other);
+   const hs=chars.map(c=>c.h).sort((a,b)=>a-b);
+   const medH=hs.length?hs[hs.length>>1]:0;
+   const maxH=hs.length?hs[hs.length-1]:0;
+   const target=p.target===1?"車牌":p.target===2?"文字區域":
+     (maxH>h*0.25&&chars.length<40?"車牌":"文字區域");
+   chars=target==="車牌"?chars.filter(c=>c.h>=h*0.06)
+                         :chars.filter(c=>c.h<=h*0.28);
+   // 方向判斷：每個字元最近鄰居方向
+   let vert=0,horiz=0;
+   for(const a of chars){let bd=1e18,bdx=0,bdy=0;
+     for(const b of chars){if(a===b)continue;
+       const dx=(b.x+b.w/2)-(a.x+a.w/2),dy=(b.y+b.h/2)-(a.y+a.h/2);
+       const d=dx*dx+dy*dy;if(d<bd){bd=d;bdx=dx;bdy=dy;}}
+     if(Math.abs(bdy)>Math.abs(bdx)*1.5)vert++;
+     else if(Math.abs(bdx)>Math.abs(bdy)*1.5)horiz++;}
+   const vertical=p.direction===2?true:p.direction===1?false:
+     target!=="車牌"&&vert>horiz;
+   let regions=[];
+   if(vertical){
+     const sorted=[...chars].sort((a,b)=>(a.x+a.w/2)-(b.x+b.w/2));
+     const cols=[];
+     for(const c of sorted){const cx=c.x+c.w/2;
+       let col=cols.find(col=>Math.abs(col.cx-cx)<Math.max(10,medH*0.8));
+       if(!col){col={cx,n:0,x:c.x,y:c.y,x2:c.x+c.w,y2:c.y+c.h};cols.push(col);}
+       col.n++;col.cx+=(cx-col.cx)/col.n;
+       col.x=Math.min(col.x,c.x);col.y=Math.min(col.y,c.y);
+       col.x2=Math.max(col.x2,c.x+c.w);col.y2=Math.max(col.y2,c.y+c.h);}
+     regions=cols.filter(c=>(c.n>=PRE.minN||(c.y2-c.y)>medH*1.4)&&!((c.y2-c.y)>h*0.8&&c.n<6))
+       .map(c=>({x:c.x,y:c.y,w:c.x2-c.x,h:c.y2-c.y,n:c.n}));
+   }else{
+     const gap=Math.max(14,medH*PRE.gapF);
+     const sorted=[...chars].sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2)||a.x-b.x);
+     const rows=[];
+     for(const c of sorted){let row=rows.find(r=>
+         Math.abs((r.y+r.h/2)-(c.y+c.h/2))<Math.max(medH*0.7,Math.min(r.h,c.h)*0.6)&&
+         Math.max(r.h,c.h)<Math.min(r.h,c.h)*3);
+       if(!row){row={y:c.y,h:c.h,items:[]};rows.push(row);}
+       row.items.push(c);
+       const y0=Math.min(row.y,c.y);row.h=Math.max(row.y+row.h,c.y+c.h)-y0;row.y=y0;}
+     for(const row of rows){row.items.sort((a,b)=>a.x-b.x);
+       let cur=null;
+       for(const c of row.items){
+         const split=cur&&(c.x-(cur.x+cur.w)>gap||
+           (target==="車牌"&&c.x+c.w-cur.x>w*0.48));
+         if(!cur||split){if(cur)regions.push(cur);
+           cur={x:c.x,y:c.y,w:c.w,h:c.h,n:1};}
+         else{const x0=Math.min(cur.x,c.x),y0=Math.min(cur.y,c.y);
+           cur.w=Math.max(cur.x+cur.w,c.x+c.w)-x0;
+           cur.h=Math.max(cur.y+cur.h,c.y+c.h)-y0;cur.x=x0;cur.y=y0;cur.n++;}}
+       if(cur)regions.push(cur);}
+     regions=regions.filter(r=>r.n>=2||r.w>medH*2);}
+   regions=regions.filter(r=>r.w*r.h<w*h*0.3);
+   regions.sort((a,b)=>b.n-a.n);
+   const cand=regions.slice(0,vertical?40:12);
+   const out=cloneImg(img),pad=Math.max(2,Math.round(medH*0.25));
+   for(const r of cand)drawBox(out,
+     {x:Math.max(0,r.x-pad),y:Math.max(0,r.y-pad),
+      w:Math.min(w,r.x+r.w+pad)-Math.max(0,r.x-pad),
+      h:Math.min(h,r.y+r.h+pad)-Math.max(0,r.y-pad)},[255,80,80],3);
+   const dirNote=target==="車牌"&&p.direction===0?"車牌以橫列合併":
+     "書寫方向判斷為<b>"+(vertical?"直書":"橫書")+"</b>（字元最近鄰居：垂直 "+vert+
+     " 個、水平 "+horiz+" 個）"+(p.direction?"，依手動設定":"");
+   return{img:out,note:"車牌/文字區域：目標「"+target+"」，"+dirNote+
+     "，字元元件 "+chars.length+" 個，合併候選區域 <b>"+cand.length+
+     " 個</b>（紅框）。OCR 辨識為選配，本程式只偵測區域位置。"};}};
 /* ---------- 四、進階應用 ---------- */
 /* K-means 定義：把像素顏色視為 RGB 空間的點，反覆「指派到最近中心 →
    以群內平均更新中心」，使群內平方距離總和最小；最後以中心色取代，顏色數降為 K。 */
