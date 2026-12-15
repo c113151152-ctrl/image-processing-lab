@@ -40,7 +40,7 @@ input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--mu
 .choice-row button{min-width:52px;padding:8px 12px}
 .dial-wrap{display:flex;align-items:center;gap:14px}.dial{position:relative;width:104px;height:104px;flex:none;border-radius:50%;cursor:grab;touch-action:none;background:radial-gradient(circle at 50% 50%,#1e293b 58%,#0f172a 59%);border:2px solid #334155}.dial:active{cursor:grabbing}.dial .needle{position:absolute;left:50%;bottom:50%;width:3px;height:42px;margin-left:-1.5px;background:#2dd4bf;border-radius:2px;transform-origin:50% 100%}.dial .hub{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#2dd4bf}.dial .tick{position:absolute;font-size:11px;color:var(--muted);transform:translate(-50%,-50%)}.dial-hint{color:var(--muted);font-size:13px}.web-results{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.web-results figure{margin:0;width:104px;cursor:pointer}.web-results img{width:104px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #334155;display:block}.web-results figcaption{font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.web-search{display:flex;gap:8px;margin-top:10px}.web-search input{flex:1;min-width:0}.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.param-reset{margin-left:auto;white-space:nowrap}.choice-row .param-reset{padding:8px 12px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
-/* 說明文字分別隱藏/顯示、預設隱藏：每段 .desc 旁有小型「說明 ▸」切換，只切換該段；
+/* 說明文字分別隱藏/顯示、預設隱藏：每段 .desc 旁有小型「說明：項目 ▸」切換（標籤含簡介、標明所屬項目），只切換該段；
    一鍵全部顯示/隱藏作用於全部。不影響功能與數值；即時狀態、警告、範圍標示、結果 note 不隱藏 */
 .desc{display:none!important}.desc.desc-open{display:block!important}
 span.desc.desc-open{display:inline!important}
@@ -91,8 +91,8 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 <header>
 <h1>影像處理實驗室</h1>
 <p>國立高雄科技大學・數位影像處理期末作業｜藍彥閎 C113151152・四資工三甲</p>
-<p class="desc">每種功能相互獨立；功能疊加就是把上一種功能處理過的圖，再交給下一種功能處理。每段說明文字旁有「說明 ▸」可分別展開／隱藏，預設隱藏；也可一鍵顯示／隱藏全部（原理說明在各處理步驟內、直方圖在左側圖像下方）。</p>
-<div class="row"><button class="toggle-text" title="一鍵顯示或隱藏頁面全部說明文字（操作提示、定義、參數與類型說明、原理內容）；每段說明也可點其旁的「說明 ▸」分別切換。只影響顯示，不影響功能與數值">👁 顯示全部說明文字</button></div>
+<p class="desc" data-desc-label="說明：程式總覽與說明操作">每種功能相互獨立；功能疊加就是把上一種功能處理過的圖，再交給下一種功能處理。每段說明文字旁有「說明：項目 ▸」切換（標籤寫明所屬項目）可分別展開／隱藏，預設隱藏；也可一鍵顯示／隱藏全部（原理說明在各處理步驟內、直方圖在左側圖像下方）。</p>
+<div class="row"><button class="toggle-text" title="一鍵顯示或隱藏頁面全部說明文字（操作提示、定義、參數與類型說明、原理內容）；每段說明也可點其旁寫明項目的「說明：項目 ▸」分別切換。只影響顯示，不影響功能與數值">👁 顯示全部說明文字</button></div>
 </header>
 <div class="layout">
 <div>
@@ -115,7 +115,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
     </div>
     <details class="hist-panel" id="hist-panel" open><summary>灰階直方圖（處理結果，點此收合／展開）</summary>
       <canvas id="hist" width="640" height="150"></canvas>
-      <p class="hint desc" style="margin:4px 0 2px">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量（平方根縮放顯示，避免高峰遮住其他分布）；隨處理結果即時更新。</p>
+      <p class="hint desc" data-desc-label="說明：直方圖讀法" style="margin:4px 0 2px">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量（平方根縮放顯示，避免高峰遮住其他分布）；隨處理結果即時更新。</p>
     </details>
     <div class="metrics">
       <span>影像尺寸 <b id="m-size">—</b></span><span>流程步驟 <b id="m-steps">—</b></span>
@@ -128,33 +128,33 @@ span.desc-toggle{cursor:pointer;display:inline-block}
       <button id="use-result-btn">以結果為新原圖</button>
       <button id="snap-toggle" title="開啟/關閉暫存樹小視窗：以樹狀查看每張暫存圖由哪張圖、經什麼流程製成，又製成了哪些圖">🌳 暫存樹（0）</button>
     </div>
-    <p class="hint">「下載結果 PNG」把處理結果存成檔案；「暫存目前結果」把結果存進「🌳 暫存樹」小視窗，以樹狀記錄它由哪張圖、經什麼流程製成，之後可回到該狀態；「以結果為新原圖」把結果變成新的原始影像並清空流程重新開始（目前狀態會自動暫存）。</p>
+    <p class="hint" data-desc-label="說明：下載／暫存／以結果為新原圖">「下載結果 PNG」把處理結果存成檔案；「暫存目前結果」把結果存進「🌳 暫存樹」小視窗，以樹狀記錄它由哪張圖、經什麼流程製成，之後可回到該狀態；「以結果為新原圖」把結果變成新的原始影像並清空流程重新開始（目前狀態會自動暫存）。</p>
   </section>
 </div>
 <div>
   <section class="panel">
     <h2><span class="n">1</span>選擇影像</h2>
-    <div class="drop" id="drop">點此上傳圖片或影片、把圖片/影片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
+    <div class="drop" id="drop">點此上傳圖片或影片、把圖片/影片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint" data-desc-label="說明：上傳／拖曳／貼上操作">支援 JPG / PNG，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
     <input type="file" id="file" accept="image/*,video/*" hidden>
     <button id="gallery-toggle" class="tech-toggle" style="margin-top:10px">🖼 點選範例／測試圖 ▾</button><div id="gallery" class="tech-list"></div>
-    <div class="hint" style="margin-top:6px">固定圖庫（全部內建於程式、不連網路、數量不設上限）：在選單點選即載入為原始影像，流程保留並重新套用。每張圖已驗證適合功能的預設參數可直接運作；滑鼠停在按鈕上可看用途與來源授權。各功能步驟卡也有「載入適合測試圖」按鈕，不適合的圖（如無文字圖用文字偵測）會拒判說明、不硬套效果。</div>
+    <div class="hint" data-desc-label="說明：圖庫選單操作" style="margin-top:6px">固定圖庫（全部內建於程式、不連網路、數量不設上限）：在選單點選即載入為原始影像，流程保留並重新套用。每張圖已驗證適合功能的預設參數可直接運作；滑鼠停在按鈕上可看用途與來源授權。各功能步驟卡也有「載入適合測試圖」按鈕，不適合的圖（如無文字圖用文字偵測）會拒判說明、不硬套效果。</div>
     <div class="web-search">
       <input id="web-q" type="text" placeholder="輸入關鍵字搜尋網路圖片（英文較多結果）">
       <button id="web-search-btn">搜尋網路圖片</button>
     </div>
-    <div class="hint" style="margin-top:6px">輸入關鍵字後按「搜尋網路圖片」或 Enter，搜尋 Openverse 的 CC0／公有領域圖片（可自由修改使用）；點縮圖即載入為原始影像並套用目前流程。</div>
+    <div class="hint" data-desc-label="說明：網路圖片搜尋操作" style="margin-top:6px">輸入關鍵字後按「搜尋網路圖片」或 Enter，搜尋 Openverse 的 CC0／公有領域圖片（可自由修改使用）；點縮圖即載入為原始影像並套用目前流程。</div>
     <div id="web-results" class="web-results"></div>
   </section>
   <section class="panel">
     <h2><span class="n">2</span>處理技術與流程（就在結果旁邊調整）</h2>
     <button id="tech-toggle" class="tech-toggle">＋ 點選加入處理技術 ▾</button><div id="tech-list" class="tech-list"></div>
-    <p class="hint desc">在選單點選技術就直接加入流程最後，輸入是上一步處理過的圖；可重複選同一種技術疊加。每個步驟卡內有該技術的「原理說明」可展開／收合。</p>
+    <p class="hint desc" data-desc-label="說明：加入處理技術操作">在選單點選技術就直接加入流程最後，輸入是上一步處理過的圖；可重複選同一種技術疊加。每個步驟卡內有該技術的「原理說明」可展開／收合。</p>
     <div class="row" style="margin-bottom:10px">
       <button id="reset-params">↺ 重置全部參數</button>
       <button id="clear-pipeline">清空流程</button><button id="expand-all">全部展開</button><button id="collapse-all">全部收合</button>
-      <button class="toggle-text" title="一鍵顯示或隱藏頁面全部說明文字（操作提示、定義、參數與類型說明、原理內容）；每段說明也可點其旁的「說明 ▸」分別切換。只影響顯示，不影響功能與數值">👁 顯示全部說明文字</button>
+      <button class="toggle-text" title="一鍵顯示或隱藏頁面全部說明文字（操作提示、定義、參數與類型說明、原理內容）；每段說明也可點其旁寫明項目的「說明：項目 ▸」分別切換。只影響顯示，不影響功能與數值">👁 顯示全部說明文字</button>
     </div>
-    <p class="hint">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值、點選按鈕（可選值少的參數）或「常用值」快速設定，每個參數旁有「↺ 預設」只重置該參數；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「清空流程」移除所有步驟、左側顯示原圖（開啟程式時流程即為清空狀態，無預設步驟）。</p>
+    <p class="hint" data-desc-label="說明：流程步驟操作">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值、點選按鈕（可選值少的參數）或「常用值」快速設定，每個參數旁有「↺ 預設」只重置該參數；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「清空流程」移除所有步驟、左側顯示原圖（開啟程式時流程即為清空狀態，無預設步驟）。</p>
     <div id="pipeline"></div>
   </section>
   <details class="panel" id="kernel-panel" style="display:none"><summary><span class="n" style="color:var(--accent)">3</span> 各步驟 Kernel（捲積權重，點此展開查看；滑鼠移到色塊顯示該點權重）</summary><div id="kernel-box" class="kernel"></div></details>
@@ -163,7 +163,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 <div id="snap-window" role="dialog" aria-label="暫存的處理結果（樹狀）">
   <div class="sw-head"><b>🌳 暫存的處理結果（樹狀血緣）</b><button id="snap-close" title="關閉小視窗（暫存不會消失）">✕ 關閉</button></div>
   <div class="sw-body">
-    <p class="hint">樹根是原始圖，往下是它製成的結果，再往下是以該結果為新原圖製成的圖；同層是同一張圖的不同分支。點縮圖放大；「回到此處理」還原當時原圖＋流程，「設為新原圖」以該圖重新開始，「刪除」只刪該節點、其子圖改掛到它的上一層（不會跟著消失）。上限 60 個節點（樹狀記錄需保留血緣，超過時移除最舊的葉節點）。</p>
+    <p class="hint" data-desc-label="說明：暫存樹操作">樹根是原始圖，往下是它製成的結果，再往下是以該結果為新原圖製成的圖；同層是同一張圖的不同分支。點縮圖放大；「回到此處理」還原當時原圖＋流程，「設為新原圖」以該圖重新開始，「刪除」只刪該節點、其子圖改掛到它的上一層（不會跟著消失）。上限 60 個節點（樹狀記錄需保留血緣，超過時移除最舊的葉節點）。</p>
     <div id="snapshots"></div>
   </div>
 </div>
@@ -1351,7 +1351,7 @@ function descWrap(el,key,label){
   const t=document.createElement(inline?"span":"button");
   t.className="desc-toggle";t.dataset.descKey=key;
   if(inline){t.setAttribute("role","button");t.tabIndex=0;}
-  const base=label||"說明";
+  const base=label||("說明："+(el.textContent||"").trim().slice(0,14)+"…");
   const sync=()=>{const open=!!descState[key];
     el.classList.toggle("desc-open",open);
     t.textContent=base+(open?" ▾":" ▸");
@@ -1382,7 +1382,7 @@ document.querySelectorAll(".hint").forEach(el=>{
   if(el.id!=="live-status"&&el.id!=="video-time")el.classList.add("desc");});
 document.querySelectorAll(".desc").forEach((el,i)=>{
   const parent=el.parentNode,next=el.nextSibling;
-  parent.insertBefore(descWrap(el,"static-"+i),next);});
+  parent.insertBefore(descWrap(el,"static-"+i,el.dataset.descLabel),next);});
 let layerSeq=0;
 const defaultParams=mode=>Object.fromEntries(TECH[mode].params.map(d=>[d.k,d.def]));
 const makeLayer=mode=>({id:++layerSeq,mode,enabled:true,collapsed:false,params:defaultParams(mode)});
@@ -1549,7 +1549,7 @@ function renderPipeline(){
       ?" 通道流程：輸入 "+flow.input+" 通道 → 輸出 "+flow.output+" 通道"+
        (flow.output===1?"（單通道灰階，資料量約為 RGB 的 1/3）":"（RGB 三通道）")+"。"
       :" 此步驟目前停用，不影響通道流程。");
-    body.appendChild(descWrap(defBox,layer.id+":def"));
+    body.appendChild(descWrap(defBox,layer.id+":def","說明："+tech.name+"定義與通道流程"));
     // 原理說明放在步驟卡內：定義、完整原理、通道變化、參數意義、本步結果說明
     const ex=document.createElement("div");ex.className="step-explain";
     const exBody=document.createElement("div");exBody.className="explain desc";
@@ -1562,7 +1562,7 @@ function renderPipeline(){
       '';
     const exNote=document.createElement("p");exNote.className="step-note";
     exNote.dataset.layerId=layer.id;
-    ex.append(descWrap(exBody,layer.id+":explain","原理說明（定義、公式、參數意義、通道變化）"),exNote);
+    ex.append(descWrap(exBody,layer.id+":explain","說明："+tech.name+"原理（公式／參數／通道）"),exNote);
     body.appendChild(ex);
     if(tech.test&&typeof GALLERY_BY_KEY!=="undefined"&&GALLERY_BY_KEY[tech.test]){
       const g=GALLERY_BY_KEY[tech.test];
@@ -1584,7 +1584,7 @@ function renderPipeline(){
         let ttext="參數類型「"+pt.name+"」："+pt.why;
         if(def.step<1&&!floatNoteShown){floatNoteShown=true;ttext+=PARAM_FLOAT_NOTE;}
         else if(def.step>=1&&!def.odd&&def.type!=="count"&&!intNoteShown){intNoteShown=true;ttext+=PARAM_INT_NOTE;}
-        trow.textContent=ttext;body.appendChild(descWrap(trow,layer.id+":type:"+def.type));}
+        trow.textContent=ttext;body.appendChild(descWrap(trow,layer.id+":type:"+def.type,"說明："+pt.name+"範圍與原因"));}
       const row=document.createElement("div");row.className="param";
       const label=document.createElement("label");
       const lt=document.createElement("span");lt.textContent=def.label;label.appendChild(lt);
@@ -1687,7 +1687,7 @@ function renderPipeline(){
           dial.addEventListener("pointercancel",endDrag);
           const hint=document.createElement("div");hint.className="dial-hint desc";
           hint.textContent="拖曳旋鈕調整（指針方向＝旋轉方向，繞一圈回到原樣）";
-          dialWrap.append(dial,descWrap(hint,layer.id+":dial:"+def.k));
+          dialWrap.append(dial,descWrap(hint,layer.id+":dial:"+def.k,"說明："+def.label+"旋鈕操作"));
           controls.append(dialWrap,numWrap);
           const quick=document.createElement("div");quick.className="spin-row";
           const qcap=document.createElement("span");qcap.textContent="常用角度：";
@@ -1809,7 +1809,7 @@ function renderPipeline(){
         rrow.appendChild(paramResetBtn(layer,def));row.appendChild(rrow);}
       const why=document.createElement("div");why.className="why desc";
       why.textContent=(def.kind==="range"?"效果：":"說明：")+def.why;
-      row.appendChild(descWrap(why,layer.id+":why:"+def.k));
+      row.appendChild(descWrap(why,layer.id+":why:"+def.k,"說明："+def.label+(def.kind==="range"?"效果":"意義")));
       body.appendChild(row);
     }
     card.appendChild(body);box.appendChild(card);
@@ -1892,7 +1892,7 @@ function renderKernel(box,text){
   box.innerHTML="";
   const legend=document.createElement("div");legend.className="k-legend desc";
   legend.textContent="色塊：正權重由深藍→藍→青綠→綠→黃、負權重由深藍→紫→紅→橘→淺黃，越接近黃色絕對值越大，深灰藍＝0（同表內相對比較）。滑鼠移到任一色塊立即顯示該點權重。高斯尾巴趨近 0，最外圈接近 0 是正常現象。";
-  box.appendChild(descWrap(legend,"kernel:legend"));
+  box.appendChild(descWrap(legend,"kernel:legend","說明：Kernel 色塊與權重讀法"));
   const zoom=document.createElement("div");zoom.className="k-zoom";
   const mkZoom=(label,fn)=>{const b=document.createElement("button");
     b.textContent=label;b.addEventListener("click",fn);return b;};
@@ -1903,7 +1903,7 @@ function renderKernel(box,text){
     mkZoom("符合寬度",()=>{kernelCell=null;renderKernel(box,lastKernelText);}));
   const hint=document.createElement("span");hint.className="k-legend desc";
   hint.textContent="表格大於顯示框時會自動縮小到符合寬度，也可手動縮放。";
-  zoom.appendChild(descWrap(hint,"kernel:zoom-hint"));box.appendChild(zoom);
+  zoom.appendChild(descWrap(hint,"kernel:zoom-hint","說明：Kernel 縮放"));box.appendChild(zoom);
   const lines=text.split("\n");let rows=[];
   const flush=()=>{
     if(!rows.length)return;
@@ -2269,7 +2269,7 @@ async function loadTestImage(key){
     tx.querySelector("b").textContent=g.name;
     const use=document.createElement("span");use.className="hint desc";
     use.textContent="用途："+g.use+"（"+g.src+"，"+g.lic+"）";
-    tx.appendChild(descWrap(use,"gallery:"+g.key));
+    tx.appendChild(descWrap(use,"gallery:"+g.key,"說明："+g.name+"用途"));
     b.append(im,tx);b.title="載入固定內建圖「"+g.name+"」為原始影像，流程保留並重新套用";
     b.addEventListener("click",()=>{box.classList.remove("open");loadTestImage(g.key);});
     box.appendChild(b);}
