@@ -80,6 +80,18 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
 <div class="layout">
 <div>
   <section class="panel sticky">
+    <div class="row" style="margin-bottom:8px;align-items:center">
+      <button id="cam-start" title="開啟/關閉即時影像（攝影機）：開啟後畫面顯示在下方原始影像框，右側處理流程即時套用到每一幀，結果顯示在處理結果框">📷 開啟攝影機</button>
+      <button id="video-open" title="上傳影片檔案（MP4/WebM 等）：影片逐幀顯示在原始影像框，處理流程即時套用到每一幀">🎬 上傳影片</button>
+      <input type="file" id="video-file" accept="video/*" hidden>
+      <button id="live-capture" style="display:none" title="把目前這一幀擷取為靜態原始影像（停止即時模式），之後可繼續用流程處理或暫存">📸 擷取此幀為靜態圖</button>
+    </div>
+    <div class="row" id="video-controls" style="display:none;margin-bottom:8px;align-items:center">
+      <button id="video-play" title="播放/暫停影片">⏸ 暫停</button>
+      <input id="video-seek" type="range" min="0" max="1000" value="0" style="flex:1" title="拖曳調整影片播放進度">
+      <span class="hint" id="video-time">0:00 / 0:00</span>
+    </div>
+    <div class="hint" id="live-status" style="margin-bottom:8px">輸入來源：靜態圖片（右側上傳/圖庫/貼上）、影片、即時影像（攝影機）。開啟攝影機或上傳影片後，畫面在左側原始影像框、流程即時處理每一幀顯示在右側結果框，調整參數立即反映。</div>
     <div class="compare">
       <div><h3>原始影像 <span id="src-name">範例：風景</span></h3><canvas class="view" id="src"></canvas></div>
       <div><h3>處理結果 <span id="dst-name">—</span></h3><canvas class="view" id="dst"></canvas></div>
@@ -87,7 +99,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
     <div class="metrics">
       <span>影像尺寸 <b id="m-size">—</b></span><span>流程步驟 <b id="m-steps">—</b></span>
       <span>結果通道 <b id="m-channels">—</b></span><span>平均亮度 <b id="m-mean">—</b></span>
-      <span>運算時間 <b id="m-time">—</b></span>
+      <span>運算時間 <b id="m-time">—</b></span><span id="m-live-wrap" style="display:none">即時處理 <b id="m-live">—</b></span>
     </div>
     <div class="row">
       <button id="download" class="primary">⬇ 下載結果 PNG</button>
@@ -100,8 +112,8 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
 <div>
   <section class="panel">
     <h2><span class="n">1</span>選擇影像</h2>
-    <div class="drop" id="drop">點此上傳圖片、把圖片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
-    <input type="file" id="file" accept="image/*" hidden>
+    <div class="drop" id="drop">點此上傳圖片或影片、把圖片/影片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
+    <input type="file" id="file" accept="image/*,video/*" hidden>
     <div class="row" id="gallery"></div>
     <div class="hint" style="margin-top:6px">固定圖庫（全部內建於程式、不連網路、數量不設上限）：點任一圖即載入為原始影像，流程保留並重新套用。每張圖已驗證適合功能的預設參數可直接運作；滑鼠停在按鈕上可看用途與來源授權。各功能步驟卡也有「載入適合測試圖」按鈕，不適合的圖（如無文字圖用文字偵測）會拒判說明、不硬套效果。</div>
     <div class="web-search">
@@ -110,21 +122,6 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
     </div>
     <div class="hint" style="margin-top:6px">輸入關鍵字後按「搜尋網路圖片」或 Enter，搜尋 Openverse 的 CC0／公有領域圖片（可自由修改使用）；點縮圖即載入為原始影像並套用目前流程。</div>
     <div id="web-results" class="web-results"></div>
-    <div class="row" style="margin-top:12px;align-items:center">
-      <button id="cam-start">開啟攝影機</button>
-      <select id="cam-effect" title="選擇即時特效，立即套用到攝影機畫面">
-        <option value="none">即時特效：無</option>
-        <option value="gray">即時特效：灰階</option>
-        <option value="blur">即時特效：模糊</option>
-        <option value="contrast">即時特效：高對比飽和</option>
-        <option value="edge">即時特效：Sobel 邊緣</option>
-        <option value="face">即時特效：臉部框選</option>
-        <option value="mosaic">即時特效：臉部馬賽克</option>
-      </select>
-      <button id="cam-capture">擷取目前畫面</button>
-    </div>
-    <canvas id="cam-canvas" width="640" height="400" style="width:100%;border-radius:12px;background:#0f172a;margin-top:8px"></canvas>
-    <div class="hint" id="cam-status" style="margin-top:6px">按「開啟攝影機」並允許權限後，即時顯示 Webcam 串流並套用所選特效（灰階／模糊／邊緣／臉部框選／馬賽克）；按「擷取目前畫面」把這一幀載入為原始影像，再用下方流程處理。影像只在本機瀏覽器處理，不上傳。</div>
   </section>
   <section class="panel">
     <h2><span class="n">2</span>加入處理技術</h2>
@@ -1668,26 +1665,48 @@ function renderPipeline(){
 }
 let processTimer=null;
 function scheduleProcess(){clearTimeout(processTimer);processTimer=setTimeout(process,50);}
-function process(){
-  if(!srcImg)return;
-  const t0=performance.now();
-  let img=cloneImg(srcImg);              /* 疊加：每步輸入 = 上一步輸出 */
-  const notes=[],active=[],kernels=[];
+/* 重運算功能在即時模式降頻更新（毫秒）：其餘每幀即時套用 */
+const HEAVY_LIVE={haarface:700,mosaic:200,hough:700,kmeans:700,fft:700,plate:700,
+  docscan:700,inpaint:700,bgremove:700,median:250,morph:250,canny:150};
+const liveLayerCache=new Map();
+function runPipeline(input,live){
+  let img=cloneImg(input);
+  const notes=[],active=[],kernels=[],now=performance.now();
   pipeline.forEach((layer,idx)=>{
     if(!layer.enabled)return;
     active.push(TECH[layer.mode].name);
+    const heavy=live?HEAVY_LIVE[layer.mode]:0;
+    if(heavy){
+      const c=liveLayerCache.get(layer.id);
+      if(c&&now-c.time<heavy&&c.img.width===img.width&&c.img.height===img.height){
+        img=cloneImg(c.img);
+        notes.push({mode:layer.mode,name:TECH[layer.mode].name,
+          note:c.note+"（即時模式：此重運算步驟每 "+heavy+" ms 更新一次，其餘步驟每幀即時）"});
+        if(c.kernel)kernels.push("步驟 "+(idx+1)+"："+TECH[layer.mode].name+"\n"+c.kernel);
+        return;}}
     try{
-      const r=TECH[layer.mode].apply(img,layer.params);
+      const r=(live&&liveFaceStep(layer,img))||TECH[layer.mode].apply(img,layer.params);
       img=r.img;if(r.kernel)kernels.push("步驟 "+(idx+1)+"："+TECH[layer.mode].name+"\n"+r.kernel);
       notes.push({mode:layer.mode,name:TECH[layer.mode].name,note:r.note||""});
+      if(heavy)liveLayerCache.set(layer.id,{time:now,img:cloneImg(img),note:r.note||"",kernel:r.kernel||null});
     }catch(err){
       notes.push({mode:layer.mode,name:TECH[layer.mode].name,
         note:"此步驟演算時發生問題，已略過（不影響其他步驟）。"});}
   });
+  return{img,notes,active,kernels};}
+function process(){
+  if(liveMode){processLiveFrame(true);return;}
+  if(!srcImg)return;
+  const t0=performance.now();
+  const{img,notes,active,kernels}=runPipeline(srcImg,false);
   dstImg=img;
   drawTo($("src"),srcImg);drawTo($("dst"),img);
   $("src-name").textContent=srcName;
   $("dst-name").textContent=active.length?active.join(" → "):"原圖（無步驟）";
+  updateMetrics(img,active,t0);
+  updateExplain(notes,kernels);
+}
+function updateMetrics(img,active,t0){
   const gray=grayOf(img),hist=new Array(256).fill(0);let sum=0;
   for(let i=0;i<gray.length;i++){hist[Math.round(clamp(gray[i]))]++;sum+=gray[i];}
   drawHist(hist);
@@ -1702,6 +1721,8 @@ function process(){
     :"3 通道＝彩色 RGB（每像素 R／G／B 三值，約 "+Math.round(img.width*img.height*3/1024)+" KB）";
   $("m-mean").textContent=(sum/gray.length).toFixed(1);
   $("m-time").textContent=Math.max(1,Math.round(performance.now()-t0))+" ms";
+}
+function updateExplain(notes,kernels){
   $("explain").innerHTML=notes.length
     ?notes.map((n,i)=>"<h4>步驟 "+(i+1)+"："+n.name+"</h4><p>定義："+TECH[n.mode].def+
         "</p><p>"+TECH[n.mode].explain+"</p>"+(n.note?"<p>"+n.note+"</p>":"")).join("")
@@ -1788,6 +1809,16 @@ function drawTo(cv,img){
   id.data.set(img.data);tctx.putImageData(id,0,0);
   ctx.drawImage(tmp,0,0);
 }
+const drawTmp=document.createElement("canvas");
+function drawFast(cv,img){
+  let alpha=false;
+  for(let i=3;i<img.data.length;i+=3992)if(img.data[i]<255){alpha=true;break;}
+  if(alpha){drawTo(cv,img);return;}
+  if(cv.width!==img.width||cv.height!==img.height){cv.width=img.width;cv.height=img.height;}
+  const ctx=cv.getContext("2d");
+  const id=ctx.createImageData(img.width,img.height);
+  id.data.set(img.data);ctx.putImageData(id,0,0);
+}
 function drawHist(hist){
   const c=$("hist"),x=c.getContext("2d"),W=c.width,H=c.height;
   x.clearRect(0,0,W,H);
@@ -1799,6 +1830,7 @@ function drawHist(hist){
   x.fillText("0",4,H-2);x.fillText("128",W/2-18,H-2);x.fillText("255",W-40,H-2);
 }
 function setSource(img,name){
+  if(liveMode)stopLive();
   const MAX=900,scale=Math.min(1,MAX/Math.max(img.width,img.height));
   if(scale<1){const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
     const out=makeImg(w,h);
@@ -2095,7 +2127,8 @@ document.addEventListener("paste",e=>{
   const f=item.getAsFile();if(!f)return;
   loadFile(new File([f],"剪貼簿貼上圖片.png",{type:f.type}));});
 function loadFile(file){
-  if(!file.type.startsWith("image/")){alert("請選擇圖片檔案（JPG / PNG）");return;}
+  if(file.type.startsWith("video/")){startVideoFile(file);return;}
+  if(!file.type.startsWith("image/")){alert("請選擇圖片（JPG / PNG）或影片（MP4 / WebM）檔案");return;}
   const im=new Image();
   im.onload=()=>{const cv=document.createElement("canvas");
     cv.width=im.width;cv.height=im.height;
@@ -2110,12 +2143,13 @@ $("download").addEventListener("click",()=>{
   const a=document.createElement("a");
   a.download="image-processing-result.png";
   a.href=imgToDataUrl(dstImg);a.click();});
-$("snapshot-btn").addEventListener("click",()=>{saveSnapshot(false);
+$("snapshot-btn").addEventListener("click",()=>{if(liveMode)curSrcNodeId=null;saveSnapshot(false);
   $("snap-window").classList.add("open");});
 $("snap-toggle").addEventListener("click",()=>$("snap-window").classList.toggle("open"));
 $("snap-close").addEventListener("click",()=>$("snap-window").classList.remove("open"));
 $("use-result-btn").addEventListener("click",()=>{
   if(!dstImg)return;
+  if(liveMode){curSrcNodeId=null;stopLive();}
   const node=saveSnapshot(true);
   srcChannels=channelFlow().final;srcImg=cloneImg(dstImg);srcName="處理結果（新原圖）";pipeline=[];
   if(node)curSrcNodeId=node.id;
@@ -2133,17 +2167,21 @@ $("web-search-btn").addEventListener("click",()=>{
       "網路圖片："+(item.title||"未命名")+"（"+(item.license||"").toUpperCase()+"）");});});
 $("web-q").addEventListener("keydown",e=>{
   if(e.key==="Enter")$("web-search-btn").click();});
-/* 即時攝影機特效：Webcam 串流 + 即時濾鏡/臉部框選/馬賽克，擷取畫面為原始影像 */
-let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0,camFaceDetector=null,camBlaze=null,camBlazeLoading=false,camBlazeFailed=false,camDetectBusy=false,camLastHaar=0;
+/* 即時輸入（攝影機/影片）：畫面顯示在左側原始影像框，
+   處理流程逐幀即時套用，結果顯示在左側處理結果框，不再另開特效欄。 */
+let liveMode=null,liveStream=null,liveRAF=0,liveName="",liveObjUrl=null;
+let camBoxes=[],camLastDetect=0,camFaceDetector=null,camBlaze=null,
+    camBlazeLoading=false,camBlazeFailed=false,camDetectBusy=false;
+let liveWidth=480,liveFpsCount=0,liveFpsTime=0,liveFps=0,liveLastExplain=0,liveAvgMs=0;
 const camSmall=document.createElement("canvas");camSmall.width=320;camSmall.height=200;
-const camEdge=document.createElement("canvas");camEdge.width=320;camEdge.height=200;
+const liveCanvas=document.createElement("canvas");
 const camVideo=document.createElement("video");
-camVideo.muted=true;camVideo.playsInline=true;
+camVideo.muted=true;camVideo.playsInline=true;camVideo.loop=true;
 
 /* 深度學習人臉模型 BlazeFace（TensorFlow.js，Google 開源）：背光/眼鏡比 Haar 穩定 */
 function loadBlazeFace(){
   if(camBlaze||camBlazeLoading)return;camBlazeLoading=true;
-  if(camStream)$("cam-status").textContent="人臉模型載入中，臉部特效稍後生效，畫面先以原圖顯示（不卡頓）。";
+  if(liveMode)$("live-status").textContent="人臉模型載入中，臉部步驟稍後生效，畫面先流暢顯示（不卡頓）。";
   const loadScript=src=>new Promise((res,rej)=>{
     const sc=document.createElement("script");sc.src=src;
     sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
@@ -2153,10 +2191,10 @@ function loadBlazeFace(){
     .then(async model=>{camBlaze=model;
       // 預熱：先用小畫布跑一次推論完成 shader 編譯，避免第一次偵測卡頓
       try{await model.estimateFaces(camSmall,false);}catch(e){}
-      if(camStream)$("cam-status").textContent="人臉模型 BlazeFace 已就緒，臉部框選/馬賽克即時生效。";
+      if(liveMode)$("live-status").textContent="人臉模型 BlazeFace 已就緒，流程中的臉部偵測/馬賽克即時生效。";
       blazePending.splice(0).forEach(fn=>fn());})
     .catch(()=>{camBlazeLoading=false;camBlazeFailed=true;
-      if(camStream)$("cam-status").textContent="人臉模型載入失敗，臉部特效改用 Haar 備援偵測。";});}
+      if(liveMode)$("live-status").textContent="人臉模型載入失敗，臉部步驟改用 Haar 備援（降頻更新）。";});}
 /* 靜態圖 BlazeFace 輔助偵測（臉部馬賽克用）：非同步載入模型，
    結果以影像指紋快取；載入失敗/離線時回傳空陣列，自動退回 Haar。 */
 const blazeCache=new Map(),blazePending=[];
@@ -2175,107 +2213,159 @@ function blazeBoxesFor(img){
     camBlaze.estimateFaces(cv,false).then(faces=>{
       blazeCache.set(hash,faces.map(f=>({x:f.topLeft[0],y:f.topLeft[1],
         w:f.bottomRight[0]-f.topLeft[0],h:f.bottomRight[1]-f.topLeft[1]})));
-      scheduleProcess();
+      if(!liveMode)scheduleProcess();
     }).catch(()=>{});};
   if(camBlaze)run();else{blazePending.push(run);loadBlazeFace();}
   return[];}
-function camLoop(){
-  if(!camStream)return;
-  const cv=$("cam-canvas"),ctx=cv.getContext("2d");
-  const eff=$("cam-effect").value;
-  ctx.filter=eff==="gray"?"grayscale(1)":eff==="blur"?"blur(6px)":
-    eff==="contrast"?"contrast(1.5) saturate(1.6)":"none";
-  ctx.drawImage(camVideo,0,0,cv.width,cv.height);
-  ctx.filter="none";
-  if(eff==="edge"){
-    // 半解析度運算再放大顯示，避免逐幀全畫面 JS 運算卡頓
-    const ectx=camEdge.getContext("2d");
-    ectx.drawImage(camVideo,0,0,camEdge.width,camEdge.height);
-    const id=ectx.getImageData(0,0,camEdge.width,camEdge.height);
-    const img={data:id.data,width:camEdge.width,height:camEdge.height};
-    const{mag}=sobelGrad(grayOf(img),camEdge.width,camEdge.height);
-    for(let i=0;i<camEdge.width*camEdge.height;i++){
-      const v=Math.min(255,mag[i]/2);
-      id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v;}
-    ectx.putImageData(id,0,0);
-    ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(camEdge,0,0,cv.width,cv.height);
-    ctx.imageSmoothingEnabled=true;}
-  if(eff==="face"||eff==="mosaic"){
-    const now=performance.now();
-    loadBlazeFace();
-    // 偵測與渲染解耦：每 200ms 偵測一次、同時只跑一個推論、輸入縮小至 320 寬；
-    // 模型載入中不跑 Haar 全圖掃描（同步運算會卡住渲染），畫面先顯示原圖。
-    if(now-camLastDetect>200&&!camDetectBusy){camLastDetect=now;
-      const smooth=boxes=>{
-        camBoxes=boxes.map((b,i)=>{
-          const prev=camBoxes[i];
-          if(!prev)return b;
-          const k=0.5; // 框位置平滑，避免閃爍跳動
-          return{x:prev.x+(b.x-prev.x)*k,y:prev.y+(b.y-prev.y)*k,
-            w:prev.w+(b.w-prev.w)*k,h:prev.h+(b.h-prev.h)*k};});};
-      if(camBlaze){
-        camDetectBusy=true;
-        camSmall.height=Math.round(320*camVideo.videoHeight/camVideo.videoWidth)||200;
-        camSmall.getContext("2d").drawImage(camVideo,0,0,camSmall.width,camSmall.height);
-        camBlaze.estimateFaces(camSmall,false).then(faces=>{
-          const sx=cv.width/camSmall.width,sy=cv.height/camSmall.height;
-          smooth(faces.map(f=>({x:f.topLeft[0]*sx,y:f.topLeft[1]*sy,
-            w:(f.bottomRight[0]-f.topLeft[0])*sx,h:(f.bottomRight[1]-f.topLeft[1])*sy})));
-        }).catch(()=>{}).finally(()=>{camDetectBusy=false;});
-      }else if(camBlazeFailed&&window.FaceDetector){
-        camDetectBusy=true;
-        if(!camFaceDetector)camFaceDetector=new FaceDetector({fastMode:true,maxDetectedFaces:10});
-        camFaceDetector.detect(camVideo).then(faces=>{
-          const sx=cv.width/camVideo.videoWidth,sy=cv.height/camVideo.videoHeight;
-          smooth(faces.map(f=>({x:f.boundingBox.x*sx,y:f.boundingBox.y*sy,
-            w:f.boundingBox.width*sx,h:f.boundingBox.height*sy})));
-        }).catch(()=>{}).finally(()=>{camDetectBusy=false;});
-      }else if(camBlazeFailed){
-        // 模型載入失敗才用 Haar 備援，且降頻（每 700ms）縮小至 320 寬
-        if(now-camLastHaar>700){camLastHaar=now;
-          camSmall.height=Math.round(320*cv.height/cv.width);
-          camSmall.getContext("2d").drawImage(camVideo,0,0,camSmall.width,camSmall.height);
-          const sid=camSmall.getContext("2d").getImageData(0,0,camSmall.width,camSmall.height);
-          const simg={data:sid.data,width:camSmall.width,height:camSmall.height};
-          const sx=cv.width/camSmall.width,sy=cv.height/camSmall.height;
-          smooth(haarFaceBoxes(simg,1.1,2,24).filter(b=>b.w>=camSmall.width*0.08)
-            .map(b=>({x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy})));}}}
-    for(const b of camBoxes){
-      if(eff==="face"){ctx.strokeStyle="#2dd4bf";ctx.lineWidth=3;
-        ctx.strokeRect(b.x,b.y,b.w,b.h);}
-      else{const bs=18;
-        const bx0=Math.max(0,Math.floor(b.x)),by0=Math.max(0,Math.floor(b.y));
-        const bw=Math.min(cv.width-bx0,Math.ceil(b.w)),bh=Math.min(cv.height-by0,Math.ceil(b.h));
-        if(bw>0&&bh>0){
-          const id=ctx.getImageData(bx0,by0,bw,bh).data; // 整框只讀一次像素
-          for(let by=0;by<bh;by+=bs)for(let bx=0;bx<bw;bx+=bs){
-            const i=(by*bw+bx)*4;
-            ctx.fillStyle="rgb("+id[i]+","+id[i+1]+","+id[i+2]+")";
-            ctx.fillRect(bx0+bx,by0+by,Math.min(bs,bw-bx),Math.min(bs,bh-by));}}}}}
-  camRAF=requestAnimationFrame(camLoop);}
-$("cam-start").addEventListener("click",async()=>{
-  if(camStream){ // 停止
-    camStream.getTracks().forEach(t=>t.stop());camStream=null;
-    cancelAnimationFrame(camRAF);
-    $("cam-start").textContent="開啟攝影機";
-    $("cam-status").textContent="攝影機已關閉。按「開啟攝影機」並允許權限後，即時顯示特效畫面。";
-    return;}
+/* 即時臉部步驟：用 BlazeFace 即時框（200ms 解耦偵測）取代逐幀 Haar 掃描，
+   模型載入中先略過臉部步驟不卡畫面；載入失敗才降頻跑原方法。 */
+function liveFaceStep(layer,img){
+  if(layer.mode!=="mosaic"&&layer.mode!=="haarface")return null;
+  if(camBlazeFailed)return null; // 備援：原方法，HEAVY_LIVE 降頻
+  loadBlazeFace();
+  if(!camBlaze)return{img:cloneImg(img),
+    note:"人臉模型載入中，此步驟稍後自動生效（畫面先流暢顯示）。"};
+  const sx=img.width/320,sy=img.height/(camSmall.height||200);
+  const boxes=camBoxes.map(b=>({x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy}));
+  const out=cloneImg(img),w=img.width,h=img.height;
+  if(layer.mode==="haarface"){
+    for(const b of boxes)for(let t=0;t<3;t++){
+      const x0=Math.max(0,Math.round(b.x)),x1=Math.min(w-1,Math.round(b.x+b.w));
+      const y0=Math.max(0,Math.round(b.y)),y1=Math.min(h-1,Math.round(b.y+b.h));
+      for(let x=x0;x<=x1;x++)for(const y of[y0+t,y1-t])if(y>=0&&y<h){
+        const i=(y*w+x)*4;out.data[i]=45;out.data[i+1]=230;out.data[i+2]=210;}
+      for(let y=y0;y<=y1;y++)for(const x of[x0+t,x1-t])if(x>=0&&x<w){
+        const i=(y*w+x)*4;out.data[i]=45;out.data[i+1]=230;out.data[i+2]=210;}}
+    return{img:out,note:"即時模式：BlazeFace 框出 <b>"+boxes.length+" 張臉</b>（200 ms 更新；靜態圖可用 Haar 分類器模板對照）。"};}
+  const p=layer.params;
+  for(const b of boxes){
+    const ex=b.w*p.expand/100,ey=b.h*p.expand/100;
+    const x0=Math.max(0,Math.round(b.x-ex)),y0=Math.max(0,Math.round(b.y-ey));
+    const x1=Math.min(w,Math.round(b.x+b.w+ex)),y1=Math.min(h,Math.round(b.y+b.h+ey));
+    if(p.mode===2){for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+      const i=(y*w+x)*4;out.data[i]=out.data[i+1]=out.data[i+2]=0;}}
+    else if(p.mode===0){const bs=Math.max(2,p.block);
+      for(let by=y0;by<y1;by+=bs)for(let bx=x0;bx<x1;bx+=bs){
+        let r=0,g=0,bl=0,n=0;
+        for(let y=by;y<Math.min(y1,by+bs);y++)for(let x=bx;x<Math.min(x1,bx+bs);x++){
+          const i=(y*w+x)*4;r+=img.data[i];g+=img.data[i+1];bl+=img.data[i+2];n++;}
+        for(let y=by;y<Math.min(y1,by+bs);y++)for(let x=bx;x<Math.min(x1,bx+bs);x++){
+          const i=(y*w+x)*4;out.data[i]=r/n;out.data[i+1]=g/n;out.data[i+2]=bl/n;}}}
+    else{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+      let r=0,g=0,bl=0,n=0;
+      for(let dy=-3;dy<=3;dy+=2)for(let dx=-3;dx<=3;dx+=2){
+        const xx=Math.min(w-1,Math.max(0,x+dx)),yy=Math.min(h-1,Math.max(0,y+dy));
+        const i=(yy*w+xx)*4;r+=img.data[i];g+=img.data[i+1];bl+=img.data[i+2];n++;}
+      const i=(y*w+x)*4;out.data[i]=r/n;out.data[i+1]=g/n;out.data[i+2]=bl/n;}}}
+  return{img:out,note:"即時模式：BlazeFace 偵測遮蔽 <b>"+boxes.length+" 張臉</b>（200 ms 更新框位置）。"};
+}
+function liveDetectFaces(now){
+  if(now-camLastDetect<200||camDetectBusy||!camBlaze)return;
+  if(!pipeline.some(l=>l.enabled&&(l.mode==="mosaic"||l.mode==="haarface")))return;
+  camLastDetect=now;camDetectBusy=true;
+  camSmall.height=Math.max(1,Math.round(320*camVideo.videoHeight/camVideo.videoWidth))||200;
+  camSmall.getContext("2d").drawImage(camVideo,0,0,camSmall.width,camSmall.height);
+  camBlaze.estimateFaces(camSmall,false).then(faces=>{
+    const boxes=faces.map(f=>({x:f.topLeft[0],y:f.topLeft[1],
+      w:f.bottomRight[0]-f.topLeft[0],h:f.bottomRight[1]-f.topLeft[1]}));
+    camBoxes=boxes.map((b,i)=>{const prev=camBoxes[i];if(!prev)return b;
+      const k=0.5;return{x:prev.x+(b.x-prev.x)*k,y:prev.y+(b.y-prev.y)*k,
+        w:prev.w+(b.w-prev.w)*k,h:prev.h+(b.h-prev.h)*k};});
+  }).catch(()=>{}).finally(()=>{camDetectBusy=false;});
+}
+function grabLiveFrame(){
+  const vw=camVideo.videoWidth,vh=camVideo.videoHeight;
+  if(!vw||!vh)return null;
+  const w=Math.min(liveWidth,vw),h=Math.max(1,Math.round(vh*w/vw));
+  if(liveCanvas.width!==w||liveCanvas.height!==h){liveCanvas.width=w;liveCanvas.height=h;}
+  const ctx=liveCanvas.getContext("2d");
+  ctx.drawImage(camVideo,0,0,w,h);
+  const id=ctx.getImageData(0,0,w,h);
+  return{data:new Uint8ClampedArray(id.data),width:w,height:h};}
+function processLiveFrame(force){
+  const frame=grabLiveFrame();if(!frame)return;
+  const t0=performance.now();
+  srcImg=frame;srcName=liveName;srcChannels=3;
+  liveDetectFaces(t0);
+  const{img,notes,active,kernels}=runPipeline(frame,true);
+  dstImg=img;
+  drawFast($("src"),frame);drawFast($("dst"),img);
+  $("src-name").textContent=liveName;
+  $("dst-name").textContent=active.length?active.join(" → "):"原圖（無步驟）";
+  const ms=performance.now()-t0;
+  liveAvgMs=liveAvgMs?liveAvgMs*0.9+ms*0.1:ms;
+  // 自適應解析度：太慢降寬、夠快升回（上限 480），畫面不卡頓優先
+  if(liveAvgMs>90&&liveWidth>320){liveWidth=Math.max(320,liveWidth-80);liveAvgMs=0;}
+  else if(liveAvgMs<25&&liveWidth<480){liveWidth=Math.min(480,liveWidth+80);liveAvgMs=0;}
+  liveFpsCount++;
+  if(t0-liveFpsTime>=1000){liveFps=Math.round(liveFpsCount*1000/(t0-liveFpsTime));
+    liveFpsCount=0;liveFpsTime=t0;
+    $("m-live").textContent=liveFps+" fps・處理寬 "+frame.width+"px";
+    updateMetrics(img,active,t0);}
+  if(force||t0-liveLastExplain>1000){liveLastExplain=t0;updateExplain(notes,kernels);}
+  if(liveMode==="video"&&camVideo.duration){
+    $("video-seek").value=Math.round(camVideo.currentTime/camVideo.duration*1000);
+    const fmt=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+    $("video-time").textContent=fmt(camVideo.currentTime)+" / "+fmt(camVideo.duration);}
+}
+function liveLoop(){
+  if(!liveMode)return;
+  if(camVideo.readyState>=2&&!camVideo.paused)processLiveFrame(false);
+  liveRAF=requestAnimationFrame(liveLoop);}
+function setLiveUI(){
+  $("cam-start").textContent=liveMode==="camera"?"關閉攝影機":"📷 開啟攝影機";
+  $("live-capture").style.display=liveMode?"":"none";
+  $("video-controls").style.display=liveMode==="video"?"flex":"none";
+  $("m-live-wrap").style.display=liveMode?"":"none";}
+function stopLive(){
+  if(liveStream){liveStream.getTracks().forEach(t=>t.stop());liveStream=null;}
+  cancelAnimationFrame(liveRAF);
+  camVideo.pause();camVideo.srcObject=null;
+  if(liveObjUrl){URL.revokeObjectURL(liveObjUrl);liveObjUrl=null;}
+  camVideo.removeAttribute("src");
+  liveMode=null;camBoxes=[];liveLayerCache.clear();setLiveUI();}
+async function startCamera(){
+  stopLive();loadBlazeFace();
   try{
-    loadBlazeFace(); // 開攝影機即背景預載人臉模型，不等選臉部特效
-    camStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
-    camVideo.srcObject=camStream;await camVideo.play();
-    $("cam-start").textContent="關閉攝影機";
-    $("cam-status").textContent="攝影機運作中：切換特效即時套用，按「擷取目前畫面」把這一幀載入為原始影像再用流程處理。";
-    camLoop();
+    liveStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    camVideo.srcObject=liveStream;await camVideo.play();
+    liveMode="camera";liveName="即時影像（攝影機）";curSrcNodeId=null;
+    liveWidth=480;liveFpsTime=performance.now();setLiveUI();
+    $("live-status").textContent="攝影機即時影像中：左框是攝影機畫面、右框是處理流程即時結果，加入/調整任何處理技術立即反映；「擷取此幀為靜態圖」可把這一幀存成靜態圖繼續處理。";
+    liveLoop();
   }catch(e){
-    $("cam-status").textContent="無法開啟攝影機（權限被拒或無裝置）。請允許瀏覽器攝影機權限後再試。";}});
-$("cam-capture").addEventListener("click",()=>{
-  if(!camStream){$("cam-status").textContent="請先開啟攝影機，再擷取畫面。";return;}
-  const cv=$("cam-canvas"),ctx=cv.getContext("2d");
-  const id=ctx.getImageData(0,0,cv.width,cv.height);
-  setSource({data:new Uint8ClampedArray(id.data),width:cv.width,height:cv.height},
-    "攝影機擷取畫面");});
+    liveStream=null;
+    $("live-status").textContent="無法開啟攝影機（權限被拒或無裝置）。請允許瀏覽器攝影機權限後再試，或改用影片/圖片輸入。";}}
+async function startVideoFile(file){
+  stopLive();loadBlazeFace();
+  liveObjUrl=URL.createObjectURL(file);
+  camVideo.srcObject=null;camVideo.src=liveObjUrl;
+  try{await camVideo.play();}catch(e){}
+  liveMode="video";liveName="影片："+file.name;curSrcNodeId=null;
+  liveWidth=480;liveFpsTime=performance.now();setLiveUI();
+  $("video-play").textContent=camVideo.paused?"▶ 播放":"⏸ 暫停";
+  $("live-status").textContent="影片即時處理中：左框是影片畫面、右框是處理流程逐幀結果，可播放/暫停/拖曳進度；「擷取此幀為靜態圖」可把這一幀存成靜態圖。";
+  liveLoop();}
+$("cam-start").addEventListener("click",()=>{
+  if(liveMode==="camera"){stopLive();
+    $("live-status").textContent="攝影機已關閉，畫面停在最後一幀。按「開啟攝影機」可再次開啟，或用右側選擇圖片/影片。";
+    process();return;}
+  startCamera();});
+$("video-open").addEventListener("click",()=>$("video-file").click());
+$("video-file").addEventListener("change",()=>{
+  if($("video-file").files[0])startVideoFile($("video-file").files[0]);
+  $("video-file").value="";});
+$("video-play").addEventListener("click",async()=>{
+  if(camVideo.paused){await camVideo.play();$("video-play").textContent="⏸ 暫停";}
+  else{camVideo.pause();$("video-play").textContent="▶ 播放";processLiveFrame(true);}});
+$("video-seek").addEventListener("input",()=>{
+  if(camVideo.duration){camVideo.currentTime=$("video-seek").value/1000*camVideo.duration;
+    setTimeout(()=>processLiveFrame(true),60);}});
+$("live-capture").addEventListener("click",()=>{
+  const frame=grabLiveFrame();if(!frame)return;
+  const name=(liveMode==="camera"?"攝影機擷取畫面":"影片擷取畫面");
+  stopLive();setSource(frame,name);
+  $("live-status").textContent="已擷取此幀為靜態原始影像（"+name+"），可繼續用流程處理、暫存進暫存樹。";});
 // 頁面閒置時背景預載人臉模型，不拖慢首屏；選臉部特效時多半已就緒
 if(window.requestIdleCallback)requestIdleCallback(()=>loadBlazeFace(),{timeout:5000});
 else setTimeout(loadBlazeFace,3000);
