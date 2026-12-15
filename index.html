@@ -552,7 +552,7 @@ TECH.haarface={name:"臉部偵測（Haar 分類器）",group:"邊緣與偵測",o
     "三個都是 OpenCV 開源預訓練模板，可同時勾選一起框（臉青色、眼睛黃色、微笑粉紅色），至少保留一個；臉最穩定，微笑誤判較多。"),
   R("scaleFactor","縮放係數",1.05,1.5,0.01,1.1,"每掃完一輪視窗放大此倍率（OpenCV detectMultiScale 的 scaleFactor）；越接近 1 掃描尺度越密、越不易漏掉目標，但越慢；1.1 為常用平衡值。"),
   R("minNeighbors","最少鄰居數",0,10,1,3,"重疊命中框分群後，群內框數至少達此值才保留（OpenCV 的 minNeighbors）；只有 11 個整數值，改按鈕點選避免滑桿單位間距太小難對準；調大減少誤判但可能漏掉只命中少數次的目標，0 表示不分群過濾。"),
-  R("minSize","最小目標尺寸（px）",18,300,2,24,"小於此寬度的視窗不掃描；模板原始視窗寬 20～36px，預設 24 讓臉與眼睛都能框到，調大可排除小目標與雜訊並加速，但目標較小時會漏判。")],
+  R("minSize","最小目標尺寸（px）",18,300,1,24,"小於此寬度的視窗不掃描；模板原始視窗寬 20～36px，預設 24 讓臉與眼睛都能框到，調大可排除小目標與雜訊並加速，但目標較小時會漏判。")],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
    const ii=new Float64Array((w+1)*(h+1)),sq=new Float64Array((w+1)*(h+1));
    for(let y=0;y<h;y++){let r1=0,r2=0;for(let x=0;x<w;x++){const v=gray[y*w+x];r1+=v;r2+=v*v;
@@ -975,8 +975,8 @@ function renderPipeline(){
       let stepWhy="";
       if(def.kind==="range"){
         if(def.odd)stepWhy="最小間隔 "+def.step+" 的原因：大小必須是奇數才有中心像素（對稱窗口），間隔 2 保持奇數。";
-        else if(def.step>=1)stepWhy="最小間隔 "+def.step+" 的原因：此參數是像素值或計數，本身為整數，小於 1 的小數沒有意義；調節鈕可改選較大位數粗調。";
-        else stepWhy="最小間隔 "+def.step+" 的原因：滑桿與調節鈕預設每格 "+def.step+"，兼顧調整速度與肉眼可辨的變化；直接輸入可比此間隔更細（至小數點後 6 位），計算直接使用輸入值、不四捨五入，調節鈕也可改選不同位數。";}
+        else if(def.step>=1)stepWhy="最小間隔 "+def.step+" 的原因：此參數是像素值或計數，本身為整數，1 是最小的有意義變化（小於 1 的小數沒有意義），所以間隔取 1；調節鈕可改選較大位數粗調。";
+        else stepWhy="最小間隔 "+def.step+" 的原因：滑桿與調節鈕預設每格 "+def.step+"（全範圍約 "+Math.round((def.max-def.min)/def.step)+" 格），兼顧調整速度與肉眼可辨的變化；直接輸入可比此間隔更細（至小數點後 6 位），計算直接使用輸入值、不四捨五入，調節鈕也可改選不同位數。";}
       why.textContent=(def.kind==="range"?"為何是此範圍：":"說明：")+def.why+stepWhy;
       row.appendChild(why);
       body.appendChild(row);
