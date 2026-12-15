@@ -38,7 +38,7 @@ input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--mu
 .param select,.param input[type=text]{width:100%;margin-top:5px}
 .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .choice-row button{min-width:52px;padding:8px 12px}
-.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
+.dial-wrap{display:flex;align-items:center;gap:14px}.dial{position:relative;width:104px;height:104px;flex:none;border-radius:50%;cursor:grab;touch-action:none;background:radial-gradient(circle at 50% 50%,#1e293b 58%,#0f172a 59%);border:2px solid #334155}.dial:active{cursor:grabbing}.dial .needle{position:absolute;left:50%;bottom:50%;width:3px;height:42px;margin-left:-1.5px;background:#2dd4bf;border-radius:2px;transform-origin:50% 100%}.dial .hub{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#2dd4bf}.dial .tick{position:absolute;font-size:11px;color:var(--muted);transform:translate(-50%,-50%)}.dial-hint{color:var(--muted);font-size:13px}.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
 .kernel{overflow:auto;max-height:300px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .k-title{font-weight:700;margin:8px 0 6px}.k-legend{color:var(--muted);font-size:13px;margin-bottom:8px}
@@ -140,7 +140,7 @@ function imgFromGray(g,w,h){const o=makeImg(w,h);
 function mapRGB(img,fn){const o=cloneImg(img),d=o.data;
   for(let i=0;i<img.width*img.height;i++){const[r,g,b]=fn(d[i*4],d[i*4+1],d[i*4+2],i);
     d[i*4]=clamp(r);d[i*4+1]=clamp(g);d[i*4+2]=clamp(b);}return o;}
-const R=(k,label,min,max,step,def,why,odd)=>({k,label,kind:"range",min,max,step,def,why,odd:!!odd});
+const R=(k,label,min,max,step,def,why,odd,dial)=>({k,label,kind:"range",min,max,step,def,why,odd:!!odd,dial:!!dial});
 const S=(k,label,options,def,why)=>({k,label,kind:"select",options,def,why});
 const T=(k,label,def,why)=>({k,label,kind:"text",def,why});
 const C=(k,label,options,def,why)=>({k,label,kind:"checks",options,def,why});
@@ -691,7 +691,7 @@ TECH.rotate={name:"幾何變換",group:"進階應用",out:"same",
  def:"以影像中心做旋轉／縮放／翻轉（仿射變換的子集，無平移／剪切），輸出尺寸不變、超出部分裁切。",
  explain:"以影像中心為原點做仿射變換：先翻轉、縮放，再旋轉（正角度順時針）。輸出尺寸與輸入相同，轉出畫面的部分被裁切，空缺處填深色；取樣用雙線性內插；縮小倍率小時可能 aliasing（鋸齒）。",
  params:[
-  R("angle","旋轉角度（度）",-360,360,0.1,15,"正值順時針、負值逆時針；±360 涵蓋完整一圈，超出只是重複相同方向。"),
+  R("angle","旋轉角度（度）",-360,360,0.1,15,"正值順時針、負值逆時針；±360 涵蓋完整一圈，超出只是重複相同方向。此參數每 360 度回到原樣（週期性），改用圓形旋鈕拖曳調整：指針方向就是旋轉方向，繞圈拖曳可累積到 ±360。",false,true),
   R("scale","縮放倍率",0.2,2.5,0.01,1,"0.2 倍已很小、2.5 倍放大後像素化明顯且超出畫面被裁切；1 為原始大小。"),
   S("flip","翻轉",["不翻轉","水平翻轉","垂直翻轉"],0,"水平翻轉左右鏡像、垂直翻轉上下鏡像，與旋轉／縮放同時套用。")],
  apply(img,p){const w=img.width,h=img.height,out=makeImg(w,h),d=img.data;
@@ -903,9 +903,10 @@ function renderPipeline(){
           const{value}=sanitize(def,slider.value,layer.params[def.k]);
           layer.params[def.k]=value;num.value=value;num.classList.remove("invalid");
           scheduleProcess();});
+        let syncDial=()=>{};
         const commit=()=>{
           const{value,corrected}=sanitize(def,num.value,layer.params[def.k],true);
-          layer.params[def.k]=value;num.value=value;slider.value=value;
+          layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();
           if(corrected){num.classList.add("invalid");
             setTimeout(()=>num.classList.remove("invalid"),900);}
           process();};
@@ -920,10 +921,52 @@ function renderPipeline(){
           b.addEventListener("click",()=>{
             const{value}=sanitize(def,layer.params[def.k]+dir*spinStep,
               layer.params[def.k],true);
-            layer.params[def.k]=value;num.value=value;slider.value=value;process();});
+            layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();process();});
           spinBtns.appendChild(b);}
         numWrap.append(num,spinBtns);
-        controls.append(slider,numWrap);row.appendChild(controls);
+        if(def.dial){
+          // 圓形旋鈕：指針方向＝角度（0 在上方、順時針為正），拖曳繞圈累積、夾在 ±360
+          const dialWrap=document.createElement("div");dialWrap.className="dial-wrap";
+          const dial=document.createElement("div");dial.className="dial";
+          dial.title="拖曳旋鈕調整角度（0 度在上方，順時針為正）";
+          for(const[txt,x,y]of[["0",50,9],["90",91,50],["180",50,91],["-90",9,50]]){
+            const t=document.createElement("span");t.className="tick";t.textContent=txt;
+            t.style.left=x+"%";t.style.top=y+"%";dial.appendChild(t);}
+          const needle=document.createElement("div");needle.className="needle";
+          const hub=document.createElement("div");hub.className="hub";
+          dial.append(needle,hub);
+          syncDial=()=>{needle.style.transform=
+            "rotate("+layer.params[def.k]+"deg)";};
+          syncDial();
+          const pointerAngle=e=>{const r=dial.getBoundingClientRect();
+            return Math.atan2(e.clientX-(r.left+r.width/2),
+                              -(e.clientY-(r.top+r.height/2)))*180/Math.PI;};
+          let dragging=false,lastA=0;
+          dial.addEventListener("pointerdown",e=>{
+            dragging=true;lastA=pointerAngle(e);dial.setPointerCapture(e.pointerId);
+            const cur=layer.params[def.k];
+            let target=lastA+360*Math.round((cur-lastA)/360);
+            const{value}=sanitize(def,target,cur);
+            layer.params[def.k]=value;num.value=value;slider.value=value;
+            syncDial();scheduleProcess();});
+          dial.addEventListener("pointermove",e=>{
+            if(!dragging)return;
+            const a=pointerAngle(e);
+            let delta=a-lastA;
+            if(delta>180)delta-=360;if(delta<-180)delta+=360;
+            lastA=a;
+            const{value}=sanitize(def,layer.params[def.k]+delta,layer.params[def.k]);
+            layer.params[def.k]=value;num.value=value;slider.value=value;
+            syncDial();scheduleProcess();});
+          const endDrag=()=>{dragging=false;};
+          dial.addEventListener("pointerup",endDrag);
+          dial.addEventListener("pointercancel",endDrag);
+          const hint=document.createElement("div");hint.className="dial-hint";
+          hint.textContent="拖曳旋鈕調整（指針方向＝旋轉方向，繞一圈回到原樣）";
+          dialWrap.append(dial,hint);
+          controls.append(dialWrap,numWrap);
+        }else controls.append(slider,numWrap);
+        row.appendChild(controls);
         // 調節鈕位數：可選不同每格大小（粗調到細調），設定數值框上下調節鈕的間隔
         const places=[];const range=def.max-def.min;
         let top=Math.pow(10,Math.floor(Math.log10(range)));
