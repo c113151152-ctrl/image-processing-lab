@@ -287,12 +287,12 @@ TECH.contrast={name:"對比 / Gamma",group:"基礎與點運算",test:"landscape"
 /* 定義：點運算是逐像素映射 out=f(in)，不看鄰居；負片 f=255-in，
    對數拉開暗部、平方根提亮、平方壓暗、指數強化亮部。 */
 TECH.point={name:"負片 / 對數轉換",group:"基礎與點運算",test:"landscape",out:"same",
- def:"逐像素以同一函數映射灰階值（負片／對數／平方根／平方／指數），不看鄰居。預設對數且強度係數 c=0，不改變原圖，調大 c 才生效；負片一選即反轉、無不改變的值。",
- explain:"點運算只依像素自身的值查表映射。負片：255−in（逐通道套彩色圖得到互補色，標準負片沒有強度參數）；對數：255·ln(1+c·in)/ln(1+255c) 拉開暗部；平方根型 in^(1/(1+c)) 提亮；平方型 in^(1+c) 壓暗；指數型強化亮部對比。強度係數 c=1 為標準形式（各式已正規化到 0～255），負片不受 c 影響。",
+ def:"逐像素以同一函數映射灰階值（負片／對數／平方根／平方／指數），不看鄰居。預設對數且強度係數 c=0，不改變原圖；切換轉換類型時 c 自動設為標準值 1，立即看到該轉換效果，之後可再手動調整；負片一選即反轉、無不改變的值。",
+ explain:"點運算只依像素自身的值查表映射。負片：255−in（逐通道套彩色圖得到互補色，標準負片沒有強度參數）；對數：255·ln(1+c·in)/ln(1+255c) 拉開暗部；平方根型 in^(1/(1+c)) 提亮；平方型 in^(1+c) 壓暗；指數型強化亮部對比。強度係數 c=1 為標準形式（各式已正規化到 0～255），負片不受 c 影響。切換轉換類型時 c 自動調整為 1（標準值），避免停留在 c=0 看不到新類型效果；切換後手動調 c 不受影響。",
  params:[
   S("type","轉換類型",["負片","對數","平方根（提亮）","平方（壓暗）","指數"],1,
-    "負片反轉明暗；對數拉開暗部；平方根提亮；平方壓暗；指數強化亮部對比。"),
-  Object.assign(R("strength","強度係數",0,3,0.01,0,"c=0 為不改變原圖（預設，對數／平方根／平方／指數四式在 c→0 時皆趨近恆等映射）；c=1 為標準轉換形式，越大曲線越陡、效果越強。"),{when:p=>p.type!==0})],
+    "負片反轉明暗；對數拉開暗部；平方根提亮；平方壓暗；指數強化亮部對比。切換類型時強度係數 c 自動設為標準值 1，立即生效。"),
+  Object.assign(R("strength","強度係數",0,3,0.01,0,"c=0 為不改變原圖（預設，對數／平方根／平方／指數四式在 c→0 時皆趨近恆等映射）；c=1 為標準轉換形式（切換轉換類型時自動設為 1），越大曲線越陡、效果越強。"),{when:p=>p.type!==0})],
  apply(img,p){const c=p.strength,lut=new Uint8ClampedArray(256);
    for(let v=0;v<256;v++){const x=v/255;let y;
      if(p.type===0)y=1-x;
@@ -441,7 +441,7 @@ TECH.morph={name:"形態學",group:"捲積與濾波",test:"doc",out:1,
  def:"先轉灰階，以方形結構元素做侵蝕（取最小）／膨脹（取最大）及其組合。預設結構元素大小 1，只轉灰階、不做形態學改變，調大才生效（形態梯度在大小 1 時為全黑）。",
  explain:"灰階形態學：侵蝕取結構元素覆蓋範圍的最小值（亮區縮小）、膨脹取最大值（亮區擴大）。開運算先侵蝕後膨脹，去掉小亮點；閉運算先膨脹後侵蝕，填補小黑洞；形態梯度＝膨脹−侵蝕，擷取輪廓。結構元素為方形（限制：無法用圓形等形狀），假設亮區為前景，典型用法是二值化後清理遮罩；梯度輸出黑底亮輪廓。輸出單通道。",
  params:[
-  S("type","運算類型",["侵蝕","膨脹","開運算","閉運算","形態梯度"],0,"侵蝕縮小亮區、膨脹擴大、開運算去小亮點、閉運算填小黑洞、梯度擷取輪廓。"),
+  S("type","運算類型",["侵蝕","膨脹","開運算","閉運算","形態梯度"],0,"侵蝕縮小亮區、膨脹擴大、開運算去小亮點、閉運算填小黑洞、梯度擷取輪廓。切換運算時若結構元素大小為 1（無形態學效果）會自動調為 3、迭代 0 調為 1，立即看到效果。"),
   R("size","結構元素大小",1,15,2,1,"1 為不做形態學改變（預設，僅轉灰階）；方形結構元素越大侵蝕／膨脹越強、運算量越大。",true),
   R("iterations","迭代次數",0,5,1,1,"侵蝕／膨脹各重複此多次（開運算＝侵蝕×n 後膨脹×n），0 為不處理（僅轉灰階）；等效更大的結構元素但更慢。")],
  apply(img,p){const w=img.width,h=img.height,r=(p.size-1)/2;
@@ -1255,7 +1255,7 @@ TECH.watermark={name:"可見浮水印",group:"進階應用",test:"city",out:"sam
   R("size","大小倍率",0.3,3,0.01,1,"文字以影像寬度/14、圖片寬度以影像寬度/4 為基準；0.3 低調小圖文，3 醒目大圖文，再大遮住主體。"),
   R("angle","旋轉角度（度）",-360,360,0.1,0,"預設 0 度（水平），附常用角度快速按鈕；常見浮水印方向約 -30 度。",false,true),
   S("layout","排列方式（數量／位置）",["平鋪（間距控制）","指定數量（格狀）","單一位置"],0,
-    "平鋪數量由間距決定；指定數量直接設定橫向×縱向個數；單一位置只放一個並指定位置。"),
+    "平鋪數量由間距決定；指定數量直接設定橫向×縱向個數；單一位置只放一個並指定位置。切換排列時若不透明度為 0（看不見）會自動調為常用值 0.35。"),
   Object.assign(R("spacingX","橫向間距倍率",0.5,3,0.01,1.4,"左右相鄰間距倍率，越小橫向越密集（0.5 時可能重疊）、越大越稀疏；格狀模式以 1.4 為基準縮放橫向分布寬度。"),{when:p=>p.layout!==2}),
   Object.assign(R("spacingY","縱向間距倍率",0.5,3,0.01,1.4,"上下相鄰間距倍率，越小縱向越密集、越大越稀疏；格狀模式以 1.4 為基準縮放縱向分布高度。"),{when:p=>p.layout!==2}),
   Object.assign(R("cols","橫向數量",1,10,1,3,"格狀排列橫向個數；再多圖文會互相重疊。"),{when:p=>p.layout===1}),
@@ -1513,6 +1513,32 @@ function sanitize(def,raw,fallback,exact){
   if(def.odd&&Math.round(v)%2===0){
     v=Math.round(v)+1<=def.max?Math.round(v)+1:Math.round(v)-1;corrected=true;}
   return{value:Math.min(def.max,Math.max(def.min,v)),corrected};
+}
+/* 選項—數值連動：切換選項時，相關數值若停留在無效果/不合理值，
+   自動調整為該選項的標準/常用值，避免切換後畫面沒變化；
+   已是合理值不亂改（負片/對數例外：切換類型一律把 c 設為標準值 1）。
+   步驟初始預設仍依恆等原則（如對數 c=0），連動只在使用者切換選項時發生。 */
+function applySelectLinkage(layer,key){
+  const p=layer.params,mode=layer.mode;
+  if(mode==="point"&&key==="type"){if(p.type!==0)p.strength=1;return;}
+  if(mode==="morph"&&key==="type"){
+    if(p.size<=1)p.size=3; if(p.iterations===0)p.iterations=1; return;}
+  if(mode==="watermark"&&key==="layout"){
+    if(p.opacity===0)p.opacity=0.35; return;}
+  if(mode==="histeq"&&key==="mode"){if(p.blend===0)p.blend=1; return;}
+  if(mode==="threshold"&&key==="mode"){
+    if(p.mode<2&&(p.value<=0||p.value>=255))p.value=128; return;}
+  if(mode==="sobel"&&key==="invert"){if(p.strength===0)p.strength=1; return;}
+  if(mode==="fft"&&key==="mode"){
+    if(p.mode===1&&p.radius>=170)p.radius=40;
+    if(p.mode===2&&p.radius<=2)p.radius=40; return;}
+  if(mode==="hsvseg"&&key==="morphOp"){
+    if(p.morphOp!==3&&p.iter===0)p.iter=2; return;}
+  if(mode==="inpaint"&&key==="target"){if(p.iter===0)p.iter=120; return;}
+  if(mode==="docscan"&&key==="mode"){
+    if(p.mode===1&&p.inset===0)p.inset=8; return;}
+  if(mode==="docscan"&&key==="outMode"){
+    if(p.outMode===2&&(p.thresh<=0||p.thresh>=255))p.thresh=160; return;}
 }
 function renderPipeline(){
   const box=$("pipeline");box.innerHTML="";
@@ -1805,6 +1831,7 @@ function renderPipeline(){
           sel.appendChild(o);});
         sel.addEventListener("change",()=>{
           layer.params[def.k]=Math.min(def.options.length-1,Math.max(0,parseInt(sel.value,10)||0));
+          applySelectLinkage(layer,def.k);
           renderPipeline();process();});
         row.appendChild(sel);
       }else{
