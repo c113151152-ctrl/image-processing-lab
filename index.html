@@ -38,7 +38,7 @@ input.invalid{border-color:var(--danger);color:var(--danger)}.why{color:var(--mu
 .param select,.param input[type=text]{width:100%;margin-top:5px}
 .choice-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .choice-row button{min-width:52px;padding:8px 12px}
-.dial-wrap{display:flex;align-items:center;gap:14px}.dial{position:relative;width:104px;height:104px;flex:none;border-radius:50%;cursor:grab;touch-action:none;background:radial-gradient(circle at 50% 50%,#1e293b 58%,#0f172a 59%);border:2px solid #334155}.dial:active{cursor:grabbing}.dial .needle{position:absolute;left:50%;bottom:50%;width:3px;height:42px;margin-left:-1.5px;background:#2dd4bf;border-radius:2px;transform-origin:50% 100%}.dial .hub{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#2dd4bf}.dial .tick{position:absolute;font-size:11px;color:var(--muted);transform:translate(-50%,-50%)}.dial-hint{color:var(--muted);font-size:13px}.web-results{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.web-results figure{margin:0;width:104px;cursor:pointer}.web-results img{width:104px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #334155;display:block}.web-results figcaption{font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.web-search{display:flex;gap:8px;margin-top:10px}.web-search input{flex:1;min-width:0}.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
+.dial-wrap{display:flex;align-items:center;gap:14px}.dial{position:relative;width:104px;height:104px;flex:none;border-radius:50%;cursor:grab;touch-action:none;background:radial-gradient(circle at 50% 50%,#1e293b 58%,#0f172a 59%);border:2px solid #334155}.dial:active{cursor:grabbing}.dial .needle{position:absolute;left:50%;bottom:50%;width:3px;height:42px;margin-left:-1.5px;background:#2dd4bf;border-radius:2px;transform-origin:50% 100%}.dial .hub{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#2dd4bf}.dial .tick{position:absolute;font-size:11px;color:var(--muted);transform:translate(-50%,-50%)}.dial-hint{color:var(--muted);font-size:13px}.web-results{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.web-results figure{margin:0;width:104px;cursor:pointer}.web-results img{width:104px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #334155;display:block}.web-results figcaption{font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.web-search{display:flex;gap:8px;margin-top:10px}.web-search input{flex:1;min-width:0}.spin-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;color:var(--muted);font-size:13px}.param-reset{margin-left:auto;white-space:nowrap}.choice-row .param-reset{padding:8px 12px}.spin-row button{min-width:0;padding:4px 10px;font-size:13px}.spin-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}.choice-row button.active{background:linear-gradient(90deg,#0d9488,#0284c7);border-color:transparent;font-weight:800}
 details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{margin:14px 0 4px;color:var(--accent)}
 .kernel{overflow:auto;max-height:300px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .k-title{font-weight:700;margin:8px 0 6px}.k-legend{color:var(--muted);font-size:13px;margin-bottom:8px}
@@ -135,7 +135,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button id="reset-params">↺ 重置全部參數</button>
       <button id="clear-pipeline">清空流程</button><button id="expand-all">全部展開</button><button id="collapse-all">全部收合</button>
     </div>
-    <p class="hint">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值，或點選按鈕（可選值少的參數）；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「清空流程」移除所有步驟、左側顯示原圖（開啟程式時流程即為清空狀態，無預設步驟）。</p>
+    <p class="hint">點步驟標題列可展開／收合參數（只影響顯示，不影響結果）；勾選框啟用／停用該步驟，↑↓ 調整先後順序（順序改變結果也跟著改變），↺ 重置該步驟參數，✕ 移除步驟。左側結果圖固定顯示，調整時不用捲動。參數可用滑桿、直接輸入數值、點選按鈕（可選值少的參數）或「常用值」快速設定，每個參數旁有「↺ 預設」只重置該參數；輸入錯誤會自動修正。「重置全部參數」保留步驟只恢復參數，「清空流程」移除所有步驟、左側顯示原圖（開啟程式時流程即為清空狀態，無預設步驟）。</p>
     <div id="pipeline"></div>
   </section>
   <details class="panel" id="kernel-panel" style="display:none"><summary>各步驟 Kernel（捲積權重，點此展開查看；滑鼠移到色塊顯示該點權重）</summary><div id="kernel-box" class="kernel"></div></details>
@@ -1359,6 +1359,69 @@ for(const[mode,tech]of Object.entries(TECH))
   for(const def of tech.params||[])
     if(def.kind==="range")def.type=PARAM_TYPE_OF[mode+"."+def.k]||(def.odd?"odd":def.dial?"angle":def.step<1?"strength":"count");
 
+/* 常用值快速調整：依參數類型選代表值，個別參數可覆寫；一律含預設值（多為恆等值）、
+   只取範圍內的值。已是按鈕點選型（可選值少）的參數不重複加。 */
+const COMMON_BY_TYPE={
+ gain:[0,0.5,1,1.5,2],
+ multiplier:[0.5,0.75,1,1.25,1.5,2],
+ strength:[0,0.5,1,1.5,2,3],
+ gamma:[0.5,1,1.5,2.2],
+ gray:[0,64,128,192,255],
+ shift:[-100,-50,0,50,100],
+ odd:[1,3,5,9,15,21],
+ sigma:[0,0.5,1,2,3],
+ percent:[0,25,50,75,100],
+ pixel:[8,16,32,64,128],
+ count:[0,1,2,5,10,20],
+ ratio:[0,0.25,0.5,0.75,1],
+ hue:[0,30,60,90,120,179],
+ tolerance:[10,25,50,75,120],
+ scanScale:[1.05,1.1,1.2,1.3,1.5],
+};
+const COMMON_OVERRIDE={
+ "threshold.block":[3,7,15,21,31,51],
+ "threshold.offset":[-25,-10,0,10,25],
+ "face.minArea":[0.5,1,2,5,10,20],
+ "mosaic.expand":[0,10,25,50],
+ "docscan.inset":[0,5,15,25,45],
+ "haarface.minSize":[24,40,60,100,200],
+ "mosaic.block":[4,8,16,32,64],
+ "fft.radius":[10,20,40,80,120],
+ "hough.lines":[0,6,12,20,40],
+ "hough.votes":[10,30,60,120,200],
+ "kmeans.k":[2,4,6,8,16,32],
+ "kmeans.iterations":[1,5,10,20,30],
+ "inpaint.iter":[0,30,60,120,300],
+ "canny.ratio":[0.1,0.25,0.5,0.75],
+ "watermark.posX":[0,25,50,75,100],
+ "watermark.posY":[0,25,50,75,100],
+};
+function commonValues(mode,def){
+  const base=COMMON_OVERRIDE[mode+"."+def.k]||COMMON_BY_TYPE[def.type]||[];
+  const vals=[...new Set([...base,def.def]
+    .filter(v=>v>=def.min&&v<=def.max)
+    .map(v=>sanitize(def,v,def.def).value))].sort((a,b)=>a-b);
+  return vals;
+}
+/* 單一參數預設值重置按鈕：只重置此參數，不影響其他參數；已是預設時凸顯 */
+function paramResetBtn(layer,def){
+  const b=document.createElement("button");b.className="param-reset";
+  let defLabel;
+  if(def.kind==="select")defLabel=def.options[def.def];
+  else if(def.kind==="checks")defLabel=def.options.filter((_,i)=>def.def&(1<<i)).join("＋");
+  else if(def.kind==="image")defLabel="無圖片";
+  else if(def.kind==="text")defLabel="「"+def.def+"」";
+  else defLabel=def.def;
+  const isDef=layer.params[def.k]===def.def;
+  b.textContent="↺ 預設 "+defLabel;
+  if(isDef)b.classList.add("active");
+  b.title=isDef?"此參數目前已是預設值（"+defLabel+"）"
+    :"只把「"+def.label+"」重置回預設值 "+defLabel+"，其他參數不變";
+  b.addEventListener("click",()=>{
+    layer.params[def.k]=def.def;renderPipeline();process();});
+  return b;
+}
+
 function channelFlow(){
   let ch=srcChannels;const flows={};
   for(const layer of pipeline){
@@ -1473,6 +1536,7 @@ function renderPipeline(){
           b.addEventListener("click",()=>{
             layer.params[def.k]=v;renderPipeline();process();});
           row2.appendChild(b);}
+        row2.appendChild(paramResetBtn(layer,def));
         row.appendChild(row2);
       }else if(def.kind==="range"){
         const controls=document.createElement("div");controls.className="controls";
@@ -1566,7 +1630,20 @@ function renderPipeline(){
           quickEl=quick;
         }else controls.append(slider,numWrap);
         row.appendChild(controls);
-        if(quickEl)row.appendChild(quickEl);
+        if(quickEl){quickEl.appendChild(paramResetBtn(layer,def));row.appendChild(quickEl);}
+        else{
+          const crow=document.createElement("div");crow.className="spin-row";
+          const ccap=document.createElement("span");ccap.textContent="常用值：";
+          crow.appendChild(ccap);
+          for(const v of commonValues(layer.mode,def)){
+            const b=document.createElement("button");b.textContent=v;
+            if(Math.abs(layer.params[def.k]-v)<1e-9)b.className="active";
+            b.title="把「"+def.label+"」設為常用值 "+v+" 並即時處理";
+            b.addEventListener("click",()=>{
+              layer.params[def.k]=v;renderPipeline();process();});
+            crow.appendChild(b);}
+          crow.appendChild(paramResetBtn(layer,def));
+          row.appendChild(crow);}
         // 調節鈕位數：可選不同每格大小（粗調到細調），設定數值框上下調節鈕的間隔
         const places=[];const range=def.max-def.min;
         let top=Math.pow(10,Math.floor(Math.log10(range)));
@@ -1626,10 +1703,7 @@ function renderPipeline(){
           const thumb=document.createElement("img");
           thumb.src=layer.params[def.k];
           thumb.style.cssText="height:44px;border-radius:6px;border:1px solid #334155";
-          const clear=document.createElement("button");clear.textContent="清除圖片";
-          clear.addEventListener("click",()=>{
-            layer.params[def.k]="";renderPipeline();process();});
-          wrap.append(thumb,clear);}
+          wrap.append(thumb);}
         row.append(wrap,searchRow,results);
       }else if(def.kind==="checks"){
         const row2=document.createElement("div");row2.className="choice-row";
@@ -1658,6 +1732,9 @@ function renderPipeline(){
           layer.params[def.k]=txt.value.slice(0,60);scheduleProcess();});
         row.appendChild(txt);
       }
+      if(def.kind!=="range"){
+        const rrow=document.createElement("div");rrow.className="spin-row";
+        rrow.appendChild(paramResetBtn(layer,def));row.appendChild(rrow);}
       const why=document.createElement("div");why.className="why";
       why.textContent=(def.kind==="range"?"效果：":"說明：")+def.why;
       row.appendChild(why);
