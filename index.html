@@ -2134,23 +2134,29 @@ $("web-search-btn").addEventListener("click",()=>{
 $("web-q").addEventListener("keydown",e=>{
   if(e.key==="Enter")$("web-search-btn").click();});
 /* 即時攝影機特效：Webcam 串流 + 即時濾鏡/臉部框選/馬賽克，擷取畫面為原始影像 */
-let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0,camFaceDetector=null,camBlaze=null,camBlazeLoading=false;
+let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0,camFaceDetector=null,camBlaze=null,camBlazeLoading=false,camBlazeFailed=false,camDetectBusy=false,camLastHaar=0;
+const camSmall=document.createElement("canvas");camSmall.width=320;camSmall.height=200;
+const camEdge=document.createElement("canvas");camEdge.width=320;camEdge.height=200;
 const camVideo=document.createElement("video");
 camVideo.muted=true;camVideo.playsInline=true;
 
 /* 深度學習人臉模型 BlazeFace（TensorFlow.js，Google 開源）：背光/眼鏡比 Haar 穩定 */
 function loadBlazeFace(){
   if(camBlaze||camBlazeLoading)return;camBlazeLoading=true;
+  if(camStream)$("cam-status").textContent="人臉模型載入中，臉部特效稍後生效，畫面先以原圖顯示（不卡頓）。";
   const loadScript=src=>new Promise((res,rej)=>{
     const sc=document.createElement("script");sc.src=src;
     sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
   loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js")
     .then(()=>loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"))
     .then(()=>blazeface.load())
-    .then(model=>{camBlaze=model;
-      $("cam-status").textContent="深度學習人臉模型 BlazeFace 已載入，臉部框選/馬賽克偵測中。";
+    .then(async model=>{camBlaze=model;
+      // 預熱：先用小畫布跑一次推論完成 shader 編譯，避免第一次偵測卡頓
+      try{await model.estimateFaces(camSmall,false);}catch(e){}
+      if(camStream)$("cam-status").textContent="人臉模型 BlazeFace 已就緒，臉部框選/馬賽克即時生效。";
       blazePending.splice(0).forEach(fn=>fn());})
-    .catch(()=>{camBlazeLoading=false;});}
+    .catch(()=>{camBlazeLoading=false;camBlazeFailed=true;
+      if(camStream)$("cam-status").textContent="人臉模型載入失敗，臉部特效改用 Haar 備援偵測。";});}
 /* 靜態圖 BlazeFace 輔助偵測（臉部馬賽克用）：非同步載入模型，
    結果以影像指紋快取；載入失敗/離線時回傳空陣列，自動退回 Haar。 */
 const blazeCache=new Map(),blazePending=[];
@@ -2182,54 +2188,71 @@ function camLoop(){
   ctx.drawImage(camVideo,0,0,cv.width,cv.height);
   ctx.filter="none";
   if(eff==="edge"){
-    const id=ctx.getImageData(0,0,cv.width,cv.height);
-    const img={data:id.data,width:cv.width,height:cv.height};
-    const{mag}=sobelGrad(grayOf(img),cv.width,cv.height);
-    for(let i=0;i<cv.width*cv.height;i++){
+    // 半解析度運算再放大顯示，避免逐幀全畫面 JS 運算卡頓
+    const ectx=camEdge.getContext("2d");
+    ectx.drawImage(camVideo,0,0,camEdge.width,camEdge.height);
+    const id=ectx.getImageData(0,0,camEdge.width,camEdge.height);
+    const img={data:id.data,width:camEdge.width,height:camEdge.height};
+    const{mag}=sobelGrad(grayOf(img),camEdge.width,camEdge.height);
+    for(let i=0;i<camEdge.width*camEdge.height;i++){
       const v=Math.min(255,mag[i]/2);
       id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v;}
-    ctx.putImageData(id,0,0);}
+    ectx.putImageData(id,0,0);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(camEdge,0,0,cv.width,cv.height);
+    ctx.imageSmoothingEnabled=true;}
   if(eff==="face"||eff==="mosaic"){
     const now=performance.now();
-    if(now-camLastDetect>700){camLastDetect=now;
-      // 優先用深度學習模型 BlazeFace，其次瀏覽器 FaceDetector，最後 Haar 備援
-      loadBlazeFace();
+    loadBlazeFace();
+    // 偵測與渲染解耦：每 200ms 偵測一次、同時只跑一個推論、輸入縮小至 320 寬；
+    // 模型載入中不跑 Haar 全圖掃描（同步運算會卡住渲染），畫面先顯示原圖。
+    if(now-camLastDetect>200&&!camDetectBusy){camLastDetect=now;
+      const smooth=boxes=>{
+        camBoxes=boxes.map((b,i)=>{
+          const prev=camBoxes[i];
+          if(!prev)return b;
+          const k=0.5; // 框位置平滑，避免閃爍跳動
+          return{x:prev.x+(b.x-prev.x)*k,y:prev.y+(b.y-prev.y)*k,
+            w:prev.w+(b.w-prev.w)*k,h:prev.h+(b.h-prev.h)*k};});};
       if(camBlaze){
-        camBlaze.estimateFaces(camVideo,false).then(faces=>{
-          const sx=cv.width/camVideo.videoWidth,sy=cv.height/camVideo.videoHeight;
-          camBoxes=faces.map(f=>({x:f.topLeft[0]*sx,y:f.topLeft[1]*sy,
-            w:(f.bottomRight[0]-f.topLeft[0])*sx,h:(f.bottomRight[1]-f.topLeft[1])*sy}));
-        }).catch(()=>{});
-      }else if(window.FaceDetector){
+        camDetectBusy=true;
+        camSmall.height=Math.round(320*camVideo.videoHeight/camVideo.videoWidth)||200;
+        camSmall.getContext("2d").drawImage(camVideo,0,0,camSmall.width,camSmall.height);
+        camBlaze.estimateFaces(camSmall,false).then(faces=>{
+          const sx=cv.width/camSmall.width,sy=cv.height/camSmall.height;
+          smooth(faces.map(f=>({x:f.topLeft[0]*sx,y:f.topLeft[1]*sy,
+            w:(f.bottomRight[0]-f.topLeft[0])*sx,h:(f.bottomRight[1]-f.topLeft[1])*sy})));
+        }).catch(()=>{}).finally(()=>{camDetectBusy=false;});
+      }else if(camBlazeFailed&&window.FaceDetector){
+        camDetectBusy=true;
         if(!camFaceDetector)camFaceDetector=new FaceDetector({fastMode:true,maxDetectedFaces:10});
         camFaceDetector.detect(camVideo).then(faces=>{
           const sx=cv.width/camVideo.videoWidth,sy=cv.height/camVideo.videoHeight;
-          camBoxes=faces.map(f=>({x:f.boundingBox.x*sx,y:f.boundingBox.y*sy,
-            w:f.boundingBox.width*sx,h:f.boundingBox.height*sy}));
-        }).catch(()=>{});
-      }else{
-        const small=document.createElement("canvas");
-        small.width=480;small.height=Math.round(480*cv.height/cv.width);
-        small.getContext("2d").drawImage(camVideo,0,0,small.width,small.height);
-        const sid=small.getContext("2d").getImageData(0,0,small.width,small.height);
-        const simg={data:sid.data,width:small.width,height:small.height};
-        // 背光臉太暗時 Haar 易漏判，另以 Gamma 提亮版再偵測一次合併
-        const bright={data:new Uint8ClampedArray(sid.data),width:small.width,height:small.height};
-        for(let i=0;i<bright.data.length;i+=4)for(let c=0;c<3;c++)
-          bright.data[i+c]=255*Math.pow(bright.data[i+c]/255,0.5);
-        const sx=cv.width/small.width,sy=cv.height/small.height;
-        let boxes=haarFaceBoxes(simg,1.1,2,24);
-        if(!boxes.length)boxes=haarFaceBoxes(bright,1.1,2,24);
-        camBoxes=boxes.filter(b=>b.w>=small.width*0.08).map(b=>(
-          {x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy}));}}
+          smooth(faces.map(f=>({x:f.boundingBox.x*sx,y:f.boundingBox.y*sy,
+            w:f.boundingBox.width*sx,h:f.boundingBox.height*sy})));
+        }).catch(()=>{}).finally(()=>{camDetectBusy=false;});
+      }else if(camBlazeFailed){
+        // 模型載入失敗才用 Haar 備援，且降頻（每 700ms）縮小至 320 寬
+        if(now-camLastHaar>700){camLastHaar=now;
+          camSmall.height=Math.round(320*cv.height/cv.width);
+          camSmall.getContext("2d").drawImage(camVideo,0,0,camSmall.width,camSmall.height);
+          const sid=camSmall.getContext("2d").getImageData(0,0,camSmall.width,camSmall.height);
+          const simg={data:sid.data,width:camSmall.width,height:camSmall.height};
+          const sx=cv.width/camSmall.width,sy=cv.height/camSmall.height;
+          smooth(haarFaceBoxes(simg,1.1,2,24).filter(b=>b.w>=camSmall.width*0.08)
+            .map(b=>({x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy})));}}}
     for(const b of camBoxes){
       if(eff==="face"){ctx.strokeStyle="#2dd4bf";ctx.lineWidth=3;
         ctx.strokeRect(b.x,b.y,b.w,b.h);}
       else{const bs=18;
-        for(let by=b.y;by<b.y+b.h;by+=bs)for(let bx=b.x;bx<b.x+b.w;bx+=bs){
-          const id=ctx.getImageData(bx,by,1,1).data;
-          ctx.fillStyle="rgb("+id[0]+","+id[1]+","+id[2]+")";
-          ctx.fillRect(bx,by,Math.min(bs,b.x+b.w-bx),Math.min(bs,b.y+b.h-by));}}}}
+        const bx0=Math.max(0,Math.floor(b.x)),by0=Math.max(0,Math.floor(b.y));
+        const bw=Math.min(cv.width-bx0,Math.ceil(b.w)),bh=Math.min(cv.height-by0,Math.ceil(b.h));
+        if(bw>0&&bh>0){
+          const id=ctx.getImageData(bx0,by0,bw,bh).data; // 整框只讀一次像素
+          for(let by=0;by<bh;by+=bs)for(let bx=0;bx<bw;bx+=bs){
+            const i=(by*bw+bx)*4;
+            ctx.fillStyle="rgb("+id[i]+","+id[i+1]+","+id[i+2]+")";
+            ctx.fillRect(bx0+bx,by0+by,Math.min(bs,bw-bx),Math.min(bs,bh-by));}}}}}
   camRAF=requestAnimationFrame(camLoop);}
 $("cam-start").addEventListener("click",async()=>{
   if(camStream){ // 停止
@@ -2239,6 +2262,7 @@ $("cam-start").addEventListener("click",async()=>{
     $("cam-status").textContent="攝影機已關閉。按「開啟攝影機」並允許權限後，即時顯示特效畫面。";
     return;}
   try{
+    loadBlazeFace(); // 開攝影機即背景預載人臉模型，不等選臉部特效
     camStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
     camVideo.srcObject=camStream;await camVideo.play();
     $("cam-start").textContent="關閉攝影機";
@@ -2252,6 +2276,9 @@ $("cam-capture").addEventListener("click",()=>{
   const id=ctx.getImageData(0,0,cv.width,cv.height);
   setSource({data:new Uint8ClampedArray(id.data),width:cv.width,height:cv.height},
     "攝影機擷取畫面");});
+// 頁面閒置時背景預載人臉模型，不拖慢首屏；選臉部特效時多半已就緒
+if(window.requestIdleCallback)requestIdleCallback(()=>loadBlazeFace(),{timeout:5000});
+else setTimeout(loadBlazeFace,3000);
 buildTechSelect();
 renderPipeline();
 renderSnapshots();
