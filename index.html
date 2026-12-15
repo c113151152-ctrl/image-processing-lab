@@ -1940,9 +1940,22 @@ $("web-search-btn").addEventListener("click",()=>{
 $("web-q").addEventListener("keydown",e=>{
   if(e.key==="Enter")$("web-search-btn").click();});
 /* 即時攝影機特效：Webcam 串流 + 即時濾鏡/臉部框選/馬賽克，擷取畫面為原始影像 */
-let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0,camFaceDetector=null;
+let camStream=null,camRAF=0,camBoxes=[],camLastDetect=0,camFaceDetector=null,camBlaze=null,camBlazeLoading=false;
 const camVideo=document.createElement("video");
 camVideo.muted=true;camVideo.playsInline=true;
+
+/* 深度學習人臉模型 BlazeFace（TensorFlow.js，Google 開源）：背光/眼鏡比 Haar 穩定 */
+function loadBlazeFace(){
+  if(camBlaze||camBlazeLoading)return;camBlazeLoading=true;
+  const loadScript=src=>new Promise((res,rej)=>{
+    const sc=document.createElement("script");sc.src=src;
+    sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+  loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js")
+    .then(()=>loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"))
+    .then(()=>blazeface.load())
+    .then(model=>{camBlaze=model;
+      $("cam-status").textContent="深度學習人臉模型 BlazeFace 已載入，臉部框選/馬賽克偵測中。";})
+    .catch(()=>{camBlazeLoading=false;});}
 function camLoop(){
   if(!camStream)return;
   const cv=$("cam-canvas"),ctx=cv.getContext("2d");
@@ -1962,8 +1975,15 @@ function camLoop(){
   if(eff==="face"||eff==="mosaic"){
     const now=performance.now();
     if(now-camLastDetect>700){camLastDetect=now;
-      // 優先用瀏覽器內建 FaceDetector（Chrome），背光/眼鏡也較穩；不支援才用 Haar
-      if(window.FaceDetector){
+      // 優先用深度學習模型 BlazeFace，其次瀏覽器 FaceDetector，最後 Haar 備援
+      loadBlazeFace();
+      if(camBlaze){
+        camBlaze.estimateFaces(camVideo,false).then(faces=>{
+          const sx=cv.width/camVideo.videoWidth,sy=cv.height/camVideo.videoHeight;
+          camBoxes=faces.map(f=>({x:f.topLeft[0]*sx,y:f.topLeft[1]*sy,
+            w:(f.bottomRight[0]-f.topLeft[0])*sx,h:(f.bottomRight[1]-f.topLeft[1])*sy}));
+        }).catch(()=>{});
+      }else if(window.FaceDetector){
         if(!camFaceDetector)camFaceDetector=new FaceDetector({fastMode:true,maxDetectedFaces:10});
         camFaceDetector.detect(camVideo).then(faces=>{
           const sx=cv.width/camVideo.videoWidth,sy=cv.height/camVideo.videoHeight;
