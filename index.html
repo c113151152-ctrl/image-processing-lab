@@ -167,6 +167,7 @@ function searchWebImages(q,container,onPick){
       for(const item of data.results){
         const fig=document.createElement("figure");
         const im=document.createElement("img");
+        im.onerror=()=>fig.remove();
         im.src=item.thumbnail;im.alt=item.title||"";
         im.title=(item.title||"")+"（"+(item.license||"").toUpperCase()+"，點選使用）";
         const cap=document.createElement("figcaption");
