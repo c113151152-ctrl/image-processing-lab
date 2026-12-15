@@ -47,9 +47,26 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
 .k-cell{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;padding:0;border-radius:6px;font-family:monospace;color:#e8eefc;overflow:hidden;box-sizing:border-box}
 .k-zoom{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .k-zoom button{padding:5px 11px;font-size:13.5px}
-.snaps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.snap{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:8px}.snap img{width:100%;border-radius:7px;cursor:zoom-in}
-.snap .t{font-size:12.5px;color:var(--muted);margin:6px 0;word-break:break-all}.snap button{padding:4px 7px;font-size:12.5px;margin:2px 2px 0 0}
+#snap-toggle{position:fixed;right:16px;bottom:16px;z-index:60;border-radius:999px;padding:11px 18px;font-weight:700;background:linear-gradient(90deg,#0d9488,#0284c7);color:#fff;border:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#snap-window{position:fixed;right:16px;bottom:70px;z-index:59;width:min(430px,94vw);max-height:76vh;display:none;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);overflow:hidden}
+#snap-window.open{display:flex}
+#snap-window .sw-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
+#snap-window .sw-head b{font-size:16px}
+#snap-window .sw-body{overflow:auto;padding:4px 14px 14px}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{margin-left:17px;padding-left:14px;border-left:2px solid var(--line)}
+.tree li{position:relative;margin:6px 0}
+.tree ul>li::before{content:"";position:absolute;left:-14px;top:26px;width:12px;border-top:2px solid var(--line)}
+.tnode{display:flex;gap:9px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:7px}
+.tnode.cur{border-color:#2dd4bf;box-shadow:0 0 0 1px #2dd4bf inset}
+.tnode img{width:62px;height:48px;object-fit:cover;border-radius:7px;cursor:zoom-in;flex:none;background:#05080f}
+.tnode .info{min-width:0;flex:1}
+.tnode .t{font-size:13px;font-weight:700;word-break:break-all}
+.tnode .flow{font-size:12px;color:var(--muted);word-break:break-all;margin:2px 0}
+.tnode button{padding:3px 7px;font-size:12px;margin:2px 2px 0 0}
+.tnode .tog{flex:none;align-self:flex-start;padding:2px 7px}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:5px;background:#134e4a;color:#5eead4;vertical-align:1px}
+.badge.res{background:#1e3a5f;color:#7dd3fc}
 .empty{color:var(--muted);text-align:center;padding:18px;border:1px dashed var(--line);border-radius:11px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.sticky{top:8px}canvas.view{max-height:30vh}}
 </style>
@@ -77,7 +94,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button id="snapshot-btn">📌 暫存目前結果</button>
       <button id="use-result-btn">以結果為新原圖</button>
     </div>
-    <p class="hint">「下載結果 PNG」把處理結果存成檔案；「暫存目前結果」保存結果與流程，之後可回到該狀態；「以結果為新原圖」把結果變成新的原始影像並清空流程重新開始（目前狀態會自動暫存）。</p>
+    <p class="hint">「下載結果 PNG」把處理結果存成檔案；「暫存目前結果」把結果存進右下角「🌳 暫存樹」小視窗，以樹狀記錄它由哪張圖、經什麼流程製成，之後可回到該狀態；「以結果為新原圖」把結果變成新的原始影像並清空流程重新開始（目前狀態會自動暫存）。</p>
   </section>
 </div>
 <div>
@@ -124,17 +141,20 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
     <div id="pipeline"></div>
   </section>
   <details class="panel" id="kernel-panel" style="display:none"><summary>各步驟 Kernel（捲積權重，點此展開查看；滑鼠移到色塊顯示該點權重）</summary><div id="kernel-box" class="kernel"></div></details>
-  <section class="panel">
-    <h2><span class="n">4</span>暫存的處理結果</h2>
-    <p class="hint">點暫存縮圖可放大查看；「回到此處理」還原當時的原圖與完整流程繼續調整，「設為新原圖」以該結果重新開始（清空流程），「下載」存成 PNG，「刪除」移除該暫存。</p>
-    <div id="snapshots" class="snaps"></div>
-  </section>
   <details class="panel"><summary>原理說明（點此展開，依處理流程順序說明每一步的原理與效果）</summary><div id="explain" class="explain"></div></details>
   <details class="panel"><summary>灰階直方圖（點此展開，查看處理結果的灰階分布）</summary>
     <canvas id="hist" width="640" height="220" style="width:100%"></canvas>
     <p class="hint">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量（平方根縮放顯示，避免高峰遮住其他分布）。</p>
   </details>
 </div>
+</div>
+<button id="snap-toggle" title="開啟/關閉暫存樹小視窗：以樹狀查看每張暫存圖由哪張圖、經什麼流程製成，又製成了哪些圖">🌳 暫存樹（0）</button>
+<div id="snap-window" role="dialog" aria-label="暫存的處理結果（樹狀）">
+  <div class="sw-head"><b>🌳 暫存的處理結果（樹狀血緣）</b><button id="snap-close" title="關閉小視窗（暫存不會消失）">✕ 關閉</button></div>
+  <div class="sw-body">
+    <p class="hint">樹根是原始圖，往下是它製成的結果，再往下是以該結果為新原圖製成的圖；同層是同一張圖的不同分支。點縮圖放大；「回到此處理」還原當時原圖＋流程，「設為新原圖」以該圖重新開始，「刪除」只刪該節點、其子圖改掛到它的上一層（不會跟著消失）。上限 60 個節點（樹狀記錄需保留血緣，超過時移除最舊的葉節點）。</p>
+    <div id="snapshots"></div>
+  </div>
 </div>
 <script>
 "use strict";
@@ -1788,7 +1808,7 @@ function setSource(img,name){
       out.data.set(img.data.subarray((sy*img.width+sx)*4,(sy*img.width+sx)*4+4),(y*w+x)*4);}
     srcImg=out;
   }else srcImg=cloneImg(img);
-  srcName=name;srcChannels=3;process();
+  srcName=name;srcChannels=3;curSrcNodeId=null;process();renderSnapshots();
 }
 /* 範例圖（程式繪製） */
 function makeSample(kind){
@@ -1856,10 +1876,11 @@ function makeSample(kind){
   const id=x.getImageData(0,0,800,500);
   return{data:new Uint8ClampedArray(id.data),width:800,height:500};
 }
-/* 暫存結果：保存結果圖＋當時原圖＋完整流程，可回到該處理繼續調整 */
-const snapshots=[];let snapSeq=0;
+/* 暫存樹：節點記錄父子血緣——根=原始圖，子=由父圖經流程製成的結果 */
+const snapshots=[];let snapSeq=0,curSrcNodeId=null;
+const SNAP_MAX=60;
 const chainLabel=()=>{const n=pipeline.filter(l=>l.enabled).map(l=>TECH[l.mode].name);
-  return n.length?n.join(" → "):"原圖";};
+  return n.length?n.join(" → "):"原圖（未處理）";};
 function imgToDataUrl(img){const cv=document.createElement("canvas");
   drawTo(cv,img);return cv.toDataURL("image/png");}
 function dataUrlToImg(url,cb){const im=new Image();
@@ -1869,46 +1890,105 @@ function dataUrlToImg(url,cb){const im=new Image();
     const id=ctx.getImageData(0,0,im.width,im.height);
     cb({data:new Uint8ClampedArray(id.data),width:im.width,height:im.height});};
   im.src=url;}
+const snapById=id=>snapshots.find(n=>n.id===id);
+const snapChildren=id=>snapshots.filter(n=>n.parentId===id);
+function ensureSrcNode(){
+  if(curSrcNodeId&&snapById(curSrcNodeId))return curSrcNodeId;
+  const root={id:++snapSeq,kind:"root",parentId:null,name:srcName,
+    dataUrl:imgToDataUrl(srcImg),channels:srcChannels,srcChannels,collapsed:false};
+  snapshots.push(root);curSrcNodeId=root.id;return root.id;}
+function pruneSnapshots(){
+  while(snapshots.length>SNAP_MAX){
+    const leaf=snapshots.find(n=>n.id!==curSrcNodeId&&!snapChildren(n.id).length);
+    if(!leaf)break;
+    snapshots.splice(snapshots.indexOf(leaf),1);}}
 function saveSnapshot(auto){
-  if(!dstImg)return;
-  const label=(auto?"（自動）":"")+chainLabel();
+  if(!dstImg)return null;
+  const parentId=ensureSrcNode();
   const dataUrl=imgToDataUrl(dstImg);
-  const last=snapshots[snapshots.length-1];
-  if(auto&&last&&last.dataUrl===dataUrl)return;
-  snapshots.push({id:++snapSeq,label,dataUrl,
+  const pipeJson=JSON.stringify(pipeline);
+  const dup=snapshots.find(n=>n.parentId===parentId&&n.dataUrl===dataUrl&&
+    JSON.stringify(n.pipeline||[])===pipeJson);
+  if(dup){renderSnapshots();return dup;}
+  const node={id:++snapSeq,kind:"result",parentId,
+    name:(auto?"（自動）":"")+"結果 #"+(snapSeq),
+    flow:chainLabel(),dataUrl,
     sourceDataUrl:imgToDataUrl(srcImg),sourceName:srcName,
-    pipeline:JSON.parse(JSON.stringify(pipeline)),channels:channelFlow().final,srcChannels});
-  if(snapshots.length>12)snapshots.shift();
-  renderSnapshots();
-}
+    pipeline:JSON.parse(pipeJson),channels:channelFlow().final,srcChannels,collapsed:false};
+  snapshots.push(node);pruneSnapshots();renderSnapshots();
+  return node;}
+function deleteSnapshot(node){
+  // 子圖改掛到被刪節點的上一層，血緣不中斷、不跟著消失
+  for(const c of snapChildren(node.id))c.parentId=node.parentId;
+  snapshots.splice(snapshots.indexOf(node),1);
+  if(curSrcNodeId===node.id)curSrcNodeId=null;
+  renderSnapshots();}
+function isCurrentResult(node){
+  return node.kind==="result"&&node.parentId===curSrcNodeId&&
+    JSON.stringify(node.pipeline||[])===JSON.stringify(pipeline);}
 function renderSnapshots(){
+  $("snap-toggle").textContent="🌳 暫存樹（"+snapshots.length+"）";
   const box=$("snapshots");box.innerHTML="";
   if(!snapshots.length){
-    box.innerHTML='<div class="empty">尚無暫存結果。按「📌 暫存目前結果」保存，或按「以結果為新原圖」自動暫存。</div>';
+    box.innerHTML='<div class="empty">尚無暫存。按「📌 暫存目前結果」保存，或按「以結果為新原圖」自動暫存，之後在這裡以樹狀查看血緣。</div>';
     return;}
-  snapshots.forEach((snap,idx)=>{
-    const card=document.createElement("div");card.className="snap";
-    const im=document.createElement("img");im.src=snap.dataUrl;
-    im.title="點圖放大查看";im.addEventListener("click",()=>window.open(snap.dataUrl,"_blank"));
+  const mk=(label,fn,title)=>{const b=document.createElement("button");
+    b.textContent=label;if(title)b.title=title;b.addEventListener("click",fn);return b;};
+  const build=(node)=>{
+    const li=document.createElement("li");
+    const kids=snapChildren(node.id);
+    const card=document.createElement("div");
+    card.className="tnode"+((node.id===curSrcNodeId||isCurrentResult(node))?" cur":"");
+    if(kids.length){
+      const tog=mk(node.collapsed?"▸":"▾",()=>{node.collapsed=!node.collapsed;renderSnapshots();},
+        node.collapsed?"展開此分支":"收合此分支");
+      tog.className="tog";card.appendChild(tog);}
+    const im=document.createElement("img");im.src=node.dataUrl;
+    im.title="點圖放大查看";im.addEventListener("click",()=>window.open(node.dataUrl,"_blank"));
+    const info=document.createElement("div");info.className="info";
     const t=document.createElement("div");t.className="t";
-    t.textContent="#"+snap.id+" "+snap.label;
-    const mk=(label,fn)=>{const b=document.createElement("button");
-      b.textContent=label;b.addEventListener("click",fn);return b;};
-    card.append(im,t,
-      mk("回到此處理",()=>dataUrlToImg(snap.sourceDataUrl,img=>{
-        srcImg=img;srcName=snap.sourceName;srcChannels=snap.srcChannels||3;
-        pipeline=JSON.parse(JSON.stringify(snap.pipeline));
+    t.textContent=(node.kind==="root"?"🖼 原始圖：":"#"+node.id+" ")+
+      (node.kind==="root"?node.name:node.name);
+    if(node.id===curSrcNodeId){const b=document.createElement("span");
+      b.className="badge";b.textContent="目前原圖";t.appendChild(b);}
+    if(isCurrentResult(node)){const b=document.createElement("span");
+      b.className="badge res";b.textContent="目前結果";t.appendChild(b);}
+    const flow=document.createElement("div");flow.className="flow";
+    const parent=node.parentId?snapById(node.parentId):null;
+    flow.textContent=node.kind==="root"
+      ?"樹根：後續結果都由這張圖製成"+(kids.length?"，已製成 "+kids.length+" 張子圖":"")
+      :"由「"+(parent?(parent.kind==="root"?parent.name:"#"+parent.id+" "+parent.name):node.sourceName)+
+       "」經 "+node.flow+" 製成"+(kids.length?"，又製成了 "+kids.length+" 張子圖":"");
+    info.append(t,flow);
+    if(node.kind==="result")
+      info.appendChild(mk("回到此處理",()=>dataUrlToImg(node.sourceDataUrl,img=>{
+        srcImg=img;srcName=node.sourceName;srcChannels=node.srcChannels||3;
+        curSrcNodeId=node.parentId;
+        pipeline=JSON.parse(JSON.stringify(node.pipeline));
         layerSeq=Math.max(layerSeq,...pipeline.map(l=>l.id),0);
-        renderPipeline();process();})),
-      mk("設為新原圖",()=>{saveSnapshot(true);
-        dataUrlToImg(snap.dataUrl,img=>{
-          srcImg=img;srcName="暫存結果 #"+snap.id;srcChannels=snap.channels||3;pipeline=[];
-          renderPipeline();process();});}),
+        renderPipeline();process();renderSnapshots();}),
+        "還原製成此圖時的原圖與完整流程，繼續調整"));
+    info.append(
+      mk(node.kind==="root"?"設為原圖":"設為新原圖",()=>{
+        if(node.kind==="result")saveSnapshot(true);
+        dataUrlToImg(node.dataUrl,img=>{
+          srcImg=img;srcName=node.kind==="root"?node.name:"暫存結果 #"+node.id;
+          srcChannels=node.channels||3;curSrcNodeId=node.id;pipeline=[];
+          renderPipeline();process();renderSnapshots();});},
+        "以這張圖為原始影像重新開始（清空流程），之後的結果會掛在它之下"),
       mk("下載",()=>{const a=document.createElement("a");
-        a.download="snapshot-"+snap.id+".png";a.href=snap.dataUrl;a.click();}),
-      mk("刪除",()=>{snapshots.splice(idx,1);renderSnapshots();}));
-    box.appendChild(card);
-  });
+        a.download="snapshot-"+node.id+".png";a.href=node.dataUrl;a.click();},"存成 PNG 檔案"),
+      mk("刪除",()=>deleteSnapshot(node),
+        "只刪此節點；它的子圖改掛到上一層，不會跟著消失"));
+    card.append(im,info);li.appendChild(card);
+    if(kids.length&&!node.collapsed){
+      const ul=document.createElement("ul");
+      kids.forEach(k=>ul.appendChild(build(k)));li.appendChild(ul);}
+    return li;};
+  const tree=document.createElement("ul");tree.className="tree";
+  snapshots.filter(n=>!n.parentId||!snapById(n.parentId))
+    .forEach(n=>tree.appendChild(build(n)));
+  box.appendChild(tree);
 }
 /* 事件綁定 */
 function buildTechSelect(){
@@ -2030,12 +2110,16 @@ $("download").addEventListener("click",()=>{
   const a=document.createElement("a");
   a.download="image-processing-result.png";
   a.href=imgToDataUrl(dstImg);a.click();});
-$("snapshot-btn").addEventListener("click",()=>saveSnapshot(false));
+$("snapshot-btn").addEventListener("click",()=>{saveSnapshot(false);
+  $("snap-window").classList.add("open");});
+$("snap-toggle").addEventListener("click",()=>$("snap-window").classList.toggle("open"));
+$("snap-close").addEventListener("click",()=>$("snap-window").classList.remove("open"));
 $("use-result-btn").addEventListener("click",()=>{
   if(!dstImg)return;
-  saveSnapshot(true);
+  const node=saveSnapshot(true);
   srcChannels=channelFlow().final;srcImg=cloneImg(dstImg);srcName="處理結果（新原圖）";pipeline=[];
-  renderPipeline();process();});
+  if(node)curSrcNodeId=node.id;
+  renderPipeline();process();renderSnapshots();});
 $("web-search-btn").addEventListener("click",()=>{
   const q=$("web-q").value.trim();if(!q)return;
   searchWebImages(q,$("web-results"),(im,item)=>{
