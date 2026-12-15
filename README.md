@@ -15,7 +15,7 @@
 - 原生 JavaScript + HTML5 Canvas API（無任何影像處理函式庫，演算法皆自行實作）
 - 捲積（Convolution）與 Kernel 濾波、中值濾波、形態學運算
 - Sobel 與 Canny 邊緣偵測、霍夫變換直線偵測（Hough Transform）
-- Haar-like 特徵響應（積分影像）、膚色分割臉部偵測、Haar cascade 分類器臉部偵測（OpenCV 開源模板）
+- Haar-like 特徵響應（積分影像）、膚色分割臉部偵測、Haar cascade 分類器偵測（OpenCV 開源模板：正面臉／眼睛／微笑）
 - 直方圖等化（Histogram Equalization）、對比／亮度／Gamma、負片與對數轉換
 - 色彩通道（R/G/B 增益調整）、二值化、K-means 色彩量化
 - 傅立葉頻譜、幾何旋轉
@@ -42,7 +42,7 @@
 | 霍夫直線偵測 | 邊緣點在 (θ, ρ) 空間投票，畫出主要直線 | 邊緣閾值、直線數量、最少票數 |
 | Haar 特徵響應 | 積分影像計算 Haar-like 特徵響應圖（非 cascade 分類器） | 特徵類型、特徵大小 |
 | 臉部偵測（膚色分割） | YCbCr 膚色分割 + 連通元件框選（附人像範例圖） | 膚色寬容度、最小臉部面積 |
-| 臉部偵測（Haar 分類器） | OpenCV 開源模板 haarcascade_frontalface_default（24×24、25 級、2913 個弱分類器），多尺度滑動視窗逐級篩選 + 重疊框分群 | 縮放係數、最少鄰居數、最小臉部尺寸 |
+| 臉部偵測（Haar 分類器） | OpenCV 開源模板 frontalface_default／eye／smile（正面臉 24×24、25 級、2913 個弱分類器），多尺度滑動視窗逐級篩選 + 重疊框分群 | 偵測目標、縮放係數、最少鄰居數、最小目標尺寸 |
 | K-means 量化 | RGB 顏色聚類成 K 種代表色 | 群數 K、迭代次數 |
 | 傅立葉 / 頻域濾波 | 256×256 灰階 2D FFT 振幅頻譜（log 顯示）與理想低通／高通濾波 | 模式、截止半徑 |
 | 幾何變換 | 以影像中心旋轉 | 角度 |
