@@ -89,7 +89,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
       <button data-sample="landscape">範例：風景</button><button data-sample="city">範例：城市</button>
       <button data-sample="shapes">範例：幾何圖形</button><button data-sample="portrait">範例：人像</button>
     </div>
-    <div class="hint" style="margin-top:6px">點範例圖即載入為原始影像（取代目前的圖，目前流程保留並重新套用）。</div>
+    <div class="hint" style="margin-top:6px">點範例圖即直接從網路找一張 CC0／公有領域圖片載入為原始影像（人像會挑 Haar 偵測得到臉的；網路失敗才用內建繪製備援），取代目前的圖、流程保留並重新套用。</div>
     <div class="web-search">
       <input id="web-q" type="text" placeholder="輸入關鍵字搜尋網路圖片（英文較多結果）">
       <button id="web-search-btn">搜尋網路圖片</button>
@@ -1795,11 +1795,51 @@ $("expand-all").addEventListener("click",()=>{
   for(const l of pipeline)l.collapsed=false;renderPipeline();});
 $("collapse-all").addEventListener("click",()=>{
   for(const l of pipeline)l.collapsed=true;renderPipeline();});
+/* 預設範例圖：直接從網路找 CC0/公有領域圖片（Openverse），失敗才用程式繪製備援 */
+const SAMPLE_WEB={landscape:["範例：風景（網路 CC0）","mountain landscape nature"],
+  city:["範例：城市（網路 CC0）","city street buildings"],
+  shapes:["範例：幾何圖形（網路 CC0）","geometric pattern shapes"],
+  portrait:["範例：人像（網路 CC0）","portrait face person"]};
+function loadImgEl(url){return new Promise((res,rej)=>{
+  const im=new Image();im.crossOrigin="anonymous";
+  im.onload=()=>res(im);im.onerror=rej;im.src=url;});}
+function imgElToData(im){const scale=Math.min(1,900/Math.max(im.width,im.height));
+  const cv=document.createElement("canvas");
+  cv.width=Math.max(1,Math.round(im.width*scale));
+  cv.height=Math.max(1,Math.round(im.height*scale));
+  const ctx=cv.getContext("2d");ctx.drawImage(im,0,0,cv.width,cv.height);
+  const id=ctx.getImageData(0,0,cv.width,cv.height);
+  return{data:new Uint8ClampedArray(id.data),width:cv.width,height:cv.height};}
+async function loadWebSample(kind,onlyIfUnchanged){
+  const[label,q]=SAMPLE_WEB[kind];
+  try{
+    const resp=await fetch("https://api.openverse.org/v1/images/?q="+
+      encodeURIComponent(q)+"&license=cc0,pdm&page_size=10");
+    const data=await resp.json();
+    const items=(data.results||[]).filter(r=>r.thumbnail)
+      .sort(()=>Math.random()-0.5);
+    let fallback=null;
+    for(const item of items.slice(0,6)){
+      try{
+        const im=await loadImgEl(item.thumbnail);
+        const img=imgElToData(im);
+        if(kind==="portrait"&&!fallback)fallback={img,item};
+        if(kind==="portrait"&&haarFaceBoxes(img,1.1,3,24).length===0)continue;
+        if(onlyIfUnchanged&&srcName!=="範例：風景")return;
+        setSource(img,label+"："+(item.title||"未命名").slice(0,40)+
+          "（"+(item.license||"").toUpperCase()+"）");
+        return;
+      }catch(e){/* 換下一張 */}}
+    if(fallback){ // 人像找不到可偵測臉的，仍用第一張網路圖
+      if(onlyIfUnchanged&&srcName!=="範例：風景")return;
+      setSource(fallback.img,label+"："+(fallback.item.title||"未命名").slice(0,40));
+      return;}
+    throw new Error("no image");
+  }catch(e){
+    if(onlyIfUnchanged&&srcName!=="範例：風景")return;
+    setSource(makeSample(kind),label.replace("（網路 CC0）","")+"（網路載入失敗，內建備援）");}}
 document.querySelectorAll("[data-sample]").forEach(btn=>
-  btn.addEventListener("click",()=>{
-    const names={landscape:"範例：風景",city:"範例：城市",
-      shapes:"範例：幾何圖形",portrait:"範例：人像"};
-    setSource(makeSample(btn.dataset.sample),names[btn.dataset.sample]);}));
+  btn.addEventListener("click",()=>loadWebSample(btn.dataset.sample,false)));
 const drop=$("drop"),fileInput=$("file");
 drop.addEventListener("click",()=>fileInput.click());
 ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{
@@ -1918,6 +1958,7 @@ buildTechSelect();
 renderPipeline();
 renderSnapshots();
 setSource(makeSample("landscape"),"範例：風景");
+loadWebSample("landscape",true);
 </script>
 </body>
 </html>
