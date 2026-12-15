@@ -82,7 +82,7 @@ details.panel summary{cursor:pointer;font-weight:700;font-size:17px}.explain h4{
 <div>
   <section class="panel">
     <h2><span class="n">1</span>選擇影像</h2>
-    <div class="drop" id="drop">點此上傳圖片，或把圖片拖進來<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；長邊超過 900px 會等比例縮小以維持即時運算</span></div>
+    <div class="drop" id="drop">點此上傳圖片、把圖片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint">支援 JPG / PNG，只在你的瀏覽器處理；長邊超過 900px 會等比例縮小以維持即時運算</span></div>
     <input type="file" id="file" accept="image/*" hidden>
     <div class="row">
       <button data-sample="landscape">範例：風景</button><button data-sample="city">範例：城市</button>
@@ -1465,6 +1465,13 @@ drop.addEventListener("drop",e=>{
 fileInput.addEventListener("change",()=>{
   if(fileInput.files[0])loadFile(fileInput.files[0]);
   fileInput.value="";});
+document.addEventListener("paste",e=>{
+  const items=e.clipboardData?[...e.clipboardData.items]:[];
+  const item=items.find(i=>i.type.startsWith("image/"));
+  if(!item)return; // 純文字貼上照常（輸入框等）
+  e.preventDefault();
+  const f=item.getAsFile();if(!f)return;
+  loadFile(new File([f],"剪貼簿貼上圖片.png",{type:f.type}));});
 function loadFile(file){
   if(!file.type.startsWith("image/")){alert("請選擇圖片檔案（JPG / PNG）");return;}
   const im=new Image();
