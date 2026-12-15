@@ -985,7 +985,7 @@ TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",out:3,
   R("block","自適應區塊大小",15,101,2,41,"局部平均窗口，需為奇數；越大越能處理大範圍光照變化。",true),
   R("offset","自適應偏移量",0,40,1,12,"門檻＝區塊平均−偏移；調大只抓更暗的字元、雜訊較少。"),
   R("minH","字元最小高度（px）",6,80,1,14,"小於此高度的元件視為雜訊排除。"),
-  R("maxH","字元最大高度（px）",20,300,1,120,"大於此高度的元件視為背景區塊排除。"),
+  R("maxH","字元最大高度（px）",20,300,1,220,"大於此高度的元件視為背景區塊排除。"),
   R("mergeGap","同列合併間距（px）",5,120,1,40,"同一列字元水平間距在此內合併為同一候選區域；車牌字距大可調大。")],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
    const ii=new Float64Array((w+1)*(h+1));
@@ -1856,7 +1856,7 @@ async function loadWebSample(kind,onlyIfUnchanged){
 /* 各功能專用測試圖：固定選用已驗證預設參數即可正確運作的網路圖片（Wikimedia Commons，授權標示於名稱） */
 const TEST_IMAGES={
  group:["測試圖：合照（三人，臉部偵測/馬賽克）","https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Portrait_photograph_at_bust_length_of_three_Lao_girls_joining_their_palms_for_the_Thai_greeting%2C_front_view%2C_in_Don_Khon%2C_Laos.jpg/960px-Portrait_photograph_at_bust_length_of_three_Lao_girls_joining_their_palms_for_the_Thai_greeting%2C_front_view%2C_in_Don_Khon%2C_Laos.jpg","CC BY-SA 4.0"],
- doc:["測試圖：文件（文件掃描校正）","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Bond_Paper_na_A4_size.jpg/960px-Bond_Paper_na_A4_size.jpg","CC BY-SA 4.0"],
+ doc:["測試圖：文件（文件掃描校正）","https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Document%2C_Letter_from_George_Troup%2C_1818_%28CH_18609889%29.jpg/960px-Document%2C_Letter_from_George_Troup%2C_1818_%28CH_18609889%29.jpg","Public domain"],
  plate:["測試圖：車牌（車牌/文字區域偵測）","https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/DRC_presidential_license_plate.jpg/960px-DRC_presidential_license_plate.jpg","CC BY-SA 4.0"],
  red:["測試圖：紅蘋果（HSV 色彩分割）","https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Red_Apple.jpg/960px-Red_Apple.jpg","CC BY 2.0"],
  product:["測試圖：白底商品（背景移除）","https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Shoe-Norway-Black.jpg/960px-Shoe-Norway-Black.jpg","CC0"],
@@ -1864,7 +1864,12 @@ const TEST_IMAGES={
 async function loadTestImage(key){
   const[label,url,lic]=TEST_IMAGES[key];
   try{const im=await loadImgEl(url);
-    setSource(imgElToData(im),label+"（Wikimedia Commons，"+lic+"）");}
+    const cv=document.createElement("canvas");
+    cv.width=800;cv.height=Math.max(1,Math.round(im.height*800/im.width));
+    cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+    const id=cv.getContext("2d").getImageData(0,0,cv.width,cv.height);
+    setSource({data:new Uint8ClampedArray(id.data),width:cv.width,height:cv.height},
+      label+"（Wikimedia Commons，"+lic+"）");}
   catch(e){alert("測試圖載入失敗，請檢查網路後再試。");}}
 document.querySelectorAll("[data-test]").forEach(btn=>
   btn.addEventListener("click",()=>loadTestImage(btn.dataset.test)));
