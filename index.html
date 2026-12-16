@@ -110,7 +110,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,.drop:focus-visibl
       <input id="video-seek" type="range" aria-label="影片播放進度" min="0" max="1000" value="0" style="flex:1" title="拖曳調整影片播放進度">
       <span class="hint" id="video-time">0:00 / 0:00</span>
     </div>
-    <div class="hint" id="live-status" style="margin-bottom:8px">輸入來源：靜態圖片(右側上傳/圖庫/貼上)、影片、即時影像(攝影機)。開啟攝影機或上傳影片後，畫面在左側原始影像框、流程即時處理每一幀顯示在左側面板的處理結果框，調整參數立即反映。即時處理解析度寬上限 480px、負載高時自動降至 320px(擷取的靜態圖也是此解析度)；影片播完會自動循環重播(loop)；臉部模型 BlazeFace 經 CDN 載入(需網路，頁面閒置時背景預載，失敗退回 Haar)；再按「關閉攝影機」會停止攝影機串流(瀏覽器攝影機指示燈熄滅)，畫面停在最後一幀。</div>
+    <div class="hint" id="live-status" style="margin-bottom:4px">輸入來源：靜態圖片、影片、即時影像(攝影機)</div>
+    <div class="hint" data-desc-label="說明：輸入來源與即時處理" style="margin-bottom:8px">輸入來源：靜態圖片(右側上傳/圖庫/貼上)、影片、即時影像(攝影機)。開啟攝影機或上傳影片後，畫面在左側原始影像框、流程即時處理每一幀顯示在左側面板的處理結果框，調整參數立即反映。即時處理解析度寬上限 480px、負載高時自動降至 320px(擷取的靜態圖也是此解析度)；影片播完會自動循環重播(loop)；臉部模型 BlazeFace 經 CDN 載入(需網路，頁面閒置時背景預載，失敗退回 Haar)；再按「關閉攝影機」會停止攝影機串流(瀏覽器攝影機指示燈熄滅)，畫面停在最後一幀。</div>
     <div class="compare">
       <div><h3>原始影像 <span id="src-name">範例：風景</span></h3><canvas class="view" id="src" role="img" aria-label="原始影像"></canvas></div>
       <div><h3>處理結果 <span id="dst-name">—</span></h3><canvas class="view" id="dst" role="img" aria-label="處理結果影像"></canvas></div>
@@ -1642,7 +1643,7 @@ function parenWrap(el){ // ()整項不拆行：放不下整項下移，超過整
         const sp=document.createElement("span");sp.className="paren";sp.textContent=m[0];frag.append(sp);
         rest=rest.slice(m.index+m[0].length);}
       node.replaceChild(frag,ch);}
-    else if(ch.nodeType===1&&!ch.classList.contains("paren"))walk(ch);}};
+    else if(ch.nodeType===1&&!ch.classList.contains("paren")&&!["SELECT","OPTION","TEXTAREA","SCRIPT","STYLE","INPUT"].includes(ch.tagName))walk(ch);}};
   walk(el);}
 function descWrap(el,key,label){
   parenWrap(el);
@@ -1684,6 +1685,7 @@ document.querySelectorAll(".hint").forEach(el=>{
 document.querySelectorAll(".desc").forEach((el,i)=>{
   const parent=el.parentNode,next=el.nextSibling;
   parent.insertBefore(descWrap(el,"static-"+i,el.dataset.descLabel),next);});
+parenWrap(document.body);
 let layerSeq=0;
 const defaultParams=mode=>Object.fromEntries(TECH[mode].params.map(d=>[d.k,d.def]));
 /* 舊版流程遷移：原膚色分割(face)/Haar 分類器(haarface)/臉部馬賽克(mosaic)
@@ -1943,7 +1945,8 @@ function switchSelect(layer,key,newVal){
   // 浮水印不透明度意義不隨排列改變、不分開記憶；為 0(看不見)時切換排列調為常用值
   if(layer.mode==="watermark"&&key==="layout"&&old!==newVal&&p.opacity===0)p.opacity=0.35;
 }
-function renderPipeline(){
+function renderPipeline(){const _r=renderPipelineInner();parenWrap(document.body);return _r;}
+function renderPipelineInner(){
   const box=$("pipeline");box.innerHTML="";
   if(!pipeline.length){
     box.innerHTML='<div class="empty">目前沒有處理步驟，左側顯示原圖。<br>從上方下拉選單點選技術，就會直接加入流程。</div>';
