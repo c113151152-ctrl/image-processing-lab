@@ -108,7 +108,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
       <input id="video-seek" type="range" min="0" max="1000" value="0" style="flex:1" title="拖曳調整影片播放進度">
       <span class="hint" id="video-time">0:00 / 0:00</span>
     </div>
-    <div class="hint" id="live-status" style="margin-bottom:8px">輸入來源：靜態圖片（右側上傳/圖庫/貼上）、影片、即時影像（攝影機）。開啟攝影機或上傳影片後，畫面在左側原始影像框、流程即時處理每一幀顯示在右側結果框，調整參數立即反映。</div>
+    <div class="hint" id="live-status" style="margin-bottom:8px">輸入來源：靜態圖片（右側上傳/圖庫/貼上）、影片、即時影像（攝影機）。開啟攝影機或上傳影片後，畫面在左側原始影像框、流程即時處理每一幀顯示在左側面板的處理結果框，調整參數立即反映。</div>
     <div class="compare">
       <div><h3>原始影像 <span id="src-name">範例：風景</span></h3><canvas class="view" id="src"></canvas></div>
       <div><h3>處理結果 <span id="dst-name">—</span></h3><canvas class="view" id="dst"></canvas></div>
@@ -134,10 +134,10 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 <div>
   <section class="panel">
     <h2><span class="n">1</span>選擇影像</h2>
-    <div class="drop" id="drop">點此上傳圖片或影片、把圖片/影片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint" data-desc-label="說明：上傳／拖曳／貼上操作">支援 JPG / PNG，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
+    <div class="drop" id="drop">點此上傳圖片或影片、把圖片/影片拖進來，或按 Ctrl+V 貼上複製的圖片<br><span class="hint" data-desc-label="說明：上傳／拖曳／貼上操作">支援圖片（JPG / PNG 等）與影片（MP4 / WebM 等），只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
     <input type="file" id="file" accept="image/*,video/*" hidden>
     <button id="gallery-toggle" class="tech-toggle" style="margin-top:10px">🖼 點選範例／測試圖 ▾</button><div id="gallery" class="tech-list"></div>
-    <div class="hint" data-desc-label="說明：圖庫選單操作" style="margin-top:6px">固定圖庫（全部內建於程式、不連網路、數量不設上限）：在選單點選即載入為原始影像，流程保留並重新套用。每張圖已驗證適合功能的預設參數可直接運作；滑鼠停在按鈕上可看用途與來源授權。各功能步驟卡也有「載入適合測試圖」按鈕，不適合的圖（如無文字圖用文字偵測）會拒判說明、不硬套效果。</div>
+    <div class="hint" data-desc-label="說明：圖庫選單操作" style="margin-top:6px">固定圖庫（全部內建於程式、不連網路、數量不設上限）：在選單點選即載入為原始影像，流程保留並重新套用。每張圖已驗證適合功能的預設參數可直接運作；點每張圖旁「說明：圖名用途」可看用途與來源授權。各功能步驟卡也有「載入適合測試圖」按鈕，不適合的圖（如無文字圖用文字偵測）會拒判說明、不硬套效果。</div>
     <div class="web-search">
       <input id="web-q" type="text" placeholder="輸入關鍵字搜尋網路圖片（英文較多結果）">
       <button id="web-search-btn">搜尋網路圖片</button>
@@ -245,10 +245,10 @@ function filterSmallBoxes(boxes){
    常用 Y=0.299R+0.587G+0.114B；輸出無顏色資訊，資料量變為 1/3。 */
 TECH.gray={name:"灰階轉換",group:"基礎與點運算",test:"landscape",out:1,needsColor:true,
  def:"把 RGB 三通道合併為 1 個亮度通道（0 黑～255 白），變黑白但保留亮暗結構，資料量變為 1/3，常作後續處理的前處理。",
- explain:"彩色影像每像素有 R、G、B 3 個通道；灰階影像只有 1 個亮度通道，8-bit 值域 0（黑）～255（白）共 256 等級，沒有顏色資訊。合併方式：加權平均 Y=0.299R+0.587G+0.114B（人眼對綠色最敏感，為最常用）；平均法 (R+G+B)/3；最大值法取 max(R,G,B) 較亮；最小值法取 min(R,G,B) 較暗；明度法 (max+min)/2。灰階轉換是「三通道合併成一個亮度值」，與色彩通道「調整 RGB 增益使顏色更明顯」不同，所以介面只有轉換方式與亮度增益，不做三個通道的分別調整。輸出以 R=G=B=Y 顯示，但概念上是單通道。",
+ explain:"彩色影像每像素有 R、G、B 3 個通道；灰階影像只有 1 個亮度通道，8-bit 值域 0（黑）～255（白）共 256 等級，沒有顏色資訊。合併方式：加權平均 Y=0.299R+0.587G+0.114B（人眼對綠色最敏感，為最常用）；平均法 (R+G+B)/3；最大值法取 max(R,G,B) 較亮；最小值法取 min(R,G,B) 較暗；中間值法 (max+min)/2。灰階轉換是「三通道合併成一個亮度值」，與色彩通道「調整 RGB 增益使顏色更明顯」不同，所以介面只有轉換方式與亮度增益，不做三個通道的分別調整。輸出以 R=G=B=Y 顯示，但概念上是單通道。",
  params:[
   S("method","轉換方式",["加權平均（0.299R+0.587G+0.114B）","平均法 (R+G+B)/3","最大值法 max(R,G,B)","最小值法 min(R,G,B)","中間值法 (max+min)/2"],0,
-    "加權平均依人眼敏感度（綠色最高）最接近感知亮度；平均法三通道等權；最大值偏亮、最小值偏暗、明度法取最大最小平均。"),
+    "加權平均依人眼敏感度（綠色最高）最接近感知亮度；平均法三通道等權；最大值偏亮、最小值偏暗、中間值法取最大與最小的平均。"),
   R("gain","亮度增益",0.5,1.5,0.001,1,"合併後亮度乘上此倍率：0.5 變暗一半，1.5 提亮但亮部可能截斷為 255。")],
  apply(img,p){const g=new Float32Array(img.width*img.height),d=img.data;
    for(let i=0;i<g.length;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];let y;
@@ -287,12 +287,12 @@ TECH.contrast={name:"對比 / Gamma",group:"基礎與點運算",test:"landscape"
 /* 定義：點運算是逐像素映射 out=f(in)，不看鄰居；負片 f=255-in，
    對數拉開暗部、平方根提亮、平方壓暗、指數強化亮部。 */
 TECH.point={name:"負片 / 對數轉換",group:"基礎與點運算",test:"landscape",out:"same",
- def:"逐像素以同一函數映射灰階值（負片／對數／平方根／平方／指數），不看鄰居。預設對數且強度係數 c=0，不改變原圖；每種類型分別記錄自己的 c：首次切換到某類型 c=1（標準轉換）立即看到效果，調整後切走再切回會恢復該類型記錄的 c，不把同一數值直接帶過去；負片一選即反轉、無不改變的值。",
- explain:"點運算只依像素自身的值查表映射。負片：255−in（逐通道套彩色圖得到互補色，標準負片沒有強度參數）；對數：255·ln(1+c·in)/ln(1+255c) 拉開暗部；平方根型 in^(1/(1+c)) 提亮；平方型 in^(1+c) 壓暗；指數型強化亮部對比。強度係數 c=1 為標準形式（各式已正規化到 0～255），負片不受 c 影響。切換轉換類型時 c 自動調整為 1（標準值），避免停留在 c=0 看不到新類型效果；切換後手動調 c 不受影響。",
+ def:"逐像素以同一函數映射灰階值（負片／對數／平方根／平方／指數），不看鄰居。預設對數且強度係數 c=0，不改變原圖；每種類型分別記錄自己的 c：首次切換到平方根／平方／指數 c=1（標準轉換）立即看到效果，對數的預設 c=0 不改變原圖，調整後切走再切回會恢復該類型記錄的 c，不把同一數值直接帶過去；負片一選即反轉、沒有強度係數。",
+ explain:"點運算只依像素自身的值查表映射。負片：255−in（逐通道套彩色圖得到互補色，標準負片沒有強度參數）；對數：255·ln(1+c·in)/ln(1+255c) 拉開暗部；平方根型 in^(1/(1+c)) 提亮；平方型 in^(1+c) 壓暗；指數型強化亮部對比。強度係數 c=1 為標準形式（各式已正規化到 0～255），負片不受 c 影響。每種類型分別記錄自己的 c：首次切換到平方根／平方／指數 c=1 立即生效，對數預設 c=0 不改變原圖；調整後切走再切回恢復該類型記錄的 c，不把同一數值直接帶過去，負片不受 c 影響。",
  params:[
   S("type","轉換類型",["負片","對數","平方根（提亮）","平方（壓暗）","指數"],1,
-    "負片反轉明暗；對數拉開暗部；平方根提亮；平方壓暗；指數強化亮部對比。每種類型分別記錄自己的強度係數 c：首次切換 c=1 立即生效，調整後切回該類型恢復其記錄值。"),
-  Object.assign(R("strength","強度係數",0,3,0.01,0,"c=0 為不改變原圖（預設，對數／平方根／平方／指數四式在 c→0 時皆趨近恆等映射）；c=1 為標準轉換形式（每種類型分別記錄 c，首次切換到該類型時為 1，之後恢復該類型調整後的值），越大曲線越陡、效果越強。"),{when:p=>p.type!==0})],
+    "負片反轉明暗；對數拉開暗部；平方根提亮；平方壓暗；指數強化亮部對比。每種類型分別記錄自己的強度係數 c：首次切換到平方根／平方／指數 c=1 立即生效、對數 c=0 不改變原圖，調整後切回該類型恢復其記錄值；負片沒有強度係數。"),
+  Object.assign(R("strength","強度係數",0,3,0.01,0,"c=0 為不改變原圖（預設，對數／平方根／平方／指數四式在 c→0 時皆趨近恆等映射）；c=1 為標準轉換形式（每種類型分別記錄 c，首次切換到平方根／平方／指數時為 1、對數為 0，之後恢復該類型調整後的值），越大曲線越陡、效果越強。"),{when:p=>p.type!==0})],
  apply(img,p){const c=p.strength,lut=new Uint8ClampedArray(256);
    for(let v=0;v<256;v++){const x=v/255;let y;
      if(p.type===0)y=1-x;
@@ -338,7 +338,7 @@ TECH.threshold={name:"二值化",group:"基礎與點運算",test:"doc",out:1,
  explain:"全域閾值：灰階 ≥ 閾值輸出 255，否則 0（先以標準權重轉灰階）。自適應：與區塊平均比較，灰階 ≥ 區塊平均−偏移量為白，偏移量越大門檻越低、白區越多，適合光照不均的影像。反轉則黑白互換。",
  params:[
   S("mode","方式",["全域閾值","全域閾值（反轉）","自適應閾值"],0,"全域適合光照均勻；自適應以區塊平均為基準；反轉黑白互換。"),
-  Object.assign(R("value","全域閾值",0,255,1,128,"高於閾值變白、低於變黑；最佳值視直方圖分布（自動法如 Otsu），此處手動調整觀察。"),{when:p=>p.mode<2}),
+  Object.assign(R("value","全域閾值",0,255,1,128,"灰階 ≥ 閾值變白、其餘變黑；最佳值視直方圖分布（自動法如 Otsu），此處手動調整觀察。"),{when:p=>p.mode<2}),
   Object.assign(R("block","自適應區塊大小",3,51,2,15,"自適應門檻的區塊：太小對雜訊敏感，太大接近全域閾值。切換到「自適應閾值」才顯示。",true),{when:p=>p.mode===2}),
   Object.assign(R("offset","自適應偏移量",-50,50,1,0,"門檻＝區塊平均−偏移量；預設 0 即以區塊平均為門檻，正值降低門檻使白區變多，負值使白區變少。"),{when:p=>p.mode===2})],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img),out=new Float32Array(w*h);
@@ -353,7 +353,7 @@ TECH.threshold={name:"二值化",group:"基礎與點運算",test:"doc",out:1,
        out[y*w+x]=gray[y*w+x]>=mean-p.offset?255:0;}}
    let white=0;for(const v of out)if(v===255)white++;
    return{img:imgFromGray(out,w,h),
-     note:"白色像素占 <b>"+(white/(w*h)*100).toFixed(1)+"%</b>（調整區塊大小／偏移量時可由此看出變化）。"};}};
+     note:"白色像素占 <b>"+(white/(w*h)*100).toFixed(1)+"%</b>（"+(p.mode===2?"調整區塊大小／偏移量":"調整全域閾值")+"時可由此看出變化）。"};}};
 /* ---------- 二、捲積與濾波 ---------- */
 /* 捲積定義：輸出像素 = 鄰域像素與 Kernel（權重矩陣）對應相乘後相加；
    邊界以複製邊緣像素處理（replicate）。 */
@@ -438,10 +438,10 @@ TECH.median={name:"中值濾波",group:"捲積與濾波",test:"noise",out:"same"
 /* 定義：形態學以結構元素探測形狀；灰階侵蝕取窗口最小值、膨脹取最大值，
    開運算=先侵蝕後膨脹（去小亮點）、閉運算=先膨脹後侵蝕（填小黑洞）、梯度=膨脹-侵蝕。 */
 TECH.morph={name:"形態學",group:"捲積與濾波",test:"doc",out:1,
- def:"先轉灰階，以方形結構元素做侵蝕（取最小）／膨脹（取最大）及其組合。預設結構元素大小 1、迭代次數 0，只轉灰階、不做形態學改變；調大大小並把迭代調到 1 以上才生效（形態梯度在大小 1 時為全黑；首次切換運算類型用大小 3、迭代 1）。",
+ def:"先轉灰階，以方形結構元素做侵蝕（取最小）／膨脹（取最大）及其組合。預設結構元素大小 1、迭代次數 0，只轉灰階、不做形態學改變；調大大小並把迭代調到 1 以上才生效（形態梯度需大小大於 1 且迭代至少 1，否則全黑；首次切換到其他運算類型用大小 3、迭代 1）。",
  explain:"灰階形態學：侵蝕取結構元素覆蓋範圍的最小值（亮區縮小）、膨脹取最大值（亮區擴大）。開運算先侵蝕後膨脹，去掉小亮點；閉運算先膨脹後侵蝕，填補小黑洞；形態梯度＝膨脹−侵蝕，擷取輪廓。結構元素為方形（限制：無法用圓形等形狀），假設亮區為前景，典型用法是二值化後清理遮罩；梯度輸出黑底亮輪廓。輸出單通道。",
  params:[
-  S("type","運算類型",["侵蝕","膨脹","開運算","閉運算","形態梯度"],0,"侵蝕縮小亮區、膨脹擴大、開運算去小亮點、閉運算填小黑洞、梯度擷取輪廓。每種運算分別記錄結構元素大小與迭代次數：首次切換大小 3、迭代 1，調整後切回恢復該運算記錄值。"),
+  S("type","運算類型",["侵蝕","膨脹","開運算","閉運算","形態梯度"],0,"侵蝕縮小亮區、膨脹擴大、開運算去小亮點、閉運算填小黑洞、梯度擷取輪廓。每種運算分別記錄結構元素大小與迭代次數：首次切換到其他運算大小 3、迭代 1，調整後切回恢復該運算記錄值。"),
   R("size","結構元素大小",1,15,2,1,"1 為不做形態學改變（預設，僅轉灰階）；方形結構元素越大侵蝕／膨脹越強、運算量越大。",true),
   R("iterations","迭代次數",0,5,1,0,"侵蝕／膨脹各重複此多次（開運算＝侵蝕×n 後膨脹×n），0 為不處理（僅轉灰階）；等效更大的結構元素但更慢。")],
  apply(img,p){const w=img.width,h=img.height,r=(p.size-1)/2;
@@ -471,11 +471,11 @@ function sobelGrad(gray,w,h){const mag=new Float32Array(w*h),ang=new Float32Arra
     mag[y*w+x]=Math.hypot(gx,gy)/4;ang[y*w+x]=Math.atan2(gy,gx);}
   return{mag,ang};}
 TECH.sobel={name:"Sobel 邊緣偵測",group:"邊緣與偵測",test:"shapes",out:1,
- def:"以 Sobel Kernel 求梯度大小，超過閾值顯示為邊緣（二值化輸出，單通道，邊緣較粗）。",
+ def:"以 Sobel Kernel 求梯度大小，達到閾值顯示為邊緣（二值化輸出，單通道，邊緣較粗）。",
  explain:"先轉灰階，Gx Kernel 反應垂直邊緣、Gy 反應水平邊緣，梯度大小 |G|=√(Gx²+Gy²)/4（除以 4 正規化到約 0～255 尺度）。|G|×強度 ≥ 閾值的像素顯示為白邊（只看有無邊緣、不顯示強弱，且未細化，邊緣比 Canny 粗）。",
  params:[
-  R("strength","梯度強度",0,4,0.01,1,"梯度倍率，0 為全黑、1 為原始梯度（已除以 4）；放大可讓弱邊緣超過閾值。"),
-  R("value","閾值",1,255,1,40,"以正規化梯度 |G|/4 為尺度：1 保留幾乎所有梯度（含雜訊），255 只剩最強邊緣；典型 30～80。"),
+  R("strength","梯度強度",0,4,0.01,1,"梯度倍率，0 為沒有邊緣（白邊黑底時全黑、黑邊白底時全白）、1 為原始梯度（已除以 4）；放大可讓弱邊緣達到閾值。"),
+  R("value","閾值",1,255,1,40,"以梯度大小（已除以 4 正規化）為尺度：1 保留幾乎所有梯度（含雜訊），255 只剩最強邊緣；典型 30～80。"),
   S("invert","顯示方式",["白邊黑底","黑邊白底"],0,"白邊黑底適合後續偵測（如霍夫）；黑邊白底接近素描效果。")],
  apply(img,p){const{mag}=sobelGrad(grayOf(img),img.width,img.height);
    const out=mag.map(v=>{const e=v*p.strength>=p.value?255:0;return p.invert?255-e:e;});
@@ -484,10 +484,10 @@ TECH.sobel={name:"Sobel 邊緣偵測",group:"邊緣與偵測",test:"shapes",out:
 /* Canny 定義：高斯平滑 → 梯度 → 非極大值抑制（沿梯度方向只留局部最大）
    → 雙閾值遲滯（強邊緣直接保留，弱邊緣須與強邊緣連通才保留）。 */
 TECH.canny={name:"Canny 邊緣偵測",group:"邊緣與偵測",test:"city",out:1,
- def:"高斯平滑→梯度→非極大值抑制→雙閾值遲滯，得到細邊緣二值圖（單通道）。",
- explain:"四步驟：(1) 高斯平滑去雜訊（Kernel 隨 Sigma 放大，半徑約 3σ）；(2) Sobel 梯度（尺度同 Sobel，除以 4）；(3) 非極大值抑制把邊緣細化為 1 像素寬；(4) 雙閾值遲滯：≥高閾值為強邊緣，低閾值（＝高閾值×比例）到高閾值之間的弱邊緣須與強邊緣連通才保留。",
+ def:"高斯平滑（平滑 Sigma 預設 0、不平滑，調大才平滑）→梯度→非極大值抑制→雙閾值遲滯，得到細邊緣二值圖（單通道）。",
+ explain:"四步驟：(1) 高斯平滑去雜訊（平滑 Sigma 預設 0 為不平滑，調大後 Kernel 隨 Sigma 放大、半徑約 3σ）；(2) Sobel 梯度（尺度同 Sobel，除以 4）；(3) 非極大值抑制把邊緣細化為 1 像素寬；(4) 雙閾值遲滯：≥高閾值為強邊緣，低閾值（＝高閾值×比例）到高閾值之間的弱邊緣須與強邊緣連通才保留。",
  params:[
-  R("high","高閾值",5,255,1,30,"以正規化梯度 |G|/4 為尺度，≥此值為強邊緣；太低雜訊邊緣變多，太高漏弱邊緣，典型 30～100。"),
+  R("high","高閾值",5,255,1,30,"以梯度大小（已除以 4 正規化）為尺度，≥此值為強邊緣；太低雜訊邊緣變多，太高漏弱邊緣，典型 30～100。"),
   R("ratio","低閾值比例",0.05,0.95,0.01,0.4,"低閾值＝高閾值×此比例，典型 0.4～0.5；接近 0 保留大量弱邊緣與雜訊，接近 1 遲滯消失、邊緣易斷。"),
   R("sigma","平滑 Sigma",0,2,0.01,0,"偵測前平滑：0 為不平滑、直接偵測；越大去雜訊越強，但邊緣位置越模糊、細邊緣可能消失。")],
  apply(img,p){const w=img.width,h=img.height;
@@ -522,7 +522,7 @@ TECH.hough={name:"霍夫直線偵測",group:"邊緣與偵測",test:"shapes",out:
  def:"邊緣點在 (ρ,θ) 參數空間投票找直線（斷裂的直線也能偵測），紅線疊回原圖。",
  explain:"直線以 ρ=x·cosθ+y·sinθ 表示（θ 每 1° 一格）。本程式先把影像縮到寬 ≤420 以加速投票；邊緣點取 Sobel 梯度 ≥ 邊緣閾值者，若輸入已是近二值的邊緣圖（亮像素占少數）則直接取亮像素為邊緣點（此時邊緣閾值不作用，結果說明會註明）。峰值附近做抑制避免同一條線重複偵測，票數 ≥ 最少票數才畫出；畫的是整條無限延伸的直線，不是線段。常用於找建築邊線、道路、文件邊框。",
  params:[
-  R("edge","邊緣閾值",5,220,1,45,"以正規化 Sobel 梯度 |G|/4 為尺度；太低邊緣點過多、投票雜訊大，太高直線可能斷裂。"),
+  R("edge","邊緣閾值",5,220,1,45,"以 Sobel 梯度大小（已除以 4 正規化）為尺度；太低邊緣點過多、投票雜訊大，太高直線可能斷裂。"),
   R("lines","直線數量",0,40,1,12,"只保留票數最高的主要直線，避免畫面被線條塞滿；0 為不畫線、結果等於原圖。"),
   R("votes","最少票數",5,300,1,18,"票數以縮小後影像（寬 ≤420）的像素計；太低偵測出雜訊直線，太高找不到主要直線。直線數量上限先到時，調低票數不會增加線條，需同時調高直線數量。")],
  apply(img,p){const scale=Math.min(1,420/img.width);
@@ -562,7 +562,7 @@ TECH.hough={name:"霍夫直線偵測",group:"邊緣與偵測",test:"shapes",out:
      for(let u=-diag;u<=diag;u++){
        const x=Math.round((r*c-u*s)/scale),y=Math.round((r*s+u*c)/scale);
        if(x>=0&&y>=0&&x<W&&y<H)plot(x,y);}}
-   return{img:out,note:"偵測到 <b>"+chosen.length+" 條</b>主要直線（邊緣點 "+pts.length+" 個"+(isEdgeMap?"，輸入判定為邊緣圖、直接取亮像素，邊緣閾值未作用":"")+"）。"};}};
+   return{img:out,note:(p.lines===0?"直線數量 0：不畫線，結果等於原圖（邊緣點 "+pts.length+" 個）。":"偵測到 <b>"+chosen.length+" 條</b>主要直線（邊緣點 "+pts.length+" 個"+(isEdgeMap?"，輸入判定為邊緣圖、直接取亮像素，邊緣閾值未作用":"")+"）。")};}};
 /* Haar 定義：Haar-like 特徵 = 相鄰矩形區域的灰階總和差；
    積分影像讓任意矩形總和可用 4 次查表算出。本程式顯示特徵響應圖，不是分類器。 */
 TECH.haar={name:"Haar 特徵響應",group:"邊緣與偵測",test:"group",out:1,
@@ -798,7 +798,7 @@ function components(mask,w,h){ // 連通元件（4 連通）回傳 bbox 與面�
 /* 臉部馬賽克定義：Haar 偵測臉部 ROI，只對 ROI 做像素化／模糊／黑條遮蔽（隱私保護），其餘不變。 */
 TECH.mosaic={name:"臉部偵測與馬賽克",group:"題目靈感應用",test:"group",out:3,
  def:"Haar（可加 BlazeFace 深度學習模型輔助）偵測臉部 ROI，只對臉部區域像素化／模糊／黑條遮蔽做隱私保護，其餘畫面不變。",
- explain:"先以 OpenCV 開源 Haar 正面臉模板偵測臉框（同臉部偵測分類器），再只處理框內 ROI：像素化把 ROI 切成大色塊取平均、模糊做多次盒狀平均、黑條直接塗黑。擴大比例把框往外放大避免邊緣露出。偵測不到臉時畫面不變並在說明提示。側臉或遮擋可能漏判。",
+ explain:"先偵測臉框（預設 Haar 正面臉模板＋Google 開源 BlazeFace 模型輔助補漏，模型載入失敗或離線時退回僅 Haar；也可選僅 Haar 對照課程方法），再只處理框內 ROI：像素化把 ROI 切成大色塊取平均、模糊做多次盒狀平均、黑條直接塗黑。擴大比例把框往外放大避免邊緣露出。偵測不到臉時畫面不變並在結果說明提示。側臉或遮擋可能漏判。",
  params:[
   S("detector","偵測方式",["Haar＋BlazeFace 模型輔助","僅 Haar 分類器"],0,"模型輔助在背光、戴眼鏡時較不易漏臉（Google 開源 BlazeFace，CDN 載入，失敗自動退回 Haar）；僅 Haar 為課程方法對照，離線也可用。"),
   S("mode","遮蔽方式",["像素化馬賽克","模糊","黑條遮蔽"],0,"像素化保留大致明暗但看不清五官；模糊較柔和；黑條遮蔽最徹底。"),
@@ -807,14 +807,15 @@ TECH.mosaic={name:"臉部偵測與馬賽克",group:"題目靈感應用",test:"gr
   R("minNeighbors","最少鄰居數",0,10,1,3,"分群後群內框數至少達此值才遮蔽；調大減少誤遮，調小減少漏遮。合照 2～10 結果相同，0～1 會多遮誤判區。")],
  apply(img,p){const out=cloneImg(img),w=img.width,h=img.height;
    const haarBoxes=haarFaceBoxes(img,1.1,p.minNeighbors,24);
-   let boxes=haarBoxes,blazeCount=0;
+   let boxes=haarBoxes,blazeCount=0,blazePending=false;
    if(p.detector===0&&typeof blazeBoxesFor==="function"){
      const bb=blazeBoxesFor(img);
+     if(bb===null)blazePending=true;else{
      const iou=(a,b)=>{const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y);
        const x1=Math.min(a.x+a.w,b.x+b.w),y1=Math.min(a.y+a.h,b.y+b.h);
        if(x1<=x0||y1<=y0)return 0;const inter=(x1-x0)*(y1-y0);
        return inter/(a.w*a.h+b.w*b.h-inter);};
-     for(const b of bb)if(!boxes.some(a=>iou(a,b)>0.3)){boxes.push(b);blazeCount++;}}
+     for(const b of bb)if(!boxes.some(a=>iou(a,b)>0.3)){boxes.push(b);blazeCount++;}}}
    for(const b of boxes){
      const ex=b.w*p.expand/100,ey=b.h*p.expand/100;
      const x0=Math.max(0,Math.round(b.x-ex)),y0=Math.max(0,Math.round(b.y-ey));
@@ -840,7 +841,7 @@ TECH.mosaic={name:"臉部偵測與馬賽克",group:"題目靈感應用",test:"gr
        for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
          const i=(y*w+x)*4;out.data[i]=src.data[i];out.data[i+1]=src.data[i+1];out.data[i+2]=src.data[i+2];}}}
    return{img:out,note:boxes.length?"臉部馬賽克：遮蔽 <b>"+boxes.length+" 張臉</b>（Haar "+haarBoxes.length+" 張"+
-       (p.detector===0?"＋BlazeFace 補 "+blazeCount+" 張":"，僅 Haar")+"，ROI 隱私遮蔽）。"
+       (p.detector===0?(blazePending?"＋BlazeFace 載入中，稍後自動補偵測":(typeof camBlazeFailed!=="undefined"&&camBlazeFailed)?"，BlazeFace 載入失敗、已退回 Haar":"＋BlazeFace 補 "+blazeCount+" 張"):"，僅 Haar")+"，ROI 隱私遮蔽）。"
      :"臉部馬賽克：未偵測到臉，畫面未遮蔽。可調小最少鄰居數、開啟模型輔助或換正面清楚的照片。"};}};
 /* 文件掃描校正定義：找文件四邊形輪廓，四點透視變換拉正成矩形，再二值化成掃描件。 */
 TECH.docscan={name:"文件掃描校正",group:"題目靈感應用",test:"doc",out:3,
@@ -908,18 +909,18 @@ TECH.docscan={name:"文件掃描校正",group:"題目靈感應用",test:"doc",ou
        const v=g>p.thresh?255:0;out.data[idx]=out.data[idx+1]=out.data[idx+2]=v;}}
    const fullFrame=quad[0][0]<=2&&quad[0][1]<=2&&quad[2][0]>=w-3&&quad[2][1]>=h-3;
    return{img:out,note:"文件掃描校正：四角 "+quad.map(q=>"("+Math.round(q[0])+","+Math.round(q[1])+")").join(" ")+
-     " 已透視拉正。"+(fullFrame&&p.mode===0?"文件貼滿畫面，四角即畫面四角，拉正後維持原構圖、主要差異在二值化掃描。":"")+
-     "若四角不準，改「手動內縮比例」調整。"};}};
+     " 已透視拉正。"+(fullFrame&&p.mode===0?"文件貼滿畫面，四角即畫面四角，拉正後維持原構圖"+(p.outMode===2?"、主要差異在二值化掃描。":p.outMode===1?"、主要差異在轉灰階。":"、彩色輸出幾乎與原圖相同。"):"")+
+     (p.mode===0?"若四角不準，改「手動內縮比例」調整。":"手動內縮模式：調整內縮比例改變四角。")};}};
 /* HSV 色彩分割定義：轉 HSV 後以 inRange 取色相範圍遮罩，形態學開閉去雜訊補洞。 */
 TECH.hsvseg={name:"HSV 色彩分割",group:"題目靈感應用",test:"red",out:3,needsColor:true,
- def:"轉 HSV 色彩空間，以 inRange 取指定色相範圍做遮罩，再用形態學開閉運算去雜訊補洞。",
- explain:"HSV 把顏色拆成色相 H（0～179，OpenCV 尺度）、飽和度 S、明度 V；inRange 保留 H 在範圍內且 S、V 高於下限的像素。H 下限大於上限時表示跨越 0 的紅色範圍。開運算（先侵蝕後膨脹）去小雜點，閉運算（先膨脹後侵蝕）補小洞。預設抓紅色。",
+ def:"轉 HSV 色彩空間，以 inRange 取指定色相範圍做遮罩，可再用形態學開閉運算去雜訊補洞（迭代預設 0、不做後處理，調大才生效）。",
+ explain:"HSV 把顏色拆成色相 H（0～179，OpenCV 尺度）、飽和度 S、明度 V；inRange 保留 H 在範圍內且 S、V 高於下限的像素。H 下限大於上限時表示跨越 0 的紅色範圍。開運算（先侵蝕後膨脹）去小雜點，閉運算（先膨脹後侵蝕）補小洞；迭代次數預設 0 為不做形態學後處理、分割直接生效，調大才去雜訊補洞。預設抓紅色（H 170～10 跨 0）。",
  params:[
   R("hMin","色相 H 下限（0～179）",0,179,1,170,"要抓的顏色下限；下限大於上限＝跨 0 範圍（紅色，如預設 170～10）。"),
   R("hMax","色相 H 上限（0～179）",0,179,1,10,"與下限一起決定顏色範圍，範圍越寬抓越多相近色。"),
   R("sMin","飽和度 S 下限",0,255,1,80,"低於此值太灰白不算該顏色；調高只抓鮮豔的顏色。"),
   R("vMin","明度 V 下限",0,255,1,50,"低於此值太暗不算；調高排除陰影。"),
-  S("morphOp","形態學後處理",["開運算（去雜點）","閉運算（補小洞）","開後閉","不處理"],2,"開運算去小雜點、閉運算補小洞，兩者都做最乾淨。"),
+  S("morphOp","形態學後處理",["開運算（去雜點）","閉運算（補小洞）","開後閉","不處理"],2,"開運算去小雜點、閉運算補小洞，兩者都做最乾淨。每種後處理分別記錄迭代次數：首次切換到其他後處理用 2 次，調整後切回恢復記錄值（預設開後閉迭代 0）。"),
   R("iter","形態學迭代次數",0,5,1,0,"預設 0 為不做形態學後處理（分割本身直接生效）；調大次數去雜訊／補洞越強，但細小目標可能被吃掉。首次切換後處理方式用 2 次。"),
   S("outMode","輸出方式",["保留原色（其餘變黑）","遮罩（白＝抓到）","標示框選"],0,"保留原色看分割結果；遮罩看 inRange 範圍；框選標出每個色塊位置。")],
  apply(img,p){const w=img.width,h=img.height,d=img.data;
@@ -953,7 +954,7 @@ TECH.inpaint={name:"影像修復（Inpainting）",group:"題目靈感應用",tes
   Object.assign(R("tr","指定顏色 R",0,255,1,255,"要修復掉的顏色紅色分量；三通道需一起接近圖中實際顏色，效果看結果說明的標記像素百分比。"),{when:p=>p.target===2}),
   Object.assign(R("tg","指定顏色 G",0,255,1,0,"要修復掉的顏色綠色分量；單獨調一通道只會讓目標色偏離實際顏色、標記範圍縮小，百分比變化即效果。"),{when:p=>p.target===2}),
   Object.assign(R("tb","指定顏色 B",0,255,1,0,"要修復掉的顏色藍色分量；單獨調一通道只會讓目標色偏離實際顏色、標記範圍縮小，百分比變化即效果。"),{when:p=>p.target===2}),
-  R("tol","標記寬容度",5,150,1,40,"與指定顏色越接近越容易被標記；調大修復範圍變大，但可能誤修正常區域。"),
+  R("tol","標記寬容度",5,150,1,40,"亮色刮痕：三通道都高於 255−寬容度才標記；暗色污點：三通道都低於寬容度；指定顏色：與目標色的 RGB 距離小於寬容度。調大標記範圍變大，但可能誤修正常區域。"),
   R("iter","擴散迭代次數",0,300,10,120,"0 為不填補、不改變原圖；次數越多填補越深入大面積受損，細刮痕 60 次左右足夠。")],
  apply(img,p){const w=img.width,h=img.height,out=cloneImg(img),d=img.data;
    const mask=new Uint8Array(w*h);let cnt=0;
@@ -972,7 +973,7 @@ TECH.inpaint={name:"影像修復（Inpainting）",group:"題目靈感應用",tes
          const j=yy*w+xx;for(let c=0;c<3;c++)acc[c]+=prev[j*3+c];n++;}
        if(n)for(let c=0;c<3;c++)cur[i*3+c]=acc[c]/n;}}
    for(let i=0;i<w*h;i++)if(mask[i])for(let c=0;c<3;c++)out.data[i*4+c]=cur[i*3+c];
-   return{img:out,note:"影像修復：標記並填補 <b>"+(cnt/(w*h)*100).toFixed(2)+"%</b> 像素。"+
+   return{img:out,note:"影像修復：標記 <b>"+(cnt/(w*h)*100).toFixed(2)+"%</b> 像素"+(p.iter===0?"，擴散迭代 0 為不填補、不改變原圖，調大迭代才填補。":"並以擴散填補。")+
      (cnt>w*h*0.3?"標記範圍很大，可能誤修正常區域，請調小寬容度。":"")};}};
 /* 去背定義：以影像邊界顏色為背景模型， flood fill 移除相連背景（GrabCut 概念簡化）。 */
 TECH.bgremove={name:"背景移除（去背）",group:"題目靈感應用",test:"product",out:3,
@@ -1250,7 +1251,7 @@ TECH.watermark={name:"可見浮水印",group:"進階應用",test:"city",out:"sam
  explain:"白色文字加陰影、或上傳的圖片（可同時使用），以不透明度 α 與原圖混合。排列方式：平鋪以橫向／縱向間距倍率分別控制密度；指定數量以橫向×縱向個數均勻格狀分布，位置偏移整體移動；單一位置只放一個，位置以影像寬高百分比指定（50%,50% 為中心）。文字大小以影像寬度/14 為基準乘倍率，圖片寬度以影像寬度/4 為基準乘倍率；文字留空且未上傳圖片時使用預設文字「NKUST 數位影像處理」，已上傳圖片時留空則只顯示圖片。陰影使文字實際混合非單一 alpha。",
  params:[
   T("text","浮水印文字","NKUST 數位影像處理","可輸入中英文，與圖片可同時使用；留空且未上傳圖片時使用預設文字，已上傳圖片時留空則只顯示圖片。"),
-  I("img","浮水印圖片（可選）","上傳圖片（logo 等）或搜尋網路 CC0／公有領域圖片，與文字同時平鋪；圖片會縮到長邊 400px 內保存，透明背景 PNG 效果最好。"),
+  I("img","浮水印圖片（可選）","上傳圖片（logo 等）或搜尋網路 CC0／公有領域圖片，與文字同時顯示（依排列方式平鋪／格狀／單一位置）；圖片會縮到長邊 400px 內保存，透明背景 PNG 效果最好。"),
   R("opacity","不透明度",0,1,0.001,0,"0 為完全透明、不改變原圖（預設），調高才顯示浮水印；1 完全不透明，通常取 0.35 左右兼顧可見與不遮擋。文字與圖片共用此值。"),
   R("size","大小倍率",0.3,3,0.01,1,"文字以影像寬度/14、圖片寬度以影像寬度/4 為基準；0.3 低調小圖文，3 醒目大圖文，再大遮住主體。"),
   R("angle","旋轉角度（度）",-360,360,0.1,0,"預設 0 度（水平），附常用角度快速按鈕；常見浮水印方向約 -30 度。",false,true),
@@ -1397,22 +1398,26 @@ const PARAM_TYPES={
  multiplier:{name:"倍率（1＝原始）",why:"以 1 為原始／基準的倍率：1 不改變原圖（預設即 1），小於 1 縮小或減弱、大於 1 放大或加強；上下限取效果仍可辨識、未完全飽和或裁切的範圍。"},
  strength:{name:"強度係數",why:"效果強度係數：依各公式定義，0 或 1 為不改變原圖／標準效果（見各參數效果標示，預設盡量取不改變原圖的值，選擇後必改的功能除外），越大越強，過大會飽和、光暈或誤判；上限取刻意放大的教學範圍，範圍盡量包含不改變原圖的值。"},
  gamma:{name:"Gamma 指數",why:"冪次指數：1 不改變原圖（預設即 1）、<1 提亮暗部、>1 壓暗；0.1 已接近全白、3 已接近全黑，超出此範圍影像幾乎失去層次。"},
- gray:{name:"灰階值／閾值（0～255）",why:"8-bit 灰階尺度 0（黑）～255（白）共 256 等級，閾值、梯度與顏色分量都與像素值同尺度比較。"},
+ gray:{name:"灰階值／閾值（0～255）",why:"8-bit 灰階尺度 0（黑）～255（白）共 256 等級；閾值與顏色分量直接與像素值比較，Sobel／Canny／霍夫的梯度閾值則是梯度大小除以 4 後的正規化尺度（約 0～255）。"},
  shift:{name:"灰階平移量",why:"直接加減像素值的平移量：0 不改變原圖（預設即 0）；範圍足以讓多數像素飽和，再大只剩全黑或全白。"},
- odd:{name:"奇數窗口大小",why:"窗口／Kernel 大小須為奇數才有中心像素對稱對齊，最小間隔 2 保持奇數；1 為單像素窗口、不改變原圖（模糊／中值／形態學預設即 1，調大才生效），越大影響範圍越大、運算越慢。"},
- sigma:{name:"Sigma（標準差）",why:"高斯標準差 σ 控制權重衰減距離（像素）：0 為不平滑、權重全集中在中心、不改變原圖（預設即 0，調大才生效），越大攤越平；Kernel 半徑需約 3σ 才不截斷。"},
+ odd:{name:"奇數窗口大小",why:"窗口／Kernel 大小須為奇數才有中心像素對稱對齊，最小間隔 2 保持奇數；1 為單像素窗口、不改變原圖（高斯模糊／中值／形態學預設即 1，調大才生效；二值化自適應區塊預設 15），越大影響範圍越大、運算越慢。"},
+ sigma:{name:"Sigma（標準差）",why:"高斯標準差 σ 控制權重衰減距離（像素）：0 為不平滑、權重全集中在中心、不改變原圖（預設即 0，調大才生效），越大攤越平；高斯模糊的 Kernel 半徑需約 3σ 才不截斷尾巴，Canny 的平滑 Kernel 會隨 Sigma 自動放大。"},
  angle:{name:"角度（週期性）",why:"0 度不旋轉、不改變原圖（預設即 0）；±360 度涵蓋完整一圈、每 360 度回到原樣，正值順時針；改用圓形旋鈕拖曳調整。"},
- percent:{name:"百分比",why:"以影像尺寸／面積為基準的百分比，換圖自動等比例，不受解析度影響。"},
- pixel:{name:"像素尺寸（px）",why:"直接以影像像素計的尺寸，範圍依目標在測試圖的實際大小設定。"},
- count:{name:"計數（次數／數量）",why:"次數、數量、票數等計數本身為整數，最小間隔 1 是最小的有意義變化；迭代次數 0 為不處理、不改變原圖，範圍盡量包含 0。值不多時改按鈕點選。上限取效果飽和或運算仍即時的範圍。"},
- ratio:{name:"比例（0～1）",why:"0＝無效果／不改變原圖、1＝完全套用，中間值線性混合；預設盡量取 0，選擇後必改的功能（如直方圖等化、浮水印不透明度以外的混合）見各參數效果。"},
+ percent:{name:"百分比",why:"以影像面積、尺寸或位置為基準的百分比（見各參數效果），換圖自動等比例、不受解析度影響；位置百分比可超出 0～100 把目標部分移出畫面。"},
+ pixel:{name:"像素尺寸（px）",why:"直接以影像像素計的尺寸／寬度／半徑（見各參數效果），範圍依目標在測試圖的實際大小設定。"},
+ count:{name:"計數（次數／數量）",why:"次數、數量、票數等計數本身為整數，最小間隔 1 是最小的有意義變化；迭代類 0 為不處理、不改變原圖（中值／形態學／HSV 後處理預設 0），數量類最小為 1（如浮水印橫縱數量、K-means 迭代）。值不多時改按鈕點選。上限取效果飽和或運算仍即時的範圍。"},
+ ratio:{name:"比例（0～1）",why:"0＝無效果／不改變原圖、1＝完全套用，中間值線性混合；浮水印不透明度預設 0，直方圖等化是選擇後必改的功能、等化強度預設 1 直接生效（見各參數效果）。"},
  hue:{name:"HSV 色相（0～179）",why:"OpenCV 色相尺度：色環 360 度壓縮為 0～179，紅約 0／179、綠約 60、藍約 120。"},
  tolerance:{name:"顏色距離寬容度",why:"與目標顏色的距離在此內視為符合；越大抓越多，但誤抓也增加。"},
+ haarSize:{name:"特徵半寬（px）",why:"以視窗半寬計：視窗邊長＝此值×2（預設 7、視窗 14px）；間隔 2 是按鈕點選的代表尺寸，視窗每次增減 4px，太小只反應細紋理、太大反應大面積明暗對比。"},
+ threshRatio:{name:"閾值比例（0～1）",why:"低閾值＝高閾值×此比例：接近 0 遲滯保留大量弱邊緣與雜訊，接近 1 遲滯消失、邊緣易斷；典型 0.4～0.5（預設 0.4）。"},
+ threshShift:{name:"閾值偏移量",why:"加減在門檻上的灰階量：0 即以區塊平均為門檻（預設），正值降低門檻使白區變多、負值使白區變少；±50 已足以大幅改變黑白比例。"},
+ spacing:{name:"間距倍率",why:"相鄰浮水印間距的倍率：平鋪時乘上圖文基準間距，格狀時以預設 1.4 為基準縮放分布範圍；越小越密集（可能重疊）、越大越稀疏。1.4 是預設基準，不是 1。"},
  scanScale:{name:"掃描縮放係數",why:"大於 1 的倍率：每掃完一輪視窗放大此倍率；越接近 1 尺度越密、越不易漏掉目標，但越慢。"},
 };
 const PARAM_FLOAT_NOTE="浮點參數不設最小間隔：直接輸入可細到小數點後 6 位（0.000001）、計算直接使用輸入值不四捨五入；滑桿與調節鈕每格只是方便調整，調節鈕可改選不同位數。";
 const PARAM_INT_NOTE="整數參數最小間隔 1：1 是最小的有意義變化，小於 1 的小數沒有意義；調節鈕可改選較大位數粗調。";
-const PARAM_TYPE_OF={"gray.gain": "multiplier", "channel.gr": "gain", "channel.gg": "gain", "channel.gb": "gain", "contrast.contrast": "strength", "contrast.brightness": "shift", "contrast.gamma": "gamma", "point.strength": "strength", "histeq.blend": "ratio", "threshold.value": "gray", "threshold.block": "odd", "threshold.offset": "shift", "blur.size": "odd", "blur.sigma": "sigma", "sharpen.strength": "strength", "emboss.strength": "strength", "emboss.offset": "gray", "median.size": "odd", "median.iterations": "count", "morph.size": "odd", "morph.iterations": "count", "sobel.strength": "strength", "sobel.value": "gray", "canny.high": "gray", "canny.ratio": "ratio", "canny.sigma": "sigma", "hough.edge": "gray", "hough.lines": "count", "hough.votes": "count", "haar.size": "odd", "face.sensitivity": "strength", "face.minArea": "percent", "haarface.scaleFactor": "scanScale", "haarface.minNeighbors": "count", "haarface.minSize": "pixel", "mosaic.block": "pixel", "mosaic.expand": "percent", "mosaic.minNeighbors": "count", "docscan.inset": "percent", "docscan.thresh": "gray", "hsvseg.hMin": "hue", "hsvseg.hMax": "hue", "hsvseg.sMin": "gray", "hsvseg.vMin": "gray", "hsvseg.iter": "count", "inpaint.tr": "gray", "inpaint.tg": "gray", "inpaint.tb": "gray", "inpaint.tol": "tolerance", "inpaint.iter": "count", "bgremove.tol": "tolerance", "bgremove.feather": "pixel", "kmeans.k": "count", "kmeans.iterations": "count", "fft.radius": "pixel", "rotate.angle": "angle", "rotate.scale": "multiplier", "watermark.opacity": "ratio", "watermark.size": "multiplier", "watermark.angle": "angle", "watermark.spacingX": "multiplier", "watermark.spacingY": "multiplier", "watermark.cols": "count", "watermark.rows": "count", "watermark.posX": "percent", "watermark.posY": "percent"};
+const PARAM_TYPE_OF={"gray.gain": "multiplier", "channel.gr": "gain", "channel.gg": "gain", "channel.gb": "gain", "contrast.contrast": "multiplier", "contrast.brightness": "shift", "contrast.gamma": "gamma", "point.strength": "strength", "histeq.blend": "ratio", "threshold.value": "gray", "threshold.block": "odd", "threshold.offset": "threshShift", "blur.size": "odd", "blur.sigma": "sigma", "sharpen.strength": "strength", "emboss.strength": "strength", "emboss.offset": "gray", "median.size": "odd", "median.iterations": "count", "morph.size": "odd", "morph.iterations": "count", "sobel.strength": "multiplier", "sobel.value": "gray", "canny.high": "gray", "canny.ratio": "threshRatio", "canny.sigma": "sigma", "hough.edge": "gray", "hough.lines": "count", "hough.votes": "count", "haar.size": "haarSize", "face.sensitivity": "multiplier", "face.minArea": "percent", "haarface.scaleFactor": "scanScale", "haarface.minNeighbors": "count", "haarface.minSize": "pixel", "mosaic.block": "pixel", "mosaic.expand": "percent", "mosaic.minNeighbors": "count", "docscan.inset": "percent", "docscan.thresh": "gray", "hsvseg.hMin": "hue", "hsvseg.hMax": "hue", "hsvseg.sMin": "gray", "hsvseg.vMin": "gray", "hsvseg.iter": "count", "inpaint.tr": "gray", "inpaint.tg": "gray", "inpaint.tb": "gray", "inpaint.tol": "tolerance", "inpaint.iter": "count", "bgremove.tol": "tolerance", "bgremove.feather": "pixel", "kmeans.k": "count", "kmeans.iterations": "count", "fft.radius": "pixel", "rotate.angle": "angle", "rotate.scale": "multiplier", "watermark.opacity": "ratio", "watermark.size": "multiplier", "watermark.angle": "angle", "watermark.spacingX": "spacing", "watermark.spacingY": "spacing", "watermark.cols": "count", "watermark.rows": "count", "watermark.posX": "percent", "watermark.posY": "percent"};
 for(const[mode,tech]of Object.entries(TECH))
   for(const def of tech.params||[])
     if(def.kind==="range")def.type=PARAM_TYPE_OF[mode+"."+def.k]||(def.odd?"odd":def.dial?"angle":def.step<1?"strength":"count");
@@ -1437,6 +1442,10 @@ const COMMON_BY_TYPE={
  scanScale:[1.05,1.1,1.2,1.3,1.5],
 };
 const COMMON_OVERRIDE={
+ "contrast.contrast":[0,0.5,1,1.5,2,3],
+ "sobel.strength":[0,0.5,1,2,4],
+ "watermark.spacingX":[0.5,1,1.4,2,3],
+ "watermark.spacingY":[0.5,1,1.4,2,3],
  "threshold.block":[3,7,15,21,31,51],
  "threshold.offset":[-25,-10,0,10,25],
  "face.minArea":[0.5,1,2,5,10,20],
@@ -1492,6 +1501,7 @@ function channelFlow(){
     if(ch===1&&layer.mode==="gray")warning="⚠ 輸入已是單通道灰階，再做灰階轉換時轉換方式不起作用（只有亮度增益有效）。請移除此步，或把它移到彩色步驟之前。";
     else if(ch===1&&layer.mode==="channel")warning="⚠ 輸入已是單通道灰階，已沒有顏色資訊可調整（只會把灰階圖染色）。請移除此步，或把它移到灰階轉換之前。";
     else if(ch===1&&layer.mode==="face")warning="⚠ 輸入已是單通道灰階，膚色資訊已遺失，無法膚色分割。請把此步移到灰階轉換之前。";
+    else if(ch===1&&layer.mode==="hsvseg")warning="⚠ 輸入已是單通道灰階，沒有色相資訊，HSV 色彩分割抓不到顏色。請把此步移到灰階轉換之前。";
     else if(ch===1&&layer.mode==="kmeans")warning="⚠ 輸入是單通道灰階，K-means 只能量化灰階等級，沒有色彩可分群。";
     else if(ch===1&&layer.mode==="histeq"&&layer.params.mode===0)warning="⚠ 輸入是單通道灰階，「RGB 分別等化」與「僅亮度等化（比例縮放）」結果相同。";
     else if(ch===1&&layer.mode==="lsb")warning="⚠ 輸入是單通道灰階，LSB 將三通道同寫以保持單通道，嵌入通道的選擇沒有差別。";
@@ -1980,7 +1990,7 @@ function renderKernel(box,text){
       cell.style.background="rgb("+rgb.join(",")+")";
       cell.style.color=t>0.72?"#10203a":"#e8f6ff";
       const fmt=x=>{if(x===0)return"0";
-        let t=Math.abs(x)<0.01?x.toFixed(5):x.toFixed(3);
+        let t=x.toFixed(5);
         return t.replace(/\.?0+$/,"");};
       const txt=fmt(v),fs=cellW<26?9:cellW<40?10.5:12.5;
       cell.style.fontSize=fs+"px";
@@ -2236,11 +2246,11 @@ function buildTechSelect(){
   const addTech=mode=>{
     list.classList.remove("open");
     if(!mode||!TECH[mode])return;
-    if(pipeline.length>=10){alert("流程最多 10 個步驟，請先移除不需要的步驟。");return;}
     if(channelFlow().final===1&&TECH[mode].needsColor){
       alert("目前流程結果已是單通道灰階，加入「"+TECH[mode].name+"」沒有意義："+
         (mode==="channel"?"灰階圖已沒有顏色資訊可調整。":
          mode==="gray"?"灰階圖再轉灰階，轉換方式不起作用。":
+         mode==="hsvseg"?"灰階圖沒有色相資訊，無法做 HSV 色彩分割。":
          "膚色資訊已遺失，無法膚色分割。")+
         "\n請先移除造成單通道的步驟，或清空流程重新開始。");
       return;}
@@ -2423,8 +2433,9 @@ function blazeBoxesFor(img){
   const n=img.width*img.height;
   for(let i=0;i<64;i++){const idx=Math.floor(i*n/64)*4;
     hash+=img.data[idx]+","+img.data[idx+1]+","+img.data[idx+2]+";";}
+  if(typeof camBlazeFailed!=="undefined"&&camBlazeFailed)return[];
   if(blazeCache.has(hash))return blazeCache.get(hash);
-  blazeCache.set(hash,[]);
+  blazeCache.set(hash,null);
   const run=()=>{if(!camBlaze)return;
     const cv=document.createElement("canvas");cv.width=img.width;cv.height=img.height;
     const ctx=cv.getContext("2d");const id=ctx.createImageData(img.width,img.height);
@@ -2433,7 +2444,7 @@ function blazeBoxesFor(img){
       blazeCache.set(hash,faces.map(f=>({x:f.topLeft[0],y:f.topLeft[1],
         w:f.bottomRight[0]-f.topLeft[0],h:f.bottomRight[1]-f.topLeft[1]})));
       if(!liveMode)scheduleProcess();
-    }).catch(()=>{});};
+    }).catch(()=>{blazeCache.set(hash,[]);});};
   if(camBlaze)run();else{blazePending.push(run);loadBlazeFace();}
   return[];}
 /* 即時臉部步驟：用 BlazeFace 即時框（200ms 解耦偵測）取代逐幀 Haar 掃描，
