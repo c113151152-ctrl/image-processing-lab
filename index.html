@@ -55,7 +55,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 .step-explain summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--accent)}
 .step-explain .explain{color:var(--muted);font-size:13.5px}
 .step-explain .explain p{margin:7px 0}.step-explain .explain ul{margin:4px 0;padding-left:20px}
-.step-note{color:var(--text)}.step-note.useless{color:#f87171;font-weight:700}
+.step-note{color:var(--text);min-height:4.2em}input[type=range].hollow::-webkit-slider-thumb{background:transparent!important;border:3px solid var(--accent);box-sizing:border-box}input[type=range].hollow::-moz-range-thumb{background:transparent!important;border:3px solid var(--accent)}.step-note.useless{color:#f87171;font-weight:700}
 .kernel{overflow:auto;max-height:300px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .k-title{font-weight:700;margin:8px 0 6px}.k-legend{color:var(--muted);font-size:13px;margin-bottom:8px}
 .k-grid{display:grid;gap:3px;width:max-content}
@@ -1952,6 +1952,22 @@ const COMMON_OVERRIDE={
  "watermark.posX":[-1000,-100,0,25,50,75,100,200,1000],
  "watermark.posY":[-1000,-100,0,25,50,75,100,200,1000],
 };
+function sliderRange(mode,def){const vals=commonValues(mode,def);let lo=def.min,hi=def.max;
+  if(vals.length>2&&vals[vals.length-1]===def.max&&vals[vals.length-2]-def.def<(def.max-def.def)/3)hi=vals[vals.length-2];
+  if(vals.length>2&&vals[0]===def.min&&def.def-vals[1]<(def.def-def.min)/3)lo=vals[1];
+  if(!(hi>lo)){lo=def.min;hi=def.max;}return{lo,hi,s:Math.max((hi-lo)/50,def.step)};}
+function sliderPos(mode,def,v){const{lo,hi,s}=sliderRange(mode,def);
+  const f=x=>Math.asinh((x-def.def)/s),a=f(lo),b=f(hi);
+  return Math.round(1000*Math.min(1,Math.max(0,(f(Math.min(hi,Math.max(lo,v)))-a)/(b-a))));}
+function sliderVal(mode,def,pos){const{lo,hi,s}=sliderRange(mode,def);
+  const f=x=>Math.asinh((x-def.def)/s),a=f(lo),b=f(hi);
+  return def.def+s*Math.sinh(a+(pos/1000)*(b-a));}
+function syncSliders(){document.querySelectorAll("input[data-slider-mode]").forEach(sl=>{
+  const layer=pipeline.find(l=>l.id===sl.dataset.layerId);if(!layer)return;
+  const def=TECH[layer.mode].params.find(d=>d.k===sl.dataset.k);if(!def)return;
+  const{lo,hi}=sliderRange(layer.mode,def),v=layer.params[def.k];
+  sl.value=sliderPos(layer.mode,def,v);sl.classList.toggle("hollow",v<lo||v>hi);
+  sl.title="拖曳立即套用「"+def.label+"」(滑桿集中在變化明顯的 "+lo+" ～ "+hi+" 非線性刻度，依調節間隔吸附；超出此範圍請用數值框/常用值，拉點會以空心顯示在超出方向)";});}
 function commonValues(mode,def){
   const base=COMMON_OVERRIDE[mode+"."+def.k]||COMMON_BY_TYPE[def.type]||[];
   const vals=[...new Set([...base,def.def]
@@ -2240,9 +2256,9 @@ function renderPipelineInner(){
       }else if(def.kind==="range"){
         const controls=document.createElement("div");controls.className="controls";
         const slider=document.createElement("input");
-        slider.type="range";slider.min=def.min;slider.max=def.max;slider.step="any";slider.setAttribute("aria-label",def.label+"滑桿"); // step=any：避免瀏覽器先依下限格線吸附，實際對齊由 sanitize 以預設值為錨點處理
+        slider.type="range";slider.min=0;slider.max=1000;slider.step=1;slider.dataset.sliderMode=layer.mode;slider.dataset.layerId=layer.id;slider.dataset.k=def.k;slider.setAttribute("aria-label",def.label+"滑桿"); // step=any：避免瀏覽器先依下限格線吸附，實際對齊由 sanitize 以預設值為錨點處理
         slider.title="拖曳立即套用「"+def.label+"」(刻度依調節間隔吸附)；要輸入更細的數值用右側數值框";
-        slider.value=layer.params[def.k];
+        slider.value=sliderPos(layer.mode,def,layer.params[def.k]);slider.classList.toggle("hollow",layer.params[def.k]<sliderRange(layer.mode,def).lo||layer.params[def.k]>sliderRange(layer.mode,def).hi);
         const num=document.createElement("input");
         layer.spin=layer.spin||{};
         const spinStep=layer.spin[def.k]||def.step;
@@ -2259,13 +2275,13 @@ function renderPipelineInner(){
         const syncQuick=()=>{for(const{btn,v}of quickBtns){
           const on=Math.abs(layer.params[def.k]-v)<1e-9;btn.classList.toggle("active",on);btn.setAttribute("aria-pressed",on?"true":"false");}};
         slider.addEventListener("input",()=>{
-          const res=sanitize(def,slider.value,layer.params[def.k]);
-          layer.params[def.k]=res.value;num.value=res.value;slider.value=res.value;num.classList.remove("invalid");
+          const res=sanitize(def,sliderVal(layer.mode,def,+slider.value),layer.params[def.k]);
+          layer.params[def.k]=res.value;num.value=res.value;slider.value=sliderPos(layer.mode,def,res.value);slider.classList.remove("hollow");num.classList.remove("invalid");
           corrNote.textContent="";syncQuick();scheduleProcess();});
         let syncDial=()=>{};
         const commit=()=>{
           const raw=num.value,res=sanitize(def,raw,layer.params[def.k],true);
-          layer.params[def.k]=res.value;num.value=res.value;slider.value=res.value;
+          layer.params[def.k]=res.value;num.value=res.value;syncSliders();
           syncDial();syncQuick();showCorr(res,raw===""?"(空白)":raw);
           if(res.corrected){num.classList.add("invalid");
             setTimeout(()=>num.classList.remove("invalid"),900);}
@@ -2281,7 +2297,7 @@ function renderPipelineInner(){
           const stepOnce=()=>{
             const raw=layer.params[def.k]+dir*spinStep;
             const res=sanitize(def,raw,layer.params[def.k],true);
-            layer.params[def.k]=res.value;num.value=res.value;slider.value=res.value;
+            layer.params[def.k]=res.value;num.value=res.value;syncSliders();
             syncDial();syncQuick();
             corrNote.textContent=res.corrected?"⚠ 已達"+(dir>0?"上限 "+def.max:"下限 "+def.min)+"，不能再"+(dir>0?"增加":"減少")+"。":"";
             scheduleProcess();};
@@ -2320,7 +2336,7 @@ function renderPipelineInner(){
             const cur=layer.params[def.k];
             let target=lastA+360*Math.round((cur-lastA)/360);
             const{value}=sanitize(def,target,cur);
-            layer.params[def.k]=value;num.value=value;slider.value=value;
+            layer.params[def.k]=value;num.value=value;syncSliders();
             syncDial();syncQuick();scheduleProcess();});
           dial.addEventListener("pointermove",e=>{
             if(!dragging)return;
@@ -2329,13 +2345,13 @@ function renderPipelineInner(){
             if(delta>180)delta-=360;if(delta<-180)delta+=360;
             lastA=a;
             const{value}=sanitize(def,layer.params[def.k]+delta,layer.params[def.k]);
-            layer.params[def.k]=value;num.value=value;slider.value=value;
+            layer.params[def.k]=value;num.value=value;syncSliders();
             syncDial();syncQuick();scheduleProcess();});
           dial.addEventListener("keydown",e=>{
             const d=e.key==="ArrowRight"||e.key==="ArrowUp"?1:e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:0;
             if(!d)return;e.preventDefault();
             const{value}=sanitize(def,layer.params[def.k]+d*(e.shiftKey?10:1),layer.params[def.k]);
-            layer.params[def.k]=value;num.value=value;slider.value=value;
+            layer.params[def.k]=value;num.value=value;syncSliders();
             dial.setAttribute("aria-valuenow",value);syncDial();syncQuick();scheduleProcess();});
           const endDrag=()=>{dragging=false;};
           dial.addEventListener("pointerup",endDrag);
@@ -2356,7 +2372,7 @@ function renderPipelineInner(){
             quickBtns.push({btn:b,v});
             if(Math.abs(layer.params[def.k]-v)<1e-9)b.className="active";
             b.addEventListener("click",()=>{
-              layer.params[def.k]=v;num.value=v;slider.value=v;
+              layer.params[def.k]=v;num.value=v;syncSliders();
               syncDial();renderPipeline();process();});
             quick.appendChild(b);}
           quickEl=quick;
@@ -2593,7 +2609,7 @@ function updateMetrics(img,active,t0){
   $("m-mean").textContent=cnt?(sum/cnt).toFixed(1):"—(全透明)";
   const msElapsed=performance.now()-t0;$("m-time").textContent=(msElapsed<1?"<1":Math.round(msElapsed))+" ms(整個流程運算，不含繪圖)";
 }
-function updateExplain(notes,kernels){
+function updateExplain(notes,kernels){syncSliders();
   // 原理說明已移入各步驟卡；此處只把每步結果說明(note)填回對應步驟卡，並更新 Kernel 面板
   const byId={};for(const n of notes)byId[n.id]=n;
   lastStepNotes=Object.fromEntries(notes.map(n=>[n.id,n.note||""]));
