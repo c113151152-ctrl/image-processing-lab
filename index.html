@@ -1842,7 +1842,7 @@ function renderPipeline(){
         row.appendChild(row2);
       }else if(def.kind==="select"){
         const sel=document.createElement("select");
-        def.options.forEach((opt,i)=>{const o=document.createElement("option");
+        [def.def,...def.options.keys()].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>{const opt=def.options[i];const o=document.createElement("option");
           o.value=i;o.textContent=opt+(i===def.def?"（預設）":"");if(i===layer.params[def.k])o.selected=true;
           sel.appendChild(o);});
         sel.addEventListener("change",()=>{
