@@ -2083,8 +2083,8 @@ function renderPipeline(){
           btn.classList.toggle("active",Math.abs(layer.params[def.k]-v)<1e-9);};
         slider.addEventListener("input",()=>{
           const res=sanitize(def,slider.value,layer.params[def.k]);
-          layer.params[def.k]=res.value;num.value=res.value;num.classList.remove("invalid");
-          showCorr(res,slider.value);syncQuick();scheduleProcess();});
+          layer.params[def.k]=res.value;num.value=res.value;slider.value=res.value;num.classList.remove("invalid");
+          corrNote.textContent="";syncQuick();scheduleProcess();});
         let syncDial=()=>{};
         const commit=()=>{
           const raw=num.value,res=sanitize(def,raw,layer.params[def.k],true);
