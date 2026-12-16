@@ -30,7 +30,7 @@ h2{font-size:19px;margin:0 0 12px}h2 .n{color:var(--accent);margin-right:6px}.hi
 .layer-head .num{background:var(--accent);color:#04201b;font-weight:800;border-radius:50%;width:27px;height:27px;display:grid;place-items:center;flex:none}
 .layer-head .name{font-weight:700;flex:1}.layer-head button{padding:5px 9px;font-size:13px}
 .layer-body{padding:2px 14px 14px}.layer.collapsed .layer-body{display:none}
-.def{color:var(--muted);font-size:14px;margin:6px 0 10px}.warn{color:var(--warn);font-size:14px;margin:6px 0}
+.def{color:var(--muted);font-size:14px;margin:6px 0 10px}.channel-flow{color:var(--accent);font-size:13.5px;font-weight:700;margin:4px 0 8px}.corr-note{color:var(--warn);font-size:13px;margin-top:4px}.warn{color:var(--warn);font-size:14px;margin:6px 0}
 .param{margin:12px 0}.param label{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .range-note{color:var(--muted);font-size:13px}.controls{display:grid;grid-template-columns:1fr 132px;gap:12px;align-items:center;margin-top:4px}.num-wrap{display:flex;gap:4px;align-items:stretch}.num-wrap input{flex:1;min-width:0}.num-wrap input[type=number]::-webkit-inner-spin-button,.num-wrap input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.num-wrap input[type=number]{-moz-appearance:textfield;appearance:textfield}.spin-btns{display:flex;flex-direction:column;gap:2px}.spin-btns button{flex:1;padding:0 7px;font-size:10px;line-height:1}
 input[type=range]{width:100%;accent-color:var(--accent)}input[type=number]{background:#0b1220;color:var(--accent);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:16px;text-align:center;width:100%}
@@ -75,7 +75,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 .tree ul>li::before{content:"";position:absolute;left:-14px;top:26px;width:12px;border-top:2px solid var(--line)}
 .tnode{display:flex;gap:9px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:7px}
 .tnode.cur{border-color:#2dd4bf;box-shadow:0 0 0 1px #2dd4bf inset}
-.tnode img{width:62px;height:48px;object-fit:cover;border-radius:7px;cursor:zoom-in;flex:none;background:#05080f}
+.tnode img{width:62px;height:48px;object-fit:cover;border-radius:7px;cursor:zoom-in;flex:none;background:repeating-conic-gradient(#e5e7eb 0% 25%,#9ca3af 0% 50%) 0 0/16px 16px}
 .tnode .info{min-width:0;flex:1}
 .tnode .t{font-size:13px;font-weight:700;word-break:break-all}
 .tnode .flow{font-size:12px;color:var(--muted);word-break:break-all;margin:2px 0}
@@ -113,13 +113,13 @@ span.desc-toggle{cursor:pointer;display:inline-block}
       <div><h3>原始影像 <span id="src-name">範例：風景</span></h3><canvas class="view" id="src"></canvas></div>
       <div><h3>處理結果 <span id="dst-name">—</span></h3><canvas class="view" id="dst"></canvas></div>
     </div>
-    <details class="hist-panel" id="hist-panel" open><summary>灰階直方圖（處理結果，點此收合／展開）</summary>
+    <details class="hist-panel" id="hist-panel" open><summary>加權亮度 Y 直方圖（處理結果，alpha&lt;128 透明像素不計；即時模式約每秒更新，點此收合／展開）</summary>
       <canvas id="hist" width="640" height="150"></canvas>
-      <p class="hint desc" data-desc-label="說明：直方圖讀法" style="margin:4px 0 2px">橫軸為灰階值 0（黑）～255（白），縱軸為該灰階的像素數量（平方根縮放顯示，避免高峰遮住其他分布）；隨處理結果即時更新。</p>
+      <p class="hint desc" data-desc-label="說明：直方圖讀法" style="margin:4px 0 2px">橫軸為加權亮度 Y=0.299R+0.587G+0.114B（0 黑～255 白），縱軸為該亮度的像素數量（平方根縮放顯示，避免高峰遮住其他分布）；alpha&lt;128 的透明像素不計入直方圖與平均亮度 Y（全透明時無分布）；靜態模式隨結果即時更新，即時模式約每秒更新一次。</p>
     </details>
     <div class="metrics">
       <span>影像尺寸 <b id="m-size">—</b></span><span>流程步驟 <b id="m-steps">—</b></span>
-      <span>結果通道 <b id="m-channels">—</b></span><span>平均亮度 <b id="m-mean">—</b></span>
+      <span>結果通道 <b id="m-channels">—</b></span><span title="加權亮度 Y=0.299R+0.587G+0.114B 的平均，alpha<128 的透明像素不計">平均亮度 Y <b id="m-mean">—</b></span>
       <span>運算時間 <b id="m-time">—</b></span><span id="m-live-wrap" style="display:none">即時處理 <b id="m-live">—</b></span>
     </div>
     <div class="row">
@@ -181,6 +181,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
       單一通道本身就是一張灰階圖。out 表示輸出通道：1、3 或 same（保持輸入通道數）。
    ============================================================ */
 const clamp=v=>v<0?0:v>255?255:v;
+const escHtml=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 function makeImg(w,h){return{data:new Uint8ClampedArray(w*h*4),width:w,height:h};}
 function cloneImg(img){const o=makeImg(img.width,img.height);o.data.set(img.data);return o;}
 /* 標準亮度權重（人眼對綠色最敏感） */
@@ -243,13 +244,13 @@ function filterSmallBoxes(boxes){
 /* ---------- 一、基礎與點運算 ---------- */
 /* 定義：灰階轉換把 RGB 三通道依權重合併為單一亮度通道 Y，
    常用 Y=0.299R+0.587G+0.114B；輸出無顏色資訊，資料量變為 1/3。 */
-TECH.gray={name:"灰階轉換",group:"基礎與點運算",test:"landscape",tests:[["night", "暗圖：看亮度增益極端（255 非黑全白）"], ["landscape", "雪地亮圖：看增益與轉換方式差異"], ["market", "色彩豐富：看三通道合併成亮度"]],out:1,needsColor:true,
+TECH.gray={name:"灰階轉換",group:"基礎與點運算",test:"landscape",tests:[["night", "暗圖：看亮度增益極端（亮度≥1 全白、純黑保留）"], ["landscape", "雪地亮圖：看增益與轉換方式差異"], ["market", "色彩豐富：看三通道合併成亮度"]],out:1,needsColor:true,
  def:"把 RGB 三通道合併為 1 個亮度通道（0 黑～255 白），變黑白但保留亮暗結構，資料量變為 1/3，常作後續處理的前處理。",
  explain:"彩色影像每像素有 R、G、B 3 個通道；灰階影像只有 1 個亮度通道，8-bit 值域 0（黑）～255（白）共 256 等級，沒有顏色資訊。合併方式：加權平均 Y=0.299R+0.587G+0.114B（人眼對綠色最敏感，為最常用）；平均法 (R+G+B)/3；最大值法取 max(R,G,B) 較亮；最小值法取 min(R,G,B) 較暗；中間值法 (max+min)/2。灰階轉換是「三通道合併成一個亮度值」，與色彩通道「調整 RGB 增益使顏色更明顯」不同，所以介面只有轉換方式與亮度增益，不做三個通道的分別調整。輸出以 R=G=B=Y 顯示，但概念上是單通道。",
  params:[
   S("method","轉換方式",["加權平均（0.299R+0.587G+0.114B）","平均法 (R+G+B)/3","最大值法 max(R,G,B)","最小值法 min(R,G,B)","中間值法 (max+min)/2"],0,
     "加權平均依人眼敏感度（綠色最高）最接近感知亮度；平均法三通道等權；最大值偏亮、最小值偏暗、中間值法取最大與最小的平均。"),
-  R("gain","亮度增益",0,255,0.001,1,"合併後亮度乘上此倍率：0 全黑、0.5 變暗一半、1 不改變原圖（預設）。上限 255 是數學極端：任何非零亮度（≥1）×255 都截斷為 255 純白，不論夜景或雪地；原本就是純黑（0）的像素乘任何倍率仍為黑，所以結果是「非黑處全白、純黑處保留」，全圖庫量測見參數稽核。")],
+  R("gain","亮度增益",0,255,0.001,1,"合併後亮度乘上此倍率：0 全黑、0.5 變暗一半、1 不改變原圖（預設）。上限 255 是數學極端：合併後亮度 ≥1 者 ×255 都截斷為 255 純白，不論夜景或雪地；亮度在 0 與 1 之間者只放大到 255 以下（不會全白），原本就是純黑（0）的像素乘任何倍率仍為黑，所以結果是「亮度≥1 處全白、純黑處保留」，全圖庫量測見參數稽核。")],
  apply(img,p){const g=new Float32Array(img.width*img.height),d=img.data;
    for(let i=0;i<g.length;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];let y;
      if(p.method===0)y=0.299*r+0.587*gg+0.114*b;
@@ -371,10 +372,10 @@ function kernelText(name,k,ks){let t=name+" Kernel（"+ks+"×"+ks+"）：\n";
    權重正規化總和為 1；σ 越大權重越分散、越模糊。可分離為水平+垂直一維捲積。 */
 TECH.blur={name:"高斯模糊",group:"捲積與濾波",test:"noise",tests:[["noise", "椒鹽噪點：看去噪"], ["city", "城市細節：看 Sigma 模糊程度"], ["forest", "森林紋理：看大 Kernel 攤平極端"]],out:"same",
  def:"以高斯 Kernel 捲積做鄰居加權平均，抑制雜訊但邊緣也會變糊；Sigma 越大越模糊。預設 Kernel 大小 1、Sigma 0，不改變原圖；調大 Kernel 並調高 Sigma 才生效（兩者缺一仍不模糊）。",
- explain:"高斯權重 w(x,y)=exp(−(x²+y²)/(2σ²))，正規化後總和為 1，所以平坦區域不變。Kernel 太小會截斷高斯尾巴（σ 大但 Kernel 小時效果受限）；本程式以水平、垂直兩次一維捲積實現（可分離性，中間圖量化使結果與二維近似相同）但更快；邊界以複製邊緣像素處理。Kernel 半徑建議至少約 3σ，否則高斯尾巴被截斷、實際模糊程度小於 Sigma 標示。",
+ explain:"高斯權重 w(x,y)=exp(−(x²+y²)/(2σ²))，正規化後總和為 1，所以平坦區域不變。Kernel 太小會截斷高斯尾巴（σ 大但 Kernel 小時效果受限）；本程式以水平、垂直兩次一維捲積實現（可分離性，中間圖量化使結果與二維近似相同）但更快；Sigma>20 時改以三次盒狀平均近似高斯（盒狀近似與真高斯接近但非完全相同，極端時趨近平均色而非嚴格純單色）；邊界以複製邊緣像素處理。Kernel 半徑建議至少約 3σ，否則高斯尾巴被截斷、實際模糊程度小於 Sigma 標示。",
  params:[
-  R("size","Kernel 大小",1,1601,2,1,"1 為單像素 Kernel、不改變原圖（預設）；調大才開始模糊。大小只決定截斷範圍，模糊程度由 Sigma 決定，半徑建議至少約 3×Sigma；上限 1601 大於影像尺寸，搭配極大 Sigma 時權重攤平到全圖，結果趨近整張圖的平均色（純單色）。大 Kernel 以抽樣捲積加速，結果與逐點捲積幾乎相同。",true),
-  R("sigma","Sigma（標準差）",0,10000,0.01,0,"預設 0 為不模糊（權重全集中在中心、不改變原圖）；調大 Sigma 並搭配夠大的 Kernel 才生效。上限 10000 為數學極端：搭配 Kernel 1601 時各位置權重幾乎相等，整張圖變成平均色純單色，不論什麼圖。")],
+  R("size","Kernel 大小",1,1601,2,1,"1 為單像素 Kernel、不改變原圖（預設）；調大才開始模糊。大小只決定截斷範圍，模糊程度由 Sigma 決定，半徑建議至少約 3×Sigma；上限 1601 大於影像尺寸，搭配極大 Sigma 時權重攤平到全圖，結果趨近整張圖的平均色（近似純單色；邊界複製使邊緣權重較高，不是嚴格的全圖平均）。大 Kernel 以抽樣捲積加速，Sigma>20 時改以三次盒狀平均近似高斯，結果與逐點高斯捲積接近但非完全相同。",true),
+  R("sigma","Sigma（標準差）",0,10000,0.01,0,"預設 0 為不模糊（權重全集中在中心、不改變原圖）；調大 Sigma 並搭配夠大的 Kernel 才生效。上限 10000 為數學極端：搭配 Kernel 1601 時各位置權重幾乎相等，整張圖趨近平均色（近似純單色，邊界複製與盒狀近似使它不是嚴格的全圖平均色），不論什麼圖。")],
  apply(img,p){const r=(p.size-1)/2;
    /* 有效半徑：權重在 4σ 外可忽略；大 Kernel 以抽樣捲積加速（權重平滑時誤差極小），
       使 Kernel 1601／Sigma 10000 的數學極端也不卡頓。 */
@@ -425,15 +426,15 @@ TECH.blur={name:"高斯模糊",group:"捲積與濾波",test:"noise",tests:[["noi
      const wgt=p.sigma===0?(i===0?1:0):Math.exp(-pos*pos/(2*p.sigma*p.sigma));kd.push(wgt);dsum+=wgt;}
    if(dsum>0)for(let i=0;i<kd.length;i++)kd[i]/=dsum;
    const k2=[];for(let j=0;j<dk;j++)for(let i=0;i<dk;i++)k2.push(kd[j]*kd[i]);
-   const sugFull=2*Math.ceil(3*p.sigma)+1,sug=Math.min(1601,sugFull);
+   const sugFull=2*Math.ceil(3*p.sigma)+1;
    return{img:out,kernel:kernelText("高斯"+(p.size>51?"（實際 "+p.size+"×"+p.size+"，等距抽樣顯示）":""),k2,dk),
      note:"Sigma="+p.sigma+" 時高斯權重在半徑約 3σ="+(3*p.sigma).toFixed(1)+
        " 之外趨近 0，完整涵蓋需 Kernel 約 "+sugFull+"×"+sugFull+
-       (sugFull>1601?"（本程式 Kernel 上限 1601×1601，尾巴被截斷、權重攤平，仍可糊到整張平均色）":"")+"；"+
+       (sugFull>1601?"（本程式 Kernel 上限 1601×1601，尾巴被截斷、權重攤平，結果趨近平均色；Sigma>20 以三次盒狀平均近似高斯，非嚴格純單色）":p.sigma>20?"（Sigma>20 以三次盒狀平均近似高斯）":"")+"；"+
        (p.size===1?"目前 Kernel 大小 1（預設），不改變原圖；調大 Kernel 並調高 Sigma（預設 0）才開始模糊。":
         p.sigma===0?"目前 Sigma=0，權重全集中在中心，不改變原圖；調大 Sigma 才開始模糊。":
-        p.size>sug?"目前 "+p.size+"×"+p.size+" 的最外圈權重極小、接近 0，放大 Kernel 幾乎不再改變結果。":
-        p.size<sug?"目前 Kernel 小於建議值，高斯尾巴被截斷，實際模糊程度小於 Sigma 標示。":
+        p.size>sugFull?"目前 "+p.size+"×"+p.size+" 的最外圈權重極小、接近 0，放大 Kernel 幾乎不再改變結果。":
+        p.size<sugFull?"目前 Kernel 小於完整涵蓋所需大小，高斯尾巴被截斷，實際模糊程度小於 Sigma 標示"+(sugFull>1601?"（已達上限 1601 也涵蓋不完，權重攤平、趨近平均色）":"")+"。":
         "目前 Kernel 大小剛好涵蓋主要權重。")};}};
 /* 定義：銳化 = 原圖 + a×(原圖-模糊圖) 的高頻強化；
    十字拉普拉斯 Kernel 中心 1+4a、上下左右 -a、總和 1，平坦區不變。 */
@@ -651,24 +652,33 @@ TECH.hough={name:"霍夫直線偵測",group:"邊緣與偵測",test:"shapes",test
    積分影像讓任意矩形總和可用 4 次查表算出。本程式顯示特徵響應圖，不是分類器。 */
 TECH.haar={name:"Haar 特徵響應",group:"邊緣與偵測",test:"group",tests:[["group", "合照：看特徵響應於人臉"], ["city", "城市：看大特徵明暗對比"], ["market", "市集紋理：看小特徵細紋理"]],out:1,
  def:"以積分影像快速計算 Haar-like 矩形特徵響應（明暗區差），不是完整分類器。",
- explain:"積分影像 II(x,y) 是左上所有像素的總和，任意矩形總和＝II 右下−左下−右上+左上，只需 4 次查表。特徵響應＝亮區平均−暗區平均，視窗邊長＝特徵大小×2，響應為平均差版本（非原始總和差）；顯示時依全圖最大響應正規化映射到 128±127：128 中灰表示無差異、越亮表示亮區比暗區越亮、越暗相反（相對值，不能跨圖比較）。真正的 Viola–Jones 還需要訓練好的 cascade 分類器逐級篩選，本程式只呈現單一特徵響應。",
+ explain:"積分影像 II(x,y) 是左上所有像素的總和，任意矩形總和＝II 右下−左下−右上+左上，只需 4 次查表。特徵響應＝亮區平均−暗區平均，視窗邊長＝特徵大小×2，響應為平均差版本（非原始總和差）；顯示時依全圖最大響應正規化映射到 128±127：128 中灰表示無差異、越亮表示亮區比暗區越亮、越暗相反（相對值，不能跨圖比較）；邊界以複製邊緣像素補齊視窗並以完整面積正規化，均勻圖全圖皆為中灰 128，大特徵尺寸時響應為大範圍平均差、隨位置變化而非定值。真正的 Viola–Jones 還需要訓練好的 cascade 分類器逐級篩選，本程式只呈現單一特徵響應。",
  params:[
   S("type","特徵類型",["水平邊緣","垂直邊緣","水平線","垂直線","中心環繞"],0,
     "邊緣特徵反應明暗交界、線特徵反應細線、中心環繞反應中心與周圍差異。每種特徵分別記錄特徵大小：首次切換用預設值 7，調整後切回恢復該特徵記錄值。"),
-  R("size","特徵大小（半寬）",1,801,2,7,"視窗邊長為此值×2；1 只反應最細紋理，上限 801（1602px 視窗，大於影像）只反應全圖大面積明暗對比，響應趨近常數。",true)],
+  R("size","特徵大小（半寬）",1,801,2,7,"視窗邊長為此值×2；1 只反應最細紋理，上限 801（1602px 視窗，大於影像）只反應全圖大面積明暗對比；邊界以複製邊緣像素補齊視窗並以完整視窗面積正規化，均勻圖各處響應皆為 0（顯示中灰 128），大尺寸響應是各位置的大範圍平均差、不是定值。",true)],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
    const ii=new Float64Array((w+1)*(h+1));
    for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=gray[y*w+x];
      ii[(y+1)*(w+1)+x+1]=ii[y*(w+1)+x+1]+row;}}
-   const rect=(x0,y0,x1,y1)=>{x0=Math.max(0,x0);y0=Math.max(0,y0);
-     x1=Math.min(w,x1);y1=Math.min(h,y1);if(x1<=x0||y1<=y0)return 0;
-     return(ii[y1*(w+1)+x1]-ii[y0*(w+1)+x1]-ii[y1*(w+1)+x0]+ii[y0*(w+1)+x0])/((x1-x0)*(y1-y0));};
+   // 邊界複製（replicate）＋完整視窗面積正規化：視窗超出影像的部分以最近邊緣像素補齊，
+   // 均勻圖在邊界與內部響應同為 0，不會因矩形被裁切/為空而產生假響應。
+   const rectSum=(x0,y0,x1,y1)=>ii[y1*(w+1)+x1]-ii[y0*(w+1)+x1]-ii[y1*(w+1)+x0]+ii[y0*(w+1)+x0];
+   const segs=(a,b,n)=>{const s=[]; // [重複次數, 起, 訖]：左/上補邊、原範圍、右/下補邊（矩形完全在界外時補邊次數只算重疊段）
+     if(a<0)s.push([Math.min(b,0)-a,0,1]);const lo=Math.max(0,a),hi=Math.min(n,b);
+     if(hi>lo)s.push([1,lo,hi]);if(b>n)s.push([b-Math.max(a,n),n-1,n]);return s;};
+   const rect=(x0,y0,x1,y1)=>{let sum=0;
+     for(const[cy,ya,yb]of segs(y0,y1,h))for(const[cx,xa,xb]of segs(x0,x1,w))
+       sum+=cx*cy*rectSum(xa,ya,xb,yb);
+     return sum/((x1-x0)*(y1-y0));};
    const s=p.size,resp=new Float32Array(w*h);let mx=1;
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;
      if(p.type===0)v=rect(x-s,y,x+s,y+s)-rect(x-s,y-s,x+s,y);
      else if(p.type===1)v=rect(x,y-s,x+s,y+s)-rect(x-s,y-s,x,y+s);
-     else if(p.type===2)v=rect(x-s,y-s/3|0,x+s,y+(s/3|0)+1)-(rect(x-s,y-s,x+s,y-s/3|0)+rect(x-s,y+(s/3|0)+1,x+s,y+s))/2;
-     else if(p.type===3)v=rect(x-s/3|0,y-s,x+(s/3|0)+1,y+s)-(rect(x-s,y-s,x-s/3|0,y+s)+rect(x+(s/3|0)+1,y-s,x+s,y+s))/2;
+     else if(p.type===2){const t3=Math.floor(s/3); // s=1 時下側矩形原本為空，延伸 1px 避免除以零/假響應
+       v=rect(x-s,y-t3,x+s,y+t3+1)-(rect(x-s,y-s,x+s,y-t3)+rect(x-s,y+t3+1,x+s,Math.max(y+s,y+t3+2)))/2;}
+     else if(p.type===3){const t3=Math.floor(s/3);
+       v=rect(x-t3,y-s,x+t3+1,y+s)-(rect(x-s,y-s,x-t3,y+s)+rect(x+t3+1,y-s,Math.max(x+s,x+t3+2),y+s))/2;}
      else v=rect(x-s/2|0,y-s/2|0,x+(s/2|0)+1,y+(s/2|0)+1)-rect(x-s,y-s,x+s,y+s);
      resp[y*w+x]=v;mx=Math.max(mx,Math.abs(v));}
    return{img:imgFromGray(resp.map(v=>128+v/mx*127),w,h)};}};
@@ -678,6 +688,34 @@ TECH.haar={name:"Haar 特徵響應",group:"邊緣與偵測",test:"group",tests:[
    處理：框選、馬賽克、模糊、色塊遮擋（顏色與全臉/遮眼/遮嘴範圍）、負片、灰階、
    Sobel 邊緣、美肌平滑、編號標籤。遮眼取臉框上 25～45% 橫條（眼睛約在此高度）、
    遮嘴取 68～88%（嘴巴約在此高度），皆依臉框比例、換圖自動等比例。 */
+/* 命中框分群：IoU>0.25 的命中框以 union-find 合併（與全配對 O(n²) 相同分群結果），
+   但只比對空間格線鄰近的命中框（IoU>0.25 時中心距必小於約 1.5 倍框寬），
+   微笑模板上萬命中也不卡死。群內框數達 minNeighbors（0 與 1 相同）才保留，座標取群平均。 */
+function groupHits(hits,minNeighbors){
+  const parent=hits.map((_,i)=>i);
+  const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  const CELL=24,grid=new Map();
+  hits.forEach((b,i)=>{
+    const cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;
+    const k=Math.ceil(Math.max(b[2],b[3])*1.6/CELL);
+    const gx=Math.floor(cx/CELL),gy=Math.floor(cy/CELL);
+    for(let yy=gy-k;yy<=gy+k;yy++)for(let xx=gx-k;xx<=gx+k;xx++){
+      const bucket=grid.get(xx+","+yy);if(!bucket)continue;
+      for(const j of bucket){const a=hits[j];
+        const ix=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]));
+        const iy=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
+        if(ix*iy/(a[2]*a[3]+b[2]*b[3]-ix*iy)>0.25)parent[find(i)]=find(j);}}
+    const key=gx+","+gy;
+    if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);});
+  const groups={};hits.forEach((hit,i)=>{(groups[find(i)]=groups[find(i)]||[]).push(hit);});
+  const boxes=Object.values(groups)
+    .filter(g=>g.length>=Math.max(1,minNeighbors))
+    .map(g=>({x:Math.round(g.reduce((s,v)=>s+v[0],0)/g.length),
+              y:Math.round(g.reduce((s,v)=>s+v[1],0)/g.length),
+              w:Math.round(g.reduce((s,v)=>s+v[2],0)/g.length),
+              h:Math.round(g.reduce((s,v)=>s+v[3],0)/g.length),n:g.length}))
+    .sort((a,b)=>b.n-a.n).slice(0,30);
+  return filterSmallBoxes(boxes);}
 function skinFaceDetect(img,p){const w=img.width,h=img.height,d=img.data,mask=new Uint8Array(w*h);
   const cbLo=102-25*p.sensitivity,cbHi=102+25*p.sensitivity;
   const crLo=153-20*p.sensitivity,crHi=153+20*p.sensitivity;
@@ -709,14 +747,14 @@ function skinFaceDetect(img,p){const w=img.width,h=img.height,d=img.data,mask=ne
     else if(big)why="最大膚色區塊占 "+bigPct.toFixed(2)+"%，但長寬比 "+big.aspect.toFixed(2)+" 不在 0.4～2.2 臉部範圍內，因此未框選。";}
   return{boxes:top,mask,skinPct:skinCount/(w*h)*100,bigPct,why};}
 /* Haar cascade 通用偵測（臉/眼睛/微笑共用）：積分影像＋多尺度滑動視窗逐級篩選，
-   重疊命中框以 IoU>0.25 分群，群內框數達 minNeighbors 才保留。 */
+   重疊命中框以 IoU>0.25 粗分群（groupHits，避免 O(n²)），群內框數達 minNeighbors 才保留。 */
 function haarCascadeDetect(img,cas,p){const w=img.width,h=img.height,gray=grayOf(img);
   const ii=new Float64Array((w+1)*(h+1)),sq=new Float64Array((w+1)*(h+1));
   for(let y=0;y<h;y++){let r1=0,r2=0;for(let x=0;x<w;x++){const v=gray[y*w+x];r1+=v;r2+=v*v;
     ii[(y+1)*(w+1)+x+1]=ii[y*(w+1)+x+1]+r1;sq[(y+1)*(w+1)+x+1]=sq[y*(w+1)+x+1]+r2;}}
   const rsum=(t,x,y,rw,rh)=>t[(y+rh)*(w+1)+x+rw]-t[y*(w+1)+x+rw]-t[(y+rh)*(w+1)+x]+t[y*(w+1)+x];
   const hits=[];let scale=Math.max(1,p.minSize/cas.w);
-  while(cas.w*scale<=w&&cas.h*scale<=h){
+  while(cas.w*scale<=w&&cas.h*scale<=h&&(!p.maxSize||cas.w*scale<=p.maxSize)){
     const winW=Math.round(cas.w*scale),winH=Math.round(cas.h*scale);
     const step=Math.max(1,Math.round(Math.min(winW,winH)*0.05));
     const scaled=cas.stages.map(st=>[st[0],st[1].map(wk=>{
@@ -738,22 +776,7 @@ function haarCascadeDetect(img,cas,p){const w=img.width,h=img.height,gray=grayOf
         if(ssum<sthr){ok=false;break;}}
       if(ok)hits.push([x,y,winW,winH]);}
     scale*=p.scaleFactor;}
-  const parent=hits.map((_,i)=>i);
-  const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
-  for(let i=0;i<hits.length;i++)for(let j=i+1;j<hits.length;j++){
-    const a=hits[i],b=hits[j];
-    const ix=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]));
-    const iy=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
-    if(ix*iy/(a[2]*a[3]+b[2]*b[3]-ix*iy)>0.25)parent[find(i)]=find(j);}
-  const groups={};hits.forEach((hit,i)=>{(groups[find(i)]=groups[find(i)]||[]).push(hit);});
-  const boxes=Object.values(groups)
-    .filter(g=>g.length>=Math.max(1,p.minNeighbors))
-    .map(g=>({x:Math.round(g.reduce((s,v)=>s+v[0],0)/g.length),
-              y:Math.round(g.reduce((s,v)=>s+v[1],0)/g.length),
-              w:Math.round(g.reduce((s,v)=>s+v[2],0)/g.length),
-              h:Math.round(g.reduce((s,v)=>s+v[3],0)/g.length),n:g.length}))
-    .sort((a,b)=>b.n-a.n).slice(0,30);
-  return{boxes:filterSmallBoxes(boxes),hits:hits.length};}
+  return{boxes:groupHits(hits,p.minNeighbors),hits:hits.length};}
 /* 可分離盒狀模糊（滑動窗口，半徑即模糊程度）：水平＋垂直各一次一維平均 */
 function faceBoxBlur(img,radius){const w=img.width,h=img.height,r=Math.max(0,Math.round(radius));
   if(!r)return cloneImg(img);
@@ -797,7 +820,7 @@ function applyFaceTreat(img,out,boxes,p){const w=img.width,h=img.height;
     const x1=Math.min(w,Math.round(b.x+b.w+ex)),y1=Math.min(h,Math.round(b.y+b.h+ey));
     if(x1<=x0||y1<=y0)return;
     if(p.treat===0){drawBox(out,{x:x0,y:y0,w:x1-x0,h:y1-y0},[45,230,210],3);}
-    else if(p.treat===1){const bs=Math.max(2,p.block);
+    else if(p.treat===1){const bs=Math.max(1,p.block); // 色塊 1px＝恆等，不強制放大到 2
       for(let by=y0;by<y1;by+=bs)for(let bx=x0;bx<x1;bx+=bs){
         let r=0,g=0,bl=0,n=0;
         for(let y=by;y<Math.min(y1,by+bs);y++)for(let x=bx;x<Math.min(x1,bx+bs);x++){
@@ -828,17 +851,17 @@ function applyFaceTreat(img,out,boxes,p){const w=img.width,h=img.height;
 const FACE_TREATS=["只框選","像素化馬賽克","模糊","色塊遮擋","負片","灰階",
   "邊緣（Sobel）","美肌（平滑）","編號標籤"];
 TECH.faceproc={name:"臉部偵測與處理",group:"邊緣與偵測",test:"group",tests:[["group", "合照三人：預設框 3 臉、看各種處理"], ["landscape", "無臉風景：看拒判不硬框"], ["night", "暗部夜景：看偵測失效極端參數"]],out:3,
- def:"先偵測臉部 ROI（Haar 分類器／Haar＋BlazeFace 輔助／膚色分割），再只對臉部區域框選、馬賽克、模糊、色塊遮擋、負片、灰階、邊緣、美肌或編號標籤，其餘畫面不變。",
- explain:"偵測方式三選一：Haar 分類器用 OpenCV 開源預訓練模板（Intel 開源授權：正面臉 haarcascade_frontalface_default，Rainer Lienhart 製作，24×24、25 級、2913 個弱分類器；眼睛 haarcascade_eye 20×20、24 級、1066 個；微笑 haarcascade_smile 36×18、20 級、569 個）多尺度掃描灰階圖，偵測目標可多選同時框（臉青色、眼睛黃色、微笑粉紅色，微笑誤判較多，實務多在臉框內掃描）；Haar＋BlazeFace 再以 Google 開源深度學習模型（TensorFlow.js CDN 載入）補漏，背光、戴眼鏡較不易漏臉，載入失敗或離線自動退回僅 Haar；膚色分割以 YCbCr 膚色範圍（Cb 約 77～127、Cr 約 133～173，另要求 R>60、R>G、R>B）分割後做連通元件分析（面積占比與長寬比 0.4～2.2 合理、最多 5 框），不是分類器，手與膚色相近背景會誤判、相連膚色會合併成一框、灰階輸入無法運作。處理方式只作用於臉框 ROI（眼睛／微笑框僅標示位置，隱私遮蔽時不畫以免露出五官位置）：像素化切大色塊取平均、模糊以盒狀平均半徑控制程度、色塊遮擋可選顏色與範圍（全臉／遮眼取臉框上 25～45% 橫條、遮嘴取 68～88%，依臉框比例）、負片與灰階只改 ROI、邊緣在 ROI 顯示 Sobel 梯度（|G|/4≥40 白邊黑底）、美肌以平滑圖與原圖依程度混合且邊緣處自動減弱混合保留五官輪廓、編號標籤在框上依畫面左至右標編號。擴大比例把框往外放大避免邊緣露出。偵測不到臉時畫面不變並在結果說明提示原因。側臉或遮擋可能漏判。",
+ def:"先偵測臉部 ROI（Haar 分類器／Haar＋BlazeFace 輔助／膚色分割），再只對臉部區域框選、馬賽克、模糊、色塊遮擋、負片、灰階、邊緣、美肌或編號標籤；處理只作用於臉框 ROI，框線與編號標籤本身會畫在框上／框外，眼睛／微笑標示框也會畫出（隱私遮蔽時不畫）。",
+ explain:"偵測方式三選一：Haar 分類器用 OpenCV 開源預訓練模板（Intel 開源授權：正面臉 haarcascade_frontalface_default，Rainer Lienhart 製作，24×24、25 級、2913 個弱分類器；眼睛 haarcascade_eye 20×20、24 級、1066 個；微笑 haarcascade_smile 36×18、20 級、569 個）多尺度掃描灰階圖，偵測目標可多選同時框（臉青色、眼睛黃色、微笑粉紅色；微笑模板誤判明顯較多，本程式只在臉框下半部掃描、無臉時不框微笑，結果僅供參考，示範不建議只靠微笑框；眼睛模板也可能漏框，合照 6 隻眼睛預設只框到 3 個）；Haar＋BlazeFace 再以 Google 開源深度學習模型（TensorFlow.js CDN 載入）補漏，背光、戴眼鏡較不易漏臉，載入失敗或離線自動退回僅 Haar；膚色分割以 YCbCr 膚色範圍（Cb 約 77～127、Cr 約 133～173，另要求 R>60、R>G、R>B）分割後做連通元件分析（面積占比與長寬比 0.4～2.2 合理、最多 5 框），不是分類器，手與膚色相近背景會誤判、相連膚色會合併成一框、灰階輸入無法運作。處理方式只作用於臉框 ROI（眼睛／微笑框僅標示位置，隱私遮蔽時不畫以免露出五官位置）：像素化切大色塊取平均、模糊以盒狀平均半徑控制程度、色塊遮擋可選顏色與範圍（全臉／遮眼取臉框上 25～45% 橫條、遮嘴取 68～88%，依臉框比例）、負片與灰階只改 ROI、邊緣在 ROI 顯示 Sobel 梯度（|G|/4≥40 白邊黑底）、美肌以平滑圖與原圖依程度混合且邊緣處自動減弱混合保留五官輪廓、編號標籤在框上依畫面左至右標編號。擴大比例把框往外放大避免邊緣露出。偵測不到臉時畫面不變並在結果說明提示原因。側臉或遮擋可能漏判。",
  params:[
   S("detector","偵測方式",["Haar 分類器","Haar＋BlazeFace 模型輔助","膚色分割"],0,
     "Haar 為課程方法（開源模板、離線可用，預設）；模型輔助背光／眼鏡較不易漏臉（Google 開源 BlazeFace，CDN 載入，失敗自動退回 Haar）；膚色分割為色度門檻法對照，灰階輸入不可用。每種偵測方式分別記錄其參數數值。"),
   Object.assign(C("targets","偵測目標（開源模板，可多選）",["正面臉","眼睛","微笑"],3,
-    "三個都是 OpenCV 開源預訓練模板，可同時勾選一起框（臉青色、眼睛黃色、微笑粉紅色），至少保留一個；處理方式作用於臉框，眼睛／微笑僅標示。每種模板組合分別記錄縮放係數／最少鄰居數／最小目標尺寸：首次切換到該組合用預設值 1.1／3／24，調整後切回恢復該組合記錄值。"),
+    "三個都是 OpenCV 開源預訓練模板，可同時勾選一起框（臉青色、眼睛黃色、微笑粉紅色），至少保留一個；處理方式作用於臉框，眼睛／微笑僅標示。微笑誤判較多、只在臉框下半部掃描（無臉不框），眼睛可能漏框（合照預設 6 眼框到 3 個），兩者僅供參考。每種模板組合分別記錄縮放係數／最少鄰居數／最小目標尺寸：首次切換到該組合用預設值 1.1／3／24，調整後切回恢復該組合記錄值。"),
     {when:p=>p.detector!==2}),
   Object.assign(R("scaleFactor","縮放係數",1.05,10,0.01,1.1,"OpenCV detectMultiScale 的 scaleFactor；1.1 為常用平衡值，越接近 1 尺度越密、越不易漏但越慢（下限 1.05 是運算量上限，再小掃描時間倍增），上限 10 尺度跳躍極粗、幾乎掃不到目標（完全失效極端）。"),
     {when:p=>p.detector!==2}),
-  Object.assign(R("minNeighbors","最少鄰居數",0,10000,1,3,"重疊命中框分群後，群內框數至少達此值才保留（OpenCV 的 minNeighbors）；調大減少誤判但可能漏掉目標，0 不分群過濾。上限 10000 超過任何分群可能的框數，保證全部濾掉、框不到任何目標。"),
+  Object.assign(R("minNeighbors","最少鄰居數",0,10000,1,3,"重疊命中框分群後，群內框數至少達此值才保留（OpenCV 的 minNeighbors）；調大減少誤判但可能漏掉目標；0 與 1 相同（至少 1 個命中才成群，孤立命中也保留，不做額外過濾），不是關閉分群。上限 10000 超過任何分群可能的框數，保證全部濾掉、框不到任何目標。"),
     {when:p=>p.detector!==2}),
   Object.assign(R("minSize","最小目標尺寸（px）",12,10000,1,24,"小於此寬度的視窗不掃描；模板原始視窗寬 20～36px，預設 24 讓臉與眼睛都能框到，12 掃描更慢且誤判增加，上限 10000 大於影像尺寸、任何圖都完全框不到（完全失效極端）。"),
     {when:p=>p.detector!==2}),
@@ -848,7 +871,7 @@ TECH.faceproc={name:"臉部偵測與處理",group:"邊緣與偵測",test:"group"
     {when:p=>p.detector===2}),
   S("treat","處理方式",FACE_TREATS,0,
     "只對臉框 ROI 作用：只框選（預設）看偵測結果；馬賽克／模糊／色塊為隱私遮蔽；負片／灰階／邊緣／美肌為臉部特效；編號標籤依畫面左至右編號。每種處理方式分別記錄其參數數值。"),
-  Object.assign(R("block","馬賽克色塊大小（px）",1,10000,1,16,"色塊越大越看不清；1 幾乎不遮蔽、16 五官已模糊（預設），上限 10000 大於影像，整張臉只剩一個大色塊（單一平均色純色塊），不論臉多大。"),
+  Object.assign(R("block","馬賽克色塊大小（px）",1,10000,1,16,"色塊越大越看不清；1 為單像素色塊、與原圖恆等不遮蔽、16 五官已模糊（預設），上限 10000 大於影像，整張臉只剩一個大色塊（單一平均色純色塊），不論臉多大。"),
     {when:p=>p.treat===1}),
   Object.assign(R("blurRadius","模糊半徑（px）",0,10000,1,6,"盒狀平均的半徑即模糊程度：0 不模糊、1 輕微柔化、6 五官已模糊（預設），上限 10000 平均範圍涵蓋全圖，臉部只剩整體平均色純色塊。滑動窗平均使成本與半徑幾乎無關。"),
     {when:p=>p.treat===2}),
@@ -858,25 +881,47 @@ TECH.faceproc={name:"臉部偵測與處理",group:"邊緣與偵測",test:"group"
   Object.assign(S("blockScope","遮擋範圍",["全臉","遮眼（眼部橫條）","遮嘴（嘴部橫條）"],0,
     "全臉整框遮擋（預設）；遮眼只遮臉框上 25～45% 橫條（眼睛約在此高度，保留其餘五官）；遮嘴只遮 68～88% 橫條。依臉框比例，換圖自動等比例。"),
     {when:p=>p.treat===3}),
-  Object.assign(R("smooth","美肌平滑程度（%）",0,100,1,60,"平滑圖混合比例：0 不改變原圖、60 明顯柔膚（預設）、100 幾乎全平滑；邊緣處自動減弱混合，保留五官輪廓。"),
+  Object.assign(R("smooth","美肌平滑程度（%）",0,100,1,60,"平滑圖混合比例：0 時臉部像素不改變（恆等，但眼睛／微笑標示框仍會畫出）、60 明顯柔膚（預設）、100 幾乎全平滑；邊緣處自動減弱混合，保留五官輪廓。"),
     {when:p=>p.treat===7}),
-  R("expand","框擴大比例（%）",0,1000,1,0,"把臉框往外擴大此比例再處理，避免額頭下巴露出；預設 0 為原框不擴大，200 擴大到臉框 3 倍寬已涵蓋整張圖，上限 1000 擴大到 11 倍寬、保證涵蓋整圖（再大結果不變）。")],
+  R("expand","框擴大比例（%）",0,1000,1,0,"把臉框往四邊各擴大此比例（每邊擴大框寬／框高×比例）再處理，避免額頭下巴露出；預設 0 為原框不擴大，200 每邊擴大 2 倍框寬、總寬變為原框 5 倍，1000 每邊擴大 10 倍、總寬變為 21 倍，保證涵蓋整圖（再大結果不變）。")],
  apply(img,p){const out=cloneImg(img);let boxes=[],extra=[],note="";
    if(p.detector===2){
      const r=skinFaceDetect(img,p);boxes=r.boxes;
-     if(p.treat===0)for(let i=0;i<img.width*img.height;i++)if(r.mask[i]){
+     if(p.treat===0&&boxes.length)for(let i=0;i<img.width*img.height;i++)if(r.mask[i]){ // 0 框時不染色，避免畫面變了卻說未偵測到
        out.data[i*4]*=0.55;out.data[i*4+1]=out.data[i*4+1]*0.55+110;
        out.data[i*4+2]=out.data[i*4+2]*0.55+110;}
      note="膚色分割：疑似臉部 <b>"+boxes.length+" 個</b>（膚色像素占全圖 "+
        r.skinPct.toFixed(2)+"%，最大連通區塊占 "+r.bigPct.toFixed(2)+"%"+
-       (p.treat===0&&r.skinPct>0?"，膚色以青色標記":"")+"）。"+r.why;
+       (p.treat===0&&boxes.length?"，膚色以青色標記":p.treat===0?"，未框選故不染色、畫面不變":"")+"）。"+r.why;
    }else{
      const TARGETS=[["face","正面臉",[45,230,210]],["eye","眼睛",[250,204,21]],
                     ["smile","微笑",[244,114,182]]];
      const parts=[];let haarCount=0;
+     let smileNoFace=false;
      TARGETS.forEach(([key,name,color],i)=>{
        if(!(p.targets&(1<<i)))return;
-       const r=haarCascadeDetect(img,HAAR_CASCADES[key],p);
+       let r;
+       if(key==="smile"){ // 微笑只在臉框下半部掃描：全圖掃描命中上萬、誤框多且慢
+         const faceBoxes=boxes.length?boxes:haarCascadeDetect(img,HAAR_CASCADES.face,p).boxes;
+         if(!faceBoxes.length){smileNoFace=true;r={boxes:[],hits:0};}
+         else{const sBoxes=[];let sHits=0;
+           for(const b of faceBoxes){
+             const x0=Math.max(0,Math.round(b.x+b.w*0.1)),x1=Math.min(img.width,Math.round(b.x+b.w*0.9));
+             const y0=Math.max(0,Math.round(b.y+b.h*0.45)),y1=Math.min(img.height,Math.round(b.y+b.h*1.05));
+             if(x1-x0<36||y1-y0<18)continue;
+             const crop=makeImg(x1-x0,y1-y0);
+             for(let y=y0;y<y1;y++)crop.data.set(
+               img.data.subarray((y*img.width+x0)*4,(y*img.width+x1)*4),(y-y0)*(x1-x0)*4);
+             const sr=haarCascadeDetect(crop,HAAR_CASCADES.smile,
+               {...p,minSize:Math.max(p.minSize,(x1-x0)*0.35),maxSize:x1-x0});sHits+=sr.hits;
+             for(const sb of sr.boxes){
+               const mapped={x:sb.x+x0,y:sb.y+y0,w:sb.w,h:sb.h,n:sb.n};
+               const dup=sBoxes.some(a=>{const ix=Math.max(0,Math.min(a.x+a.w,mapped.x+mapped.w)-Math.max(a.x,mapped.x));
+                 const iy=Math.max(0,Math.min(a.y+a.h,mapped.y+mapped.h)-Math.max(a.y,mapped.y));
+                 return ix*iy/(a.w*a.h+mapped.w*mapped.h-ix*iy)>0.3;});
+               if(!dup)sBoxes.push(mapped);}}
+           r={boxes:sBoxes,hits:sHits};}}
+       else r=haarCascadeDetect(img,HAAR_CASCADES[key],p);
        if(key==="face"){boxes=r.boxes;haarCount=r.boxes.length;}
        else extra.push({boxes:r.boxes,color});
        parts.push(name+" <b>"+r.boxes.length+" 個</b>（命中視窗 "+r.hits+" 個"+
@@ -898,7 +943,9 @@ TECH.faceproc={name:"臉部偵測與處理",group:"邊緣與偵測",test:"group"
        else blazeTxt="，BlazeFace 不可用、僅 Haar";}
      note="Haar 分類器同時框選："+parts.join("、")+
        (p.detector===1?"（臉 Haar "+haarCount+" 張"+blazeTxt+"）":"")+
-       "。框色：臉青色、眼睛黃色、微笑粉紅色。";
+       "。框色：臉青色、眼睛黃色、微笑粉紅色。"+
+       ((p.targets&4)?"微笑模板誤判較多，只在臉框下半部掃描、僅供參考"+(smileNoFace?"；本次未偵測到臉，微笑未掃描":"")+"。":"")+
+       ((p.targets&2)?"眼睛模板可能漏框（合照預設 6 眼框到 3 個）。":"");
    }
    boxes.sort((a,b)=>a.x-b.x); // 編號依畫面左至右
    applyFaceTreat(img,out,boxes,p);
@@ -906,8 +953,13 @@ TECH.faceproc={name:"臉部偵測與處理",group:"邊緣與偵測",test:"group"
    if(![1,2,3].includes(p.treat))
      for(const e of extra)for(const bx of e.boxes)drawBox(out,bx,e.color,3);
    const treatTxt=p.treat===0?"只框選":FACE_TREATS[p.treat]+"處理 <b>"+boxes.length+" 張臉</b>（只作用於臉框 ROI）";
-   if(!boxes.length)note+=" 未偵測到臉，畫面未處理。"+(p.detector===2?"可調大膚色寬容度、調低最小臉部面積，或改用 Haar 分類器。":"可調小最少鄰居數、開啟模型輔助或換正面清楚的照片。");
+   if(!boxes.length)note+=(p.detector!==2&&!(p.targets&1)
+       ?" 未勾選正面臉，處理方式未作用於臉框（眼睛／微笑僅標示位置）。"
+       :" 未偵測到臉，臉部像素未處理"+(extra.some(e=>e.boxes.length)?"（眼睛／微笑標示框仍畫出）":"")+"。")
+     +(p.detector===2?"可調大膚色寬容度、調低最小臉部面積，或改用 Haar 分類器。":"可調小最少鄰居數、開啟模型輔助或換正面清楚的照片。");
    else note+=" 處理方式："+treatTxt+"。";
+   if(boxes.length&&((p.treat===1&&p.block===1)||(p.treat===2&&p.blurRadius===0)||(p.treat===7&&p.smooth===0)))
+     note+="目前參數為恆等值，臉部像素不變"+(p.treat===7&&extra.some(e=>e.boxes.length)?"，但眼睛／微笑標示框仍畫出":"")+"。";
    return{img:out,note};}};
 /* Haar cascade 分類器：使用 OpenCV 開源預訓練模板 haarcascade_frontalface_default.xml
    （Rainer Lienhart 製作，Intel Open Source Computer Vision Library 授權，允許再散布；
@@ -949,20 +1001,7 @@ function haarFaceBoxes(img,scaleFactor,minNeighbors,minSize){
        if(ssum<sthr){ok=false;break;}}
      if(ok)hits.push([x,y,winW,winH]);}
    scale*=scaleFactor;}
- const parent=hits.map((_,i)=>i);
- const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
- for(let i=0;i<hits.length;i++)for(let j=i+1;j<hits.length;j++){
-   const a=hits[i],b=hits[j];
-   const ix=Math.max(0,Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]));
-   const iy=Math.max(0,Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]));
-   if(ix*iy/(a[2]*a[3]+b[2]*b[3]-ix*iy)>0.25)parent[find(i)]=find(j);}
- const groups={};hits.forEach((hit,i)=>{(groups[find(i)]=groups[find(i)]||[]).push(hit);});
- return filterSmallBoxes(Object.values(groups).filter(g=>g.length>=Math.max(1,minNeighbors))
-   .map(g=>({x:Math.round(g.reduce((s,v)=>s+v[0],0)/g.length),
-             y:Math.round(g.reduce((s,v)=>s+v[1],0)/g.length),
-             w:Math.round(g.reduce((s,v)=>s+v[2],0)/g.length),
-             h:Math.round(g.reduce((s,v)=>s+v[3],0)/g.length),n:g.length}))
-   .sort((a,b)=>b.n-a.n).slice(0,30));}
+ return groupHits(hits,minNeighbors);}
 function drawBox(out,bx,color,thick){const w=out.width,h=out.height;
  for(let t=0;t<thick;t++){
   for(let x=bx.x;x<bx.x+bx.w&&x<w;x++)for(const y of[bx.y+t,bx.y+bx.h-1-t]){
@@ -1011,13 +1050,13 @@ TECH.docscan={name:"文件掃描校正",group:"題目靈感應用",test:"doc",te
  explain:"自動模式：Otsu 二值化後取最大連通元件（文件主體），以其極值點估計四個角；文件與背景對比太低時改手動內縮模式，用內縮比例指定四角。透視變換解 8 個未知數的單應性矩陣，把四邊形映射到同尺寸矩形（雙線性取樣）。輸出二值化即一般掃描件效果。",
  params:[
   S("mode","四角取得方式",["自動偵測文件輪廓","手動內縮比例"],0,"自動適合文件與背景對比明顯的照片；偵測失敗或文件貼滿畫面時改手動內縮。"),
-  Object.assign(R("inset","內縮比例（%）",0,49.99,0.01,0,"四角由畫面邊緣往內縮此比例，預設 0 為不內縮（首次切手動模式用 8% 預設值）；上限 49.99 只剩畫面中心不到 1px 拉滿全圖，整張變成中心像素的純色（再大四角交叉、定義失效）。"),{when:p=>p.mode===1}),
+  Object.assign(R("inset","內縮比例（%）",0,49.99,0.01,0,"四角由畫面邊緣往內縮此比例，預設 0 為不內縮（首次切手動模式用 8% 預設值）；上限 49.99 只剩畫面中心不到 1px 寬的區域拉滿全圖，整張趨近中心像素的純色（再大四角交叉、定義失效）；內縮 0 時四角即畫面像素四角，彩色輸出與原圖恆等。"),{when:p=>p.mode===1}),
   S("outMode","輸出方式",["彩色拉正","灰階拉正","二值化掃描"],2,"二值化為黑白掃描件；灰階保留濃淡；彩色保留原色。"),
   Object.assign(R("thresh","二值化閾值",-1,256,1,160,"灰階高於閾值變白、其餘變黑；文件陰影重時調低，字跡淡時調高。兩端為數學極端：-1 全圖純白、256 全圖純黑，不論什麼圖。"),{when:p=>p.outMode===2})],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
    let quad;
-   if(p.mode===1){const ix=w*p.inset/100,iy=h*p.inset/100;
-     quad=[[ix,iy],[w-ix,iy],[w-ix,h-iy],[ix,h-iy]];}
+   if(p.mode===1){const ix=(w-1)*p.inset/100,iy=(h-1)*p.inset/100;
+     quad=[[ix,iy],[w-1-ix,iy],[w-1-ix,h-1-iy],[ix,h-1-iy]];} // inset 0 四角即像素座標四角，彩色輸出與原圖恆等
    else{ // Otsu + 最大連通元件極值點
      const hist=new Array(256).fill(0);
      for(let i=0;i<w*h;i++)hist[Math.round(gray[i])]++;
@@ -1118,7 +1157,7 @@ TECH.inpaint={name:"影像修復（Inpainting）",group:"題目靈感應用",tes
   Object.assign(R("tg","指定顏色 G",0,255,1,0,"要修復掉的顏色綠色分量；單獨調一通道只會讓目標色偏離實際顏色、標記範圍縮小，百分比變化即效果。"),{when:p=>p.target===2}),
   Object.assign(R("tb","指定顏色 B",0,255,1,0,"要修復掉的顏色藍色分量；單獨調一通道只會讓目標色偏離實際顏色、標記範圍縮小，百分比變化即效果。"),{when:p=>p.target===2}),
   R("tol","標記寬容度",0,442,1,40,"亮色刮痕：三通道都高於 255−寬容度才標記；暗色污點：三通道都低於寬容度；指定顏色：與目標色的 RGB 距離小於寬容度（最大距離約 441.7）。0 幾乎不標記，上限 442 三種對象都標記全圖 100%，填補後趨近全圖平均色純單色。"),
-  R("iter","擴散迭代次數",0,2000,10,120,"0 為不填補、不改變原圖；次數越多填補越深入大面積受損，細刮痕 60 次左右足夠。上限 2000 為收斂極端：變化小於門檻會自動提前停止，全圖標記時直接填全圖平均色，不會卡頓。")],
+  R("iter","擴散迭代次數",0,2000,1,120,"0 為不填補、不改變原圖；次數越多填補越深入大面積受損，細刮痕 60 次左右足夠。上限 2000 為收斂極端：變化小於門檻會自動提前停止，全圖標記時直接填全圖平均色，不會卡頓。")],
  apply(img,p){const w=img.width,h=img.height,out=cloneImg(img),d=img.data;
    const mask=new Uint8Array(w*h);let cnt=0;
    for(let i=0;i<w*h;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];let hit=false;
@@ -1146,10 +1185,10 @@ TECH.inpaint={name:"影像修復（Inpainting）",group:"題目靈感應用",tes
 /* 去背定義：以影像邊界顏色為背景模型， flood fill 移除相連背景（GrabCut 概念簡化）。 */
 TECH.bgremove={name:"背景移除（去背）",group:"題目靈感應用",test:"product",tests:[["product", "白底商品：看去背保留主體"], ["market", "市集複雜背景：看寬容度誤吃"], ["night", "夜景：看羽化極端均勻半透明"]],out:3,
  def:"以影像邊界顏色建立背景模型，從邊界 flood fill 移除相連的背景，保留前景主體。",
- explain:"GrabCut 以前景/背景顏色模型反覆分割；本程式用簡化版：取四邊像素平均色為背景模型，從邊界往內 flood fill，與背景色距離在寬容度內的相連像素視為背景移除。主體顏色與背景接近、或背景花俏時效果有限；單色背景（證件照、商品圖）效果最好。",
+ explain:"GrabCut 以前景/背景顏色模型反覆分割；本程式用簡化版：取四邊像素平均色為背景模型，從邊界往內 flood fill，與背景色距離在寬容度內的相連像素視為背景移除。透明輸出保留原 RGB、只寫 alpha 通道，畫面上的棋盤格只是顯示輔助、不寫入像素，下載與暫存保留真透明；直方圖與平均亮度排除 alpha<128 的透明像素。主體顏色與背景接近、或背景花俏時效果有限；單色背景（證件照、商品圖）效果最好。",
  params:[
   R("tol","背景寬容度",0,442,1,45,"與邊界背景色距離在此內視為背景（RGB 最大距離約 441.7）；0 幾乎不移除，上限 442 整張圖都被當背景移除（全透明／全白底／全黑底，依輸出方式），不論什麼圖。"),
-  S("outMode","背景輸出",["透明（棋盤格顯示）","白底","黑底"],0,"透明適合合成到其他圖；下載 PNG 會保留透明。"),
+  S("outMode","背景輸出",["透明（棋盤格顯示）","白底","黑底"],0,"透明適合合成到其他圖：像素 RGB 保留原色、只把背景 alpha 設為 0，棋盤格只是畫面顯示不寫入像素；下載 PNG 與暫存都保留真透明（alpha），不會把棋盤格存進檔案。"),
   R("feather","邊緣羽化（px）",0,1000,1,0,"邊界過渡寬度（alpha 盒狀平均半徑），減少鋸齒與殘邊；預設 0 為硬邊不羽化，調大才過渡，上限 1000 平均範圍涵蓋全圖，alpha 趨近全圖平均移除比例、整張圖均勻半透明。滑動窗平均使成本與羽化寬度幾乎無關。")],
  apply(img,p){const w=img.width,h=img.height,d=img.data;
    let br=0,bg=0,bb=0,n=0;
@@ -1179,20 +1218,21 @@ TECH.bgremove={name:"背景移除（去背）",group:"題目靈感應用",test:"
    const out=makeImg(w,h);let removed=0;
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,idx=i*4,a=alpha[i];
      if(isBg[i])removed++;
-     if(p.outMode===0){const chk=((x>>3)+(y>>3))%2?200:255;
-       for(let c=0;c<3;c++)out.data[idx+c]=d[idx+c]*a+chk*(1-a);
+     if(p.outMode===0){ // 真透明：RGB 保留原色、只寫 alpha；棋盤格只是畫面顯示（drawTo），不寫入像素
+       for(let c=0;c<3;c++)out.data[idx+c]=d[idx+c];
        out.data[idx+3]=Math.round(a*255);}
      else{const bgc=p.outMode===1?255:0;
        for(let c=0;c<3;c++)out.data[idx+c]=d[idx+c]*a+bgc*(1-a);
        out.data[idx+3]=255;}}
    return{img:out,note:"背景移除：邊界背景色約 RGB("+Math.round(br)+","+Math.round(bg)+","+Math.round(bb)+
-     ")，移除 <b>"+(removed/(w*h)*100).toFixed(1)+"%</b> 背景像素。"};}};
+     ")，移除 <b>"+(removed/(w*h)*100).toFixed(1)+"%</b> 背景像素。"+
+     (p.outMode===0?"透明模式 RGB 保留原色、只寫 alpha，棋盤格僅供顯示，下載／暫存保留真透明；後續步驟讀到的是保留的原色（直方圖與平均亮度排除 alpha<128 的透明像素）。":"")};}};
 /* 車牌/文字區域偵測定義：目的導向參數（偵測目標/書寫方向/靈敏度），
    底層閾值依目的與影像尺寸自動推導；自適應二值化（雙極性）找字元連通元件，
    依字元排列判斷直書/橫書，橫書以列合併、直書以欄合併成候選區域。 */
 TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",test:"plate",tests:[["plate", "車牌：框車牌區域"], ["sign", "橫書招牌：框文字列"], ["doc", "降書直書：判斷直書欄框"], ["landscape", "無文字風景：看拒判零框"]],out:3,
  def:"依偵測目的自動推導閾值，找字元連通元件並判斷直書/橫書，合併框出車牌/文字候選區域。",
- explain:"參數以目的為準，不攤開底層數值：偵測目標決定字元大小假設（車牌字元大而少、文字區域字元小而多），書寫方向可自動判斷（比較每個字元最近鄰居在垂直/水平方向的數量，直書鄰居多在上下、橫書多在左右），靈敏度一次調整二值化偏移、最小字元與合併間距。實作：局部平均自適應二值化同時取暗字與亮字兩種極性（白字深底招牌也抓得到），連通元件以相對影像尺寸的幾何條件篩選（排除邊框細長線與整片底板），橫書同列合併、直書同欄合併成直條框。OCR 文字辨識為選配，本程式只做區域偵測（框出位置），不辨識內容。",
+ explain:"拒判原則：信心字元太少、占比太低、字元對比太弱或彩度太高（彩色紋理）時不硬框，並在結果說明給出數字；指定目標與圖片不符時也會拒判並明說。參數以目的為準，不攤開底層數值：偵測目標決定字元大小假設（車牌字元大而少、文字區域字元小而多），書寫方向可自動判斷（比較每個字元最近鄰居在垂直/水平方向的數量，直書鄰居多在上下、橫書多在左右），靈敏度一次調整二值化偏移、最小字元與合併間距。實作：局部平均自適應二值化同時取暗字與亮字兩種極性（白字深底招牌也抓得到），連通元件以相對影像尺寸的幾何條件篩選（排除邊框細長線與整片底板），橫書同列合併、直書同欄合併成直條框。OCR 文字辨識為選配，本程式只做區域偵測（框出位置），不辨識內容。",
  params:[
   S("target","偵測目標",["自動判斷","車牌","文字區域"],0,"目的決定字元大小假設：車牌字元大而少、只框主要號碼列；文字區域字元小而多、整欄整列框出。自動判斷依字元大小與數量選擇。"),
   S("direction","書寫方向",["自動判斷","橫書","直書"],0,"直書（如降書）以欄合併成直條框，橫書以列合併；自動判斷比較字元最近鄰居的垂直/水平數量，結果與依據數字顯示在說明。"),
@@ -1297,9 +1337,20 @@ TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",test:"
             Math.min(img.data[i],img.data[i+1],img.data[i+2]);cnt++;}
      return sum/Math.max(1,cnt);});
    const medSat=medOf(sats);
-   const rejected=(p.target===0&&medSat>70)||
-     (target!=="車牌"&&(confident.length===0||
-       (chars.length>40&&confChars<chars.length*0.3)));
+   /* 信心字元的對比（框內灰階 10%~90% 分位差中位數）：真文字筆畫與底色對比強，
+      霧景/商品紋理湊出的元件對比弱；靈敏度越保守要求越高（單調：保守不會比標準多框）。 */
+   const confItems=confident.flatMap(r=>r.items);
+   const contrasts=confItems.map(c=>{const vals=[];
+     for(let y=c.y;y<c.y+c.h;y+=2)for(let x=c.x;x<c.x+c.w;x+=2)vals.push(gray[y*w+x]);
+     vals.sort((a,b)=>a-b);
+     return vals.length?vals[Math.floor(0.9*vals.length)]-vals[Math.floor(0.1*vals.length)]:0;});
+   const medContrast=medOf(contrasts);
+   const confRatio=confChars/Math.max(1,chars.length);
+   const medRegAsp=medOf(confident.map(r=>r.w/Math.max(1,r.h)));
+   const contrastNeed=[90,80,60][p.sens];
+   const rejected=medSat>70||confident.length===0||
+     (target!=="車牌"&&(confChars<12||confRatio<0.3||medContrast<contrastNeed))||
+     (target==="車牌"&&(confChars<5||confChars>40||medContrast<100||medRegAsp<1.9));
    regions=rejected?[]:confident;
    regions.sort((a,b)=>b.n-a.n);
    const cand=regions.slice(0,vertical?40:12);
@@ -1311,8 +1362,12 @@ TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",test:"
    const dirNote=target==="車牌"&&p.direction===0?"車牌以橫列合併":
      "書寫方向判斷為<b>"+(vertical?"直書":"橫書")+"</b>（字元最近鄰居：垂直 "+vert+
      " 個、水平 "+horiz+" 個）"+(p.direction?"，依手動設定":"");
-   if(rejected)return{img:cloneImg(img),note:"車牌/文字區域：<b>未偵測到可靠的文字/車牌區域</b>（此圖可能沒有文字）。"+
-     "找到 "+chars.length+" 個疑似字元元件，但大小不一致或排列不規則，不符合文字列/欄的規律，故不硬框。"+
+   if(rejected)return{img:cloneImg(img),note:"車牌/文字區域：<b>未偵測到可靠的"+target+"區域，已拒判不硬框</b>。"+
+     (p.target!==0?"你指定的偵測目標是「"+target+"」，此圖可能沒有"+target+"、或目標與圖片不符（例如拿文件圖找車牌、白底商品圖找文字）；可改「自動判斷」或換有"+target+"的圖。"
+                  :"此圖可能沒有文字/車牌，或文字太淡、太小。")+
+     "找到 "+chars.length+" 個疑似字元元件，信心字元 "+confChars+" 個（占 "+Math.round(confRatio*100)+
+     "%）、字元對比中位數 "+Math.round(medContrast)+"、彩度中位數 "+Math.round(medSat)+
+     "，不符合文字列/欄（或車牌橫列）的規律。"+
      "請換有文字的圖（如測試圖：文件/車牌/文字招牌），或把靈敏度調為「積極」再試。"};
    return{img:out,note:"車牌/文字區域：目標「"+target+"」，"+dirNote+
      "，字元元件 "+chars.length+" 個（信心字元 "+confChars+" 個），通過信心篩選的候選區域 <b>"+cand.length+
@@ -1322,7 +1377,7 @@ TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",test:"
    以群內平均更新中心」，使群內平方距離總和最小；最後以中心色取代，顏色數降為 K。 */
 TECH.kmeans={name:"K-means 色彩量化",group:"進階應用",test:"colors",tests:[["colors", "多色圖形：看 K 色量化"], ["market", "市集色彩：看 K=1 純單色"], ["night", "暗圖：看中心色分布"]],out:"same",
  def:"把像素顏色以 K-means 分成 K 群，每群以中心色取代，顏色數降為至多 K 色。",
- explain:"以 RGB 歐氏距離分群：取樣約 9000 個像素訓練，初始中心取等距取樣的像素（非 k-means++），固定迭代次數後把所有像素指派到最近中心並以中心色取代。K 越小色塊越明顯、簡化越強（輸出仍是同尺寸點陣圖，未做調色盤編碼）；與 OpenCV 不同，本程式固定迭代次數、無 epsilon 提前停止與多次嘗試。灰階輸入時只能量化灰階等級。",
+ explain:"以 RGB 歐氏距離分群：取樣約 9000 個像素訓練，初始中心取等距取樣的像素（非 k-means++），每輪把取樣像素指派到最近中心、再以各群取樣像素的平均更新中心（中心是取樣平均，不是全圖平均）；中心最大移動量小於 0.001 時提前停止（收斂），否則跑滿迭代次數，最後把所有像素指派到最近中心並以中心色取代。K 越小色塊越明顯、簡化越強（輸出仍是同尺寸點陣圖，未做調色盤編碼）；與 OpenCV 不同，本程式無多次嘗試（attempts）。灰階輸入時只能量化灰階等級。",
  params:[
   R("k","群數 K",1,256,1,6,"K=1 整張圖只剩一種平均色純單色、K=2 只剩兩種中心色（非黑白二值）；上限 256 色已接近原圖色彩（再大取樣與指派成本線性增加，256 取效能可接受的極端）；越大運算越慢。"),
   R("iterations","迭代次數",1,1000,1,10,"迭代越多中心越收斂但越慢；上限 1000 為收斂極端，中心移動小於門檻會自動提前停止，只用來觀察收斂過程。")],
@@ -1352,7 +1407,7 @@ TECH.fft={name:"傅立葉 / 頻域濾波",group:"進階應用",test:"texture",te
  explain:"先轉灰階並縮放至 256×256 做二維 FFT，頻譜經中心化後中心為低頻、外圍為高頻，振幅以 log 縮放正規化顯示。低通／高通為理想濾波器（截止半徑外／內直接歸零），截止太陡會產生振鈴（ringing）；高通結果以 128 中灰為基準顯示（亮於中灰為正、暗於中灰為負）。強制縮至 256×256 會改變長寬比與頻率尺度、最近鄰取樣可能 aliasing；輸出再縮回原尺寸，單通道。",
  params:[
   S("mode","模式",["振幅頻譜","低通濾波","高通濾波"],0,"頻譜看頻率組成（此模式截止半徑不作用）；低通平滑、高通突顯邊緣。"),
-  Object.assign(R("radius","截止半徑",0,182,1,40,"頻譜 256×256，中心到角落約 181px；低通半徑 0 只剩直流分量（整張平坦灰純單色）、182 全部保留等於原圖；高通半徑 182 全部濾掉（整張中灰 128 純單色），兩端皆為數學極端。"),{when:p=>p.mode!==0})],
+  Object.assign(R("radius","截止半徑",0,182,1,40,"頻譜 256×256，中心到角落約 181px；低通半徑 0 只剩直流分量（整張平坦灰純單色）、182 保留全部頻率，但輸入已先轉灰階並重取樣為 256×256、輸出再縮回原尺寸，所以不等於原圖（是重取樣後的灰階圖）；高通半徑 182 全部濾掉（整張中灰 128 純單色），兩端皆為數學極端。"),{when:p=>p.mode!==0})],
  apply(img,p){const N=256,re=new Float64Array(N*N),im=new Float64Array(N*N);
    const gray=grayOf(img);
    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -1475,7 +1530,7 @@ TECH.watermark={name:"可見浮水印",group:"進階應用",test:"city",tests:[[
      out.data.set(ctx.getImageData(0,0,img.width,img.height).data);
    }
    return{img:out,
-     note:"浮水印："+(p.opacity===0?"不透明度 0（預設），不改變原圖，調高不透明度才顯示；":"")+(text?"文字「"+text+"」":"無文字")+
+     note:"浮水印："+(p.opacity===0?"不透明度 0（預設），不改變原圖，調高不透明度才顯示；":"")+(text?"文字「"+escHtml(text)+"」":"無文字")+
        (p.img?"＋圖片":"")+"，角度 "+p.angle+" 度，"+
        (p.layout===1?"數量 "+p.cols+"×"+p.rows+"＝"+(p.cols*p.rows)+" 個"
         :p.layout===2?"單一位置（"+p.posX+"%, "+p.posY+"%）":"平鋪")+"。"};}};
@@ -1510,7 +1565,7 @@ TECH.lsb={name:"LSB 隱形浮水印",group:"進階應用",test:"landscape",tests
    for(let i=0;i<len;i++){let b=0;
      for(let j=0;j<8;j++)b=(b<<1)|(out.data[(16+i*8+j)*4+ch]&1);got[i]=b;}
    const text=new TextDecoder().decode(got);
-   return{img:out,note:(bytes.length>capacity?"⚠ 文字超過容量，已截斷為前 "+capacity+" bytes。":"")+"已嵌入並成功擷取文字：「<b>"+text+"</b>」；改變 "+changed+
+   return{img:out,note:(bytes.length>capacity?"⚠ 文字超過容量，已截斷為前 "+capacity+" bytes。":"")+"已嵌入並成功擷取文字：「<b>"+escHtml(text)+"</b>」；改變 "+changed+
      " 個像素最低位，PSNR = "+psnr+" dB，此影像最多可藏約 "+capacity+" bytes。"};}};
 /* ============================================================
    介面與處理流程
@@ -1522,6 +1577,13 @@ const $=id=>document.getElementById(id);
    重新渲染（加步驟、調參數、Kernel 重繪）後保留；新說明依目前一鍵模式（初始隱藏）。
    即時狀態、警告、範圍標示、結果 note 不是 .desc，永遠顯示。 */
 const descState={};let descDefaultOpen=false;
+function syncToggleText(){ // 一鍵按鈕標籤依實際開關狀態同步（逐段切換後也正確）
+  const els=[...document.querySelectorAll(".desc[data-desc-key]")];
+  const allOpen=els.length>0&&els.every(el=>el.classList.contains("desc-open"));
+  document.querySelectorAll(".toggle-text").forEach(x=>{
+    x.textContent=allOpen?"🙈 隱藏全部說明文字":"👁 顯示全部說明文字";
+    x.setAttribute("aria-pressed",allOpen?"true":"false");});
+  return allOpen;}
 function descWrap(el,key,label){
   el.dataset.descKey=key;
   const inline=el.tagName==="SPAN";
@@ -1542,7 +1604,8 @@ function descWrap(el,key,label){
     document.querySelectorAll('.desc[data-desc-key="'+key+'"],.desc-toggle[data-desc-key="'+key+'"]')
       .forEach(x=>{if(x.classList.contains("desc"))x.classList.toggle("desc-open",descState[key]);
         else{x.textContent=base+(descState[key]?" ▾":" ▸");
-          x.setAttribute("aria-expanded",descState[key]?"true":"false");}});};
+          x.setAttribute("aria-expanded",descState[key]?"true":"false");}});
+    syncToggleText();};
   t.addEventListener("click",flip);
   if(inline)t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")flip(e);});
   wrap.append(t,el);sync();return wrap;}
@@ -1553,9 +1616,7 @@ function setAllDesc(open){descDefaultOpen=open;
     const base=t.textContent.replace(/ [▸▾]$/,"");
     t.textContent=base+(open?" ▾":" ▸");
     t.setAttribute("aria-expanded",open?"true":"false");});
-  document.querySelectorAll(".toggle-text").forEach(x=>{
-    x.textContent=open?"🙈 隱藏全部說明文字":"👁 顯示全部說明文字";
-    x.setAttribute("aria-pressed",open?"true":"false");});}
+  syncToggleText();}
 /* 靜態說明：.hint（即時狀態/影片時間除外）與既有 .desc，依文件順序給穩定 key 並逐段加切換 */
 document.querySelectorAll(".hint").forEach(el=>{
   if(el.id!=="live-status"&&el.id!=="video-time")el.classList.add("desc");});
@@ -1695,7 +1756,7 @@ function commonValues(mode,def){
   const base=COMMON_OVERRIDE[mode+"."+def.k]||COMMON_BY_TYPE[def.type]||[];
   const vals=[...new Set([...base,def.def]
     .filter(v=>v>=def.min&&v<=def.max)
-    .map(v=>sanitize(def,v,def.def).value))].sort((a,b)=>a-b);
+    .map(v=>sanitize(def,v,def.def,true).value))].sort((a,b)=>a-b); // exact：常用值不依滑桿格線偏移（如 min=0.001、step=0.01 時 1 不變 1.001），預設值原樣含入並標（預設）
   return vals;
 }
 /* 單一參數預設值重置按鈕：只重置此參數，不影響其他參數；已是預設時凸顯 */
@@ -1724,7 +1785,17 @@ function channelFlow(){
   for(const layer of pipeline){
     if(!layer.enabled){flows[layer.id]=null;continue;}
     const tech=TECH[layer.mode];
-    const out=tech.out==="same"?ch:tech.out;
+    let out=tech.out==="same"?ch:tech.out,flowNote="";
+    if(layer.mode==="docscan"){ // 依輸出方式：彩色保持輸入通道，灰階/二值化為 1 通道
+      out=layer.params.outMode===0?ch:1;
+      flowNote=layer.params.outMode===0?"（彩色拉正，保持輸入通道數）"
+        :layer.params.outMode===1?"（灰階拉正，單通道）":"（二值化掃描，單通道）";}
+    else if(layer.mode==="hsvseg"){ // 遮罩輸出為 1 通道，保留原色/框選保持輸入通道
+      out=layer.params.outMode===1?1:ch;
+      flowNote=layer.params.outMode===1?"（遮罩，單通道；後續需要顏色的功能會被擋下）":"（保留原色／框選）";}
+    else if(layer.mode==="bgremove"){
+      out=3;flowNote=layer.params.outMode===0
+        ?"（RGB 三通道＋alpha 透明通道，棋盤格僅顯示）":"（RGB 三通道，白／黑底 alpha=255）";}
     let warning="";
     if(ch===1&&layer.mode==="gray")warning="⚠ 輸入已是單通道灰階，再做灰階轉換時轉換方式不起作用（只有亮度增益有效）。請移除此步，或把它移到彩色步驟之前。";
     else if(ch===1&&layer.mode==="channel")warning="⚠ 輸入已是單通道灰階，已沒有顏色資訊可調整（只會把灰階圖染色）。請移除此步，或把它移到灰階轉換之前。";
@@ -1733,7 +1804,7 @@ function channelFlow(){
     else if(ch===1&&layer.mode==="kmeans")warning="⚠ 輸入是單通道灰階，K-means 只能量化灰階等級，沒有色彩可分群。";
     else if(ch===1&&layer.mode==="histeq"&&layer.params.mode===0)warning="⚠ 輸入是單通道灰階，「RGB 分別等化」與「僅亮度等化（比例縮放）」結果相同。";
     else if(ch===1&&layer.mode==="lsb")warning="⚠ 輸入是單通道灰階，LSB 將三通道同寫以保持單通道，嵌入通道的選擇沒有差別。";
-    flows[layer.id]={input:ch,output:out,warning};
+    flows[layer.id]={input:ch,output:out,warning,note:flowNote};
     ch=out;
   }
   return{flows,final:ch};
@@ -1741,18 +1812,26 @@ function channelFlow(){
 /* 參數防呆：非數字恢復原值、超範圍修正到邊界、依 step 四捨五入、奇數強制 */
 function sanitize(def,raw,fallback,exact){
   let v=typeof raw==="number"?raw:parseFloat(String(raw).trim());
-  if(!Number.isFinite(v))return{value:fallback,corrected:true};
-  let corrected=false;
-  if(v<def.min){v=def.min;corrected=true;}
-  if(v>def.max){v=def.max;corrected=true;}
+  if(!Number.isFinite(v))return{value:fallback,corrected:true,
+    reason:"非數字，已恢復原值 "+fallback};
+  const reasons=[];let corrected=false;const rawV=v;
+  if(def.odd&&Number.isFinite(rawV)&&Math.round(rawV)%2===0)reasons.push("窗口大小須為奇數");
+  if(v<def.min){v=def.min;corrected=true;reasons.push("小於下限 "+def.min);}
+  if(v>def.max){v=def.max;corrected=true;reasons.push("大於上限 "+def.max);}
   // 浮點參數直接輸入（exact）不依調節間隔四捨五入，保留至小數點後 6 位直接計算；
   // 整數／奇數參數（像素值、計數、Kernel 大小）小數無意義，仍依間隔修正。
+  const before=v;
   if(!(exact&&def.step<1))
     v=def.min+Math.round((v-def.min)/def.step)*def.step;
   v=Math.round(v*1e6)/1e6;
+  if(Math.abs(v-before)>1e-9){corrected=true;
+    reasons.push(exact&&def.step<1?"保留至小數點後 6 位":"依調整間隔 "+def.step+" 對齊");}
   if(def.odd&&Math.round(v)%2===0){
-    v=Math.round(v)+1<=def.max?Math.round(v)+1:Math.round(v)-1;corrected=true;}
-  return{value:Math.min(def.max,Math.max(def.min,v)),corrected};
+    v=Math.round(v)+1<=def.max?Math.round(v)+1:Math.round(v)-1;corrected=true;
+    if(!reasons.includes("窗口大小須為奇數"))reasons.push("窗口大小須為奇數");}
+  const clamped=Math.min(def.max,Math.max(def.min,v));
+  if(clamped!==v){corrected=true;reasons.push("修正到範圍邊界");}
+  return{value:clamped,corrected,reason:reasons.join("、")};
 }
 /* 選項—數值分別記憶：每個選項各自記錄相關數值（存在 layer.optMemory，
    隨流程暫存/還原一併保存）。切換選項時先保存目前選項的數值，
@@ -1830,23 +1909,31 @@ function renderPipeline(){
     card.appendChild(head);
     const body=document.createElement("div");body.className="layer-body";
     const defBox=document.createElement("div");defBox.className="def desc";
-    defBox.textContent="定義："+tech.def+(flow
-      ?" 通道流程：輸入 "+flow.input+" 通道 → 輸出 "+flow.output+" 通道"+
-       (flow.output===1?"（單通道灰階，資料量約為 RGB 的 1/3）":"（RGB 三通道）")+"。"
-      :" 此步驟目前停用，不影響通道流程。");
-    body.appendChild(descWrap(defBox,layer.id+":def","說明："+tech.name+"定義與通道流程"));
+    defBox.textContent="定義："+tech.def;
+    body.appendChild(descWrap(defBox,layer.id+":def","說明："+tech.name+"定義"));
+    const flowBox=document.createElement("div");flowBox.className="channel-flow";
+    flowBox.textContent=flow
+      ?"通道流程：輸入 "+flow.input+" 通道 → 輸出 "+flow.output+" 通道"+
+       (flow.output===1?"（單通道灰階，資料量約為 RGB 的 1/3）":"（RGB 三通道）")+(flow.note||"")+"。"
+      :"通道流程：此步驟目前停用，不影響通道流程。";
+    body.appendChild(flowBox); // 通道流程預設可見，不藏在說明裡
+    if(typeof liveMode!=="undefined"&&liveMode&&layer.mode==="faceproc"&&layer.params.detector!==2){
+      const lw=document.createElement("div");lw.className="warn";
+      lw.textContent="即時模式：臉部偵測改用 BlazeFace 即時框，偵測方式／偵測目標（眼睛・微笑）／縮放係數／最少鄰居數／最小目標尺寸在此不作用；處理方式與其參數（馬賽克色塊、模糊半徑、色塊、美肌、框擴大）仍作用。眼睛／微笑框選請擷取靜態圖後使用。";
+      body.appendChild(lw);}
     // 原理說明放在步驟卡內：定義、完整原理、通道變化、參數意義、本步結果說明
     const ex=document.createElement("div");ex.className="step-explain";
     const exBody=document.createElement("div");exBody.className="explain desc";
     const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
     exBody.innerHTML="<p>定義："+esc(tech.def)+"</p><p>"+esc(tech.explain)+"</p>"+
       "<p>通道變化："+(flow?"輸入 "+flow.input+" 通道 → 輸出 "+flow.output+" 通道"+
-        (flow.output===1?"（單通道灰階）":"（RGB 三通道）")+"。":"此步驟停用，不影響通道流程。")+"</p>"+
+        (flow.output===1?"（單通道灰階）":"（RGB 三通道）")+(flow.note||"")+"。":"此步驟停用，不影響通道流程。")+"</p>"+
       (tech.params.length?"<p>參數意義：</p><ul>"+tech.params.map(d=>
         "<li>"+esc(d.label)+"："+esc(d.why)+"</li>").join("")+"</ul>":"")+
       '';
     const exNote=document.createElement("p");exNote.className="step-note";
     exNote.dataset.layerId=layer.id;
+    if(lastStepNotes[layer.id])exNote.innerHTML="本步結果："+lastStepNotes[layer.id];
     ex.append(descWrap(exBody,layer.id+":explain","說明："+tech.name+"原理（公式／參數／通道）"),exNote);
     body.appendChild(ex);
     if(typeof GALLERY_BY_KEY!=="undefined"){
@@ -1927,18 +2014,24 @@ function renderPipeline(){
         num.value=layer.params[def.k];
         num.title=def.step<1?"可直接輸入比調節間隔更細的數值（至小數點後 6 位），超出範圍會自動修正"
                             :"可直接輸入數值，超出範圍會自動修正";
+        const corrNote=document.createElement("div");corrNote.className="corr-note";
+        corrNote.setAttribute("aria-live","polite");
+        const showCorr=(res,raw)=>{corrNote.textContent=res.corrected
+          ?"⚠ 輸入已修正："+raw+" → "+res.value+"（"+(res.reason||"超出允許範圍")+
+           "；允許範圍 "+def.min+" ～ "+def.max+(def.odd?"，奇數":"")+"）":"";};
         const quickBtns=[]; // 常用值/常用角度按鈕，數值改變時即時同步亮燈
         const syncQuick=()=>{for(const{btn,v}of quickBtns)
           btn.classList.toggle("active",Math.abs(layer.params[def.k]-v)<1e-9);};
         slider.addEventListener("input",()=>{
-          const{value}=sanitize(def,slider.value,layer.params[def.k]);
-          layer.params[def.k]=value;num.value=value;num.classList.remove("invalid");
-          syncQuick();scheduleProcess();});
+          const res=sanitize(def,slider.value,layer.params[def.k]);
+          layer.params[def.k]=res.value;num.value=res.value;num.classList.remove("invalid");
+          showCorr(res,slider.value);syncQuick();scheduleProcess();});
         let syncDial=()=>{};
         const commit=()=>{
-          const{value,corrected}=sanitize(def,num.value,layer.params[def.k],true);
-          layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();syncQuick();
-          if(corrected){num.classList.add("invalid");
+          const raw=num.value,res=sanitize(def,raw,layer.params[def.k],true);
+          layer.params[def.k]=res.value;num.value=res.value;slider.value=res.value;
+          syncDial();syncQuick();showCorr(res,raw===""?"（空白）":raw);
+          if(res.corrected){num.classList.add("invalid");
             setTimeout(()=>num.classList.remove("invalid"),900);}
           process();};
         num.addEventListener("change",commit);
@@ -1950,9 +2043,10 @@ function renderPipeline(){
           const b=document.createElement("button");b.textContent=txt;
           b.title=(dir>0?"增加 ":"減少 ")+spinStep;
           b.addEventListener("click",()=>{
-            const{value}=sanitize(def,layer.params[def.k]+dir*spinStep,
-              layer.params[def.k],true);
-            layer.params[def.k]=value;num.value=value;slider.value=value;syncDial();syncQuick();process();});
+            const raw=layer.params[def.k]+dir*spinStep;
+            const res=sanitize(def,raw,layer.params[def.k],true);
+            layer.params[def.k]=res.value;num.value=res.value;slider.value=res.value;
+            syncDial();syncQuick();showCorr(res,Math.round(raw*1e6)/1e6);process();});
           spinBtns.appendChild(b);}
         numWrap.append(num,spinBtns);
         let quickEl=null;
@@ -2050,6 +2144,7 @@ function renderPipeline(){
               layer.spin[def.k]=v;renderPipeline();});
             spinRow.appendChild(b);}
           row.appendChild(spinRow);}
+        row.appendChild(corrNote);
       }else if(def.kind==="image"){
         const wrap=document.createElement("div");wrap.className="dial-wrap";
         const file=document.createElement("input");file.type="file";file.accept="image/*";
@@ -2128,7 +2223,9 @@ function renderPipeline(){
     }
     card.appendChild(body);box.appendChild(card);
   });
+  syncToggleText();
 }
+let lastStepNotes={}; // 每步結果說明快取：步驟卡展開/收合重繪時還原，不消失
 let processTimer=null;
 function scheduleProcess(){clearTimeout(processTimer);processTimer=setTimeout(process,50);}
 /* 重運算功能在即時模式降頻更新（毫秒）：其餘每幀即時套用 */
@@ -2144,7 +2241,10 @@ function runPipeline(input,live){
     const heavy=live?HEAVY_LIVE[layer.mode]:0;
     if(heavy){
       const c=liveLayerCache.get(layer.id);
-      if(c&&now-c.time<heavy&&c.img.width===img.width&&c.img.height===img.height){
+      // 快取鍵含本步與所有上游步驟的模式/啟用/參數：改參數立即失效，不顯示舊結果
+      const cacheKey=JSON.stringify(pipeline.slice(0,idx+1)
+        .map(l=>[l.mode,l.enabled,l.params]));
+      if(c&&c.key===cacheKey&&now-c.time<heavy&&c.img.width===img.width&&c.img.height===img.height){
         img=cloneImg(c.img);
         notes.push({id:layer.id,mode:layer.mode,name:TECH[layer.mode].name,
           note:c.note+"（即時模式：此重運算步驟每 "+heavy+" ms 更新一次，其餘步驟每幀即時）"});
@@ -2154,7 +2254,7 @@ function runPipeline(input,live){
       const r=(live&&liveFaceStep(layer,img))||TECH[layer.mode].apply(img,layer.params);
       img=r.img;if(r.kernel)kernels.push("步驟 "+(idx+1)+"："+TECH[layer.mode].name+"\n"+r.kernel);
       notes.push({id:layer.id,mode:layer.mode,name:TECH[layer.mode].name,note:r.note||""});
-      if(heavy)liveLayerCache.set(layer.id,{time:now,img:cloneImg(img),note:r.note||"",kernel:r.kernel||null});
+      if(heavy)liveLayerCache.set(layer.id,{time:now,key:cacheKey,img:cloneImg(img),note:r.note||"",kernel:r.kernel||null});
     }catch(err){
       notes.push({id:layer.id,mode:layer.mode,name:TECH[layer.mode].name,
         note:"此步驟演算時發生問題，已略過（不影響其他步驟）。"});}
@@ -2173,8 +2273,10 @@ function process(){
   updateExplain(notes,kernels);
 }
 function updateMetrics(img,active,t0){
-  const gray=grayOf(img),hist=new Array(256).fill(0);let sum=0;
-  for(let i=0;i<gray.length;i++){hist[Math.round(clamp(gray[i]))]++;sum+=gray[i];}
+  const gray=grayOf(img),hist=new Array(256).fill(0);let sum=0,cnt=0,transparent=0;
+  for(let i=0;i<gray.length;i++){
+    if(img.data[i*4+3]<128){transparent++;continue;} // 透明像素不計入直方圖/平均亮度 Y
+    hist[Math.round(clamp(gray[i]))]++;sum+=gray[i];cnt++;}
   drawHist(hist);
   $("m-size").textContent=img.width+" × "+img.height;
   const disabled=pipeline.length-active.length;
@@ -2182,42 +2284,46 @@ function updateMetrics(img,active,t0){
     :disabled===0?pipeline.length+" 步（全部啟用）"
     :"啟用 "+active.length+" 步（共 "+pipeline.length+" 步，停用 "+disabled+" 步）";
   const finalCh=channelFlow().final;
-  $("m-channels").textContent=finalCh===1
+  $("m-channels").textContent=(finalCh===1
     ?"1 通道＝灰階（每像素 1 值，約 "+Math.round(img.width*img.height/1024)+" KB）"
-    :"3 通道＝彩色 RGB（每像素 R／G／B 三值，約 "+Math.round(img.width*img.height*3/1024)+" KB）";
-  $("m-mean").textContent=(sum/gray.length).toFixed(1);
+    :"3 通道＝彩色 RGB（每像素 R／G／B 三值，約 "+Math.round(img.width*img.height*3/1024)+" KB）")
+    +(transparent?"＋alpha 透明（"+(transparent/gray.length*100).toFixed(1)+"% 像素透明）":"");
+  $("m-mean").textContent=cnt?(sum/cnt).toFixed(1).replace(/\.0$/,""):"—（全透明）";
   $("m-time").textContent=Math.max(1,Math.round(performance.now()-t0))+" ms";
 }
 function updateExplain(notes,kernels){
   // 原理說明已移入各步驟卡；此處只把每步結果說明（note）填回對應步驟卡，並更新 Kernel 面板
   const byId={};for(const n of notes)byId[n.id]=n;
+  lastStepNotes=Object.fromEntries(notes.map(n=>[n.id,n.note||""]));
   document.querySelectorAll(".step-note").forEach(el=>{
     const n=byId[el.dataset.layerId];
     el.innerHTML=n&&n.note?"本步結果："+n.note:"";});
   const kb=$("kernel-box"),kp=$("kernel-panel");
   if(kernels.length){renderKernel(kb,kernels.join("\n"));kp.style.display="block";}
   else kp.style.display="none";
+  syncToggleText();
 }
-let kernelCell=null,lastKernelText="",lastKernelSig="",kernelShownCell=56;
+let kernelCell=null,lastKernelText="",lastKernelSig="",kernelShownCell=56,kernelFitCell=56;
 function renderKernel(box,text){
   lastKernelText=text;
   const sig=text.split("\n").map(l=>l.trim().split(/\s+/).filter(x=>x!==""&&Number.isFinite(Number(x))).length).join(",");
   if(sig!==lastKernelSig){lastKernelSig=sig;kernelCell=null;}
   box.innerHTML="";
   const legend=document.createElement("div");legend.className="k-legend desc";
-  legend.textContent="色塊：正權重由深藍→藍→青綠→綠→黃、負權重由深藍→紫→紅→橘→淺黃，越接近黃色絕對值越大，深灰藍＝0（同表內相對比較）。滑鼠移到任一色塊立即顯示該點權重。高斯尾巴趨近 0，最外圈接近 0 是正常現象。";
+  legend.textContent="色塊：正權重由深藍→藍→青綠→綠→黃、負權重由深藍→紫→紅→橘→淺黃，越接近黃色絕對值越大，深灰藍＝0（同表內相對比較）。滑鼠移到任一色塊立即顯示該點權重（權重顯示與 hover 皆四捨五入至小數點後 5 位，絕對值小於 0.000005 顯示為 0）。高斯尾巴趨近 0，最外圈接近 0 是正常現象。";
   box.appendChild(descWrap(legend,"kernel:legend","說明：Kernel 色塊與權重讀法"));
   const zoom=document.createElement("div");zoom.className="k-zoom";
   const mkZoom=(label,fn)=>{const b=document.createElement("button");
     b.textContent=label;b.addEventListener("click",fn);return b;};
-  const curCell=()=>kernelShownCell;
+  const curCell=()=>kernelCell||kernelFitCell; // 縮放基準：目前顯示格寬（多表時取最寬表的符合寬度格寬）
   zoom.append(
-    mkZoom("－ 縮小",()=>{kernelCell=Math.max(16,Math.round(curCell()*0.8));renderKernel(box,lastKernelText);}),
+    mkZoom("－ 縮小",()=>{kernelCell=Math.max(4,Math.round(curCell()*0.8));renderKernel(box,lastKernelText);}),
     mkZoom("＋ 放大",()=>{kernelCell=Math.min(90,Math.round(curCell()*1.25));renderKernel(box,lastKernelText);}),
     mkZoom("符合寬度",()=>{kernelCell=null;renderKernel(box,lastKernelText);}));
   const hint=document.createElement("span");hint.className="k-legend desc";
-  hint.textContent="表格大於顯示框時會自動縮小到符合寬度，也可手動縮放。";
+  hint.textContent="表格大於顯示框時會自動縮小到符合寬度（格寬可小於 16px、最小 4px；手動放大後放不下時可橫向捲動），也可手動縮放，縮放同時作用於所有 Kernel 表。";
   zoom.appendChild(descWrap(hint,"kernel:zoom-hint","說明：Kernel 縮放"));box.appendChild(zoom);
+  kernelFitCell=56;
   const lines=text.split("\n");let rows=[];
   const flush=()=>{
     if(!rows.length)return;
@@ -2226,7 +2332,8 @@ function renderKernel(box,text){
     const cols=rows[0].length;
     const avail=(box.parentElement.clientWidth||box.clientWidth||560)-86;
     const fit=Math.floor((avail-(cols-1)*3)/cols);
-    const cellW=kernelCell||Math.max(16,Math.min(56,fit));kernelShownCell=cellW;
+    kernelFitCell=Math.min(kernelFitCell,Math.max(4,Math.min(56,fit)));
+    const cellW=kernelCell||Math.max(4,Math.min(56,fit));kernelShownCell=cellW;
     grid.style.gridTemplateColumns="repeat("+cols+","+cellW+"px)";
     const lerp=(c1,c2,t)=>c1.map((x,i)=>Math.round(x+(c2[i]-x)*t));
     const scale=(stops,t)=>{const seg=Math.min(stops.length-2,Math.floor(t*(stops.length-1)));
@@ -2289,7 +2396,7 @@ function drawFast(cv,img){
 function drawHist(hist){
   const c=$("hist"),x=c.getContext("2d"),W=c.width,H=c.height;
   x.clearRect(0,0,W,H);
-  const max=Math.max(...hist),bw=W/256;
+  const max=Math.max(1,...hist),bw=W/256;
   for(let v=0;v<256;v++){const bh=Math.sqrt(hist[v]/max)*(H-26);
     x.fillStyle="hsl("+(190-v*0.45)+",80%,"+(32+v*0.16)+"%)";
     x.fillRect(v*bw,H-18-bh,Math.max(1,bw-0.4),bh);}
@@ -2381,7 +2488,11 @@ const SNAP_MAX=60;
 const chainLabel=()=>{const n=pipeline.filter(l=>l.enabled).map(l=>TECH[l.mode].name);
   return n.length?n.join(" → "):"原圖（未處理）";};
 function imgToDataUrl(img){const cv=document.createElement("canvas");
-  drawTo(cv,img);return cv.toDataURL("image/png");}
+  // 下載/暫存用 putImageData 直接寫像素：保留真透明 alpha，不鋪棋盤格（棋盤格只在 drawTo 顯示）
+  cv.width=img.width;cv.height=img.height;
+  const ctx=cv.getContext("2d"),id=ctx.createImageData(img.width,img.height);
+  id.data.set(img.data);ctx.putImageData(id,0,0);
+  return cv.toDataURL("image/png");}
 function dataUrlToImg(url,cb){const im=new Image();
   im.onload=()=>{const cv=document.createElement("canvas");
     cv.width=im.width;cv.height=im.height;
@@ -2460,16 +2571,18 @@ function renderSnapshots(){
        "」經 "+node.flow+" 製成"+(kids.length?"，又製成了 "+kids.length+" 張子圖":"");
     info.append(t,flow);
     if(node.kind==="result")
-      info.appendChild(mk("回到此處理",()=>dataUrlToImg(node.sourceDataUrl,img=>{
+      info.appendChild(mk("回到此處理",()=>{if(liveMode)stopLive();
+        dataUrlToImg(node.sourceDataUrl,img=>{
         srcImg=img;srcName=node.sourceName;srcChannels=node.srcChannels||3;
         curSrcNodeId=node.parentId;
         pipeline=migratePipeline(JSON.parse(JSON.stringify(node.pipeline)));
         layerSeq=Math.max(layerSeq,...pipeline.map(l=>l.id),0);
-        renderPipeline();process();renderSnapshots();}),
+        renderPipeline();process();renderSnapshots();});},
         "還原製成此圖時的原圖與完整流程，繼續調整"));
     info.append(
       mk(node.kind==="root"?"設為原圖":"設為新原圖",()=>{
         if(node.kind==="result")saveSnapshot(true);
+        if(liveMode)stopLive();
         dataUrlToImg(node.dataUrl,img=>{
           srcImg=img;srcName=node.kind==="root"?node.name:"暫存結果 #"+node.id;
           srcChannels=node.channels||3;curSrcNodeId=node.id;pipeline=[];
@@ -2521,7 +2634,7 @@ function buildTechSelect(){
 }
 /* 一鍵全部顯示/隱藏說明文字（預設隱藏；每段也可分別切換，見 descWrap） */
 document.querySelectorAll(".toggle-text").forEach(b=>
-  b.addEventListener("click",()=>setAllDesc(!descDefaultOpen)));
+  b.addEventListener("click",()=>setAllDesc(!syncToggleText())));
 $("reset-params").addEventListener("click",()=>{
   for(const layer of pipeline){layer.params=defaultParams(layer.mode);delete layer.optMemory;}
   renderPipeline();process();});
@@ -2704,7 +2817,7 @@ function blazeBoxesFor(img){
       if(!liveMode)scheduleProcess();
     }).catch(()=>{blazeCache.set(hash,[]);});};
   if(camBlaze)run();else{blazePending.push(run);loadBlazeFace();}
-  return[];}
+  return null;} // 載入中回傳 null（結果說明顯示載入中），失敗才回傳 [] 退回 Haar
 /* 即時臉部步驟：用 BlazeFace 即時框（200ms 解耦偵測）取代逐幀 Haar 掃描，
    模型載入中先略過臉部步驟不卡畫面；載入失敗才降頻跑原方法。 */
 function liveFaceStep(layer,img){
@@ -2720,7 +2833,7 @@ function liveFaceStep(layer,img){
   applyFaceTreat(img,out,boxes,layer.params);
   const treat=FACE_TREATS[layer.params.treat];
   return{img:out,note:"即時模式：BlazeFace 偵測 <b>"+boxes.length+" 張臉</b>，處理方式「"+
-    treat+"」（200 ms 更新框位置；眼睛／微笑模板框選請用靜態圖）。"};
+    treat+"」（200 ms 更新框位置）。即時模式偵測方式／偵測目標（眼睛・微笑）／縮放係數／最少鄰居數／最小目標尺寸不作用，眼睛／微笑框選請擷取靜態圖後使用；處理方式參數仍作用。"};
 }
 function liveDetectFaces(now){
   if(now-camLastDetect<200||camDetectBusy||!camBlaze)return;
@@ -2779,7 +2892,8 @@ function setLiveUI(){
   $("cam-start").textContent=liveMode==="camera"?"關閉攝影機":"📷 開啟攝影機";
   $("live-capture").style.display=liveMode?"":"none";
   $("video-controls").style.display=liveMode==="video"?"flex":"none";
-  $("m-live-wrap").style.display=liveMode?"":"none";}
+  $("m-live-wrap").style.display=liveMode?"":"none";
+  renderPipeline();} // 即時模式臉部參數不作用的提示隨模式顯示/消失
 function stopLive(){
   if(liveStream){liveStream.getTracks().forEach(t=>t.stop());liveStream=null;}
   cancelAnimationFrame(liveRAF);
@@ -2803,6 +2917,14 @@ async function startVideoFile(file){
   stopLive();loadBlazeFace();
   liveObjUrl=URL.createObjectURL(file);
   camVideo.srcObject=null;camVideo.src=liveObjUrl;
+  const ok=await new Promise(res=>{
+    const to=setTimeout(()=>res(false),6000);
+    camVideo.onloadedmetadata=()=>{clearTimeout(to);res(camVideo.videoWidth>0);};
+    camVideo.onerror=()=>{clearTimeout(to);res(false);};});
+  camVideo.onloadedmetadata=null;camVideo.onerror=null;
+  if(!ok){stopLive();
+    $("live-status").textContent="影片檔案無法播放（格式不受支援、檔案損壞或沒有影像軌）："+file.name+"。請換 MP4/WebM 影片，或改用圖片輸入。";
+    alert("影片檔案無法播放（格式不受支援或檔案損壞），請換 MP4/WebM 影片。");return;}
   try{await camVideo.play();}catch(e){}
   liveMode="video";liveName="影片："+file.name;curSrcNodeId=null;
   liveWidth=480;liveFpsTime=performance.now();setLiveUI();
