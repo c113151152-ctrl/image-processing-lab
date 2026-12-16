@@ -2100,12 +2100,18 @@ function renderPipeline(){
         const spinBtns=document.createElement("div");spinBtns.className="spin-btns";
         for(const[txt,dir]of[["▲",1],["▼",-1]]){
           const b=document.createElement("button");b.textContent=txt;
-          b.title=(dir>0?"增加 ":"減少 ")+spinStep;
-          b.addEventListener("click",()=>{
+          b.title=(dir>0?"增加 ":"減少 ")+spinStep+"（可長按快速連續增減）";
+          const stepOnce=()=>{
             const raw=layer.params[def.k]+dir*spinStep;
             const res=sanitize(def,raw,layer.params[def.k],true);
             layer.params[def.k]=res.value;num.value=res.value;slider.value=res.value;
-            syncDial();syncQuick();showCorr(res,Math.round(raw*1e6)/1e6);process();});
+            syncDial();syncQuick();corrNote.textContent="";scheduleProcess();};
+          let holdT=null,holdI=null;
+          const stopHold=()=>{clearTimeout(holdT);clearInterval(holdI);holdT=holdI=null;};
+          b.addEventListener("pointerdown",e=>{e.preventDefault();stepOnce();
+            holdT=setTimeout(()=>{holdI=setInterval(stepOnce,60);},400);});
+          for(const ev of["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,stopHold);
+          b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();stepOnce();}});
           spinBtns.appendChild(b);}
         numWrap.append(num,spinBtns);
         let quickEl=null;
@@ -2208,6 +2214,13 @@ function renderPipeline(){
             b.addEventListener("click",()=>{
               layer.spin[def.k]=v;renderPipeline();});
             spinRow.appendChild(b);}
+          const rb=document.createElement("button");rb.textContent="四捨五入到 "+spinStep;
+          rb.title="把目前數值四捨五入到調節鈕每格 "+spinStep+" 的位數（以預設值為錨點對齊）";
+          rb.addEventListener("click",()=>{
+            const v=def.def+Math.round((layer.params[def.k]-def.def)/spinStep)*spinStep;
+            const res=sanitize(def,Math.round(v*1e6)/1e6,layer.params[def.k],true);
+            layer.params[def.k]=res.value;renderPipeline();process();});
+          spinRow.appendChild(rb);
           row.appendChild(spinRow);}
         row.appendChild(corrNote);
       }else if(def.kind==="image"){
