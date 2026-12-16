@@ -21,7 +21,7 @@ button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{op
 .tech-list{display:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px;max-height:46vh;overflow:auto;background:#0b1220}
 .tech-list.open{display:block}.tech-group{color:var(--accent);font-weight:700;font-size:13.5px;margin:10px 6px 4px}
 .tech-item{display:block;width:100%;text-align:left;border:none;background:transparent;padding:8px 10px;border-radius:8px}
-.tech-item:hover{background:var(--panel2)}
+.tech-item:hover{background:var(--panel2)}.tech-item.invalid{color:#f87171;opacity:.55;cursor:not-allowed;text-decoration:line-through}
 h2{font-size:19px;margin:0 0 12px}h2 .n{color:var(--accent);margin-right:6px}.hint{color:var(--muted);font-size:14px}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;margin-bottom:10px}
 .drop.over{border-color:var(--accent);color:var(--text)}
@@ -2085,7 +2085,7 @@ function switchSelect(layer,key,newVal){
   // 浮水印不透明度意義不隨排列改變、不分開記憶；為 0(看不見)時切換排列調為常用值
   if(layer.mode==="watermark"&&key==="layout"&&old!==newVal&&p.opacity===0)p.opacity=0.35;
 }
-function renderPipeline(){const _r=renderPipelineInner();parenWrap(document.body);return _r;}
+function renderPipeline(){const _r=renderPipelineInner();parenWrap(document.body);if(typeof syncTechValidity==="function")syncTechValidity();return _r;}
 function renderPipelineInner(){
   const box=$("pipeline");
   // 重繪後還原焦點到同一控制項(常用值/選單/移動步驟等點擊後焦點不跳回頁首)
@@ -2923,12 +2923,19 @@ function renderSnapshots(){
   box.appendChild(tree);
 }
 /* 事件綁定 */
+function syncTechValidity(){const single=channelFlow().final===1;
+  document.querySelectorAll("#tech-list .tech-item[data-mode]").forEach(item=>{
+    const tech=TECH[item.dataset.mode],invalid=single&&tech.needsColor;
+    item.classList.toggle("invalid",!!invalid);
+    item.setAttribute("aria-disabled",invalid?"true":"false");
+    item.textContent=tech.name+(invalid?"(無效：目前結果單通道)":"");
+    item.title=invalid?"目前流程結果已是單通道灰階，此技術需要彩色輸入，加入無效；請先移除/停用造成單通道的步驟，或加在單通道步驟之前。":tech.def;});}
 function buildTechSelect(){
   const list=$("tech-list"),toggle=$("tech-toggle");let last="";
   const syncTechToggle=()=>{const open=list.classList.contains("open");
     toggle.setAttribute("aria-expanded",open?"true":"false");
     toggle.textContent="＋ 點選加入處理技術 "+(open?"▴":"▾");};
-  toggle.addEventListener("click",()=>{list.classList.toggle("open");syncTechToggle();});
+  toggle.addEventListener("click",()=>{syncTechValidity();list.classList.toggle("open");syncTechToggle();});
   document.addEventListener("click",e=>{
     if(!list.contains(e.target)&&e.target!==toggle){list.classList.remove("open");syncTechToggle();}});
   const addTech=mode=>{
@@ -2951,10 +2958,10 @@ function buildTechSelect(){
       const g=document.createElement("div");g.className="tech-group";
       g.textContent=last;list.appendChild(g);}
     const item=document.createElement("button");
-    item.className="tech-item";item.textContent=tech.name;
-    item.title=tech.def+(tech.needsColor?"(需要彩色輸入：目前結果已是單通道時點選會提示並不加入)":"");
+    item.className="tech-item";item.dataset.mode=mode;item.textContent=tech.name;
     item.addEventListener("click",()=>addTech(mode));
     list.appendChild(item);}
+  syncTechValidity();
 }
 /* 一鍵全部顯示/隱藏說明文字(預設隱藏；每段也可分別切換，見 descWrap) */
 document.querySelectorAll(".toggle-text").forEach(b=>
