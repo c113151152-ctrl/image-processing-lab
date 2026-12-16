@@ -310,7 +310,7 @@ TECH.histeq={name:"直方圖等化",group:"基礎與點運算",test:"landscape",
  explain:"等化映射 lut[v]=(CDF[v]−CDFmin)/(總像素−CDFmin)×255，把擠在一起的灰階拉開。RGB 分別等化效果強但可能改變色調；僅亮度等化依亮度比例縮放三通道（非色彩空間轉換），較保留色彩（縮放可能截斷）。等化後分布只是趨於均勻，不會完全平坦。",
  params:[
   S("mode","等化方式",["RGB 分別等化","僅亮度等化（比例縮放）"],1,"RGB 分別等化可能改變色調；僅亮度等化以亮度比例縮放三通道，較保留色彩。"),
-  R("blend","等化強度（與原圖混合）",0,1,0.01,1,"中間值與原圖混合，可避免等化過度強化雜訊與色偏。")],
+  R("blend","等化強度（與原圖混合）",0,1,0.01,1,"0 為不改變原圖、1 為完全等化；等化是選擇後必定生效的功能，預設 1 直接生效，調低可與原圖混合、避免過度強化雜訊與色偏。")],
  apply(img,p){const n=img.width*img.height,d=img.data;
    const eqLut=vals=>{const hist=new Array(256).fill(0);
      for(const v of vals)hist[v]++;
@@ -340,7 +340,7 @@ TECH.threshold={name:"二值化",group:"基礎與點運算",test:"doc",out:1,
   S("mode","方式",["全域閾值","全域閾值（反轉）","自適應閾值"],0,"全域適合光照均勻；自適應以區塊平均為基準；反轉黑白互換。"),
   Object.assign(R("value","全域閾值",0,255,1,128,"高於閾值變白、低於變黑；最佳值視直方圖分布（自動法如 Otsu），此處手動調整觀察。"),{when:p=>p.mode<2}),
   Object.assign(R("block","自適應區塊大小",3,51,2,15,"自適應門檻的區塊：太小對雜訊敏感，太大接近全域閾值。切換到「自適應閾值」才顯示。",true),{when:p=>p.mode===2}),
-  Object.assign(R("offset","自適應偏移量",-50,50,1,5,"門檻＝區塊平均−偏移量；正值降低門檻使白區變多，負值使白區變少。"),{when:p=>p.mode===2})],
+  Object.assign(R("offset","自適應偏移量",-50,50,1,0,"門檻＝區塊平均−偏移量；預設 0 即以區塊平均為門檻，正值降低門檻使白區變多，負值使白區變少。"),{when:p=>p.mode===2})],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img),out=new Float32Array(w*h);
    if(p.mode<2){for(let i=0;i<w*h;i++){let v=gray[i]>=p.value?255:0;if(p.mode===1)v=255-v;out[i]=v;}}
    else{const r=(p.block-1)/2,ii=new Float64Array((w+1)*(h+1));
@@ -370,11 +370,11 @@ function kernelText(name,k,ks){let t=name+" Kernel（"+ks+"×"+ks+"）：\n";
 /* 定義：高斯模糊以高斯函數 exp(-(x²+y²)/(2σ²)) 為權重做加權平均，
    權重正規化總和為 1；σ 越大權重越分散、越模糊。可分離為水平+垂直一維捲積。 */
 TECH.blur={name:"高斯模糊",group:"捲積與濾波",test:"noise",out:"same",
- def:"以高斯 Kernel 捲積做鄰居加權平均，抑制雜訊但邊緣也會變糊；Sigma 越大越模糊。預設 Kernel 大小 1，不改變原圖，調大 Kernel（並搭配 Sigma）才生效。",
+ def:"以高斯 Kernel 捲積做鄰居加權平均，抑制雜訊但邊緣也會變糊；Sigma 越大越模糊。預設 Kernel 大小 1、Sigma 0，不改變原圖；調大 Kernel 並調高 Sigma 才生效（兩者缺一仍不模糊）。",
  explain:"高斯權重 w(x,y)=exp(−(x²+y²)/(2σ²))，正規化後總和為 1，所以平坦區域不變。Kernel 太小會截斷高斯尾巴（σ 大但 Kernel 小時效果受限）；本程式以水平、垂直兩次一維捲積實現（可分離性，中間圖量化使結果與二維近似相同）但更快；邊界以複製邊緣像素處理。Kernel 半徑建議至少約 3σ，否則高斯尾巴被截斷、實際模糊程度小於 Sigma 標示。",
  params:[
   R("size","Kernel 大小",1,21,2,1,"1 為單像素 Kernel、不改變原圖（預設）；調大才開始模糊。大小只決定截斷範圍，模糊程度由 Sigma 決定，半徑建議至少約 3×Sigma；Sigma=1 時調到 7 以上幾乎不變，先調大 Sigma（如 3）再調大小效果才明顯。",true),
-  R("sigma","Sigma（標準差）",0,3.5,0.01,1,"0 為不模糊（權重全集中在中心）；0.3 接近不模糊，3.5 攤得很平、細節幾乎消失；需搭配夠大的 Kernel，Kernel 大小為 1 時 Sigma 不作用。")],
+  R("sigma","Sigma（標準差）",0,3.5,0.01,0,"預設 0 為不模糊（權重全集中在中心、不改變原圖）；調大 Sigma 並搭配夠大的 Kernel 才生效，3.5 攤得很平、細節幾乎消失；Kernel 大小為 1 時 Sigma 不作用。")],
  apply(img,p){const r=(p.size-1)/2,k1=[];
    for(let i=-r;i<=r;i++)k1.push(p.sigma===0?(i===0?1:0):Math.exp(-i*i/(2*p.sigma*p.sigma)));
    const sum=k1.reduce((a,b)=>a+b,0);for(let i=0;i<k1.length;i++)k1[i]/=sum;
@@ -391,7 +391,7 @@ TECH.blur={name:"高斯模糊",group:"捲積與濾波",test:"noise",out:"same",
    return{img:out,kernel:kernelText("高斯",k2,p.size),
      note:"Sigma="+p.sigma+" 時高斯權重在半徑約 3σ="+(3*p.sigma).toFixed(1)+
        " 之外趨近 0，建議 Kernel 約 "+sug+"×"+sug+" 即可完整涵蓋；"+
-       (p.size===1?"目前 Kernel 大小 1（預設），不改變原圖；調大 Kernel 才開始模糊。":
+       (p.size===1?"目前 Kernel 大小 1（預設），不改變原圖；調大 Kernel 並調高 Sigma（預設 0）才開始模糊。":
         p.sigma===0?"目前 Sigma=0，權重全集中在中心，不改變原圖；調大 Sigma 才開始模糊。":
         p.size>sug?"目前 "+p.size+"×"+p.size+" 的最外圈權重極小、接近 0，放大 Kernel 幾乎不再改變結果。":
         p.size<sug?"目前 Kernel 小於建議值，高斯尾巴被截斷，實際模糊程度小於 Sigma 標示。":
@@ -421,11 +421,11 @@ TECH.emboss={name:"浮雕",group:"捲積與濾波",test:"shapes",out:1,
 /* 定義：中值濾波以窗口內像素的中位數取代中心像素，
    對椒鹽雜訊有效且較保留邊緣；逐通道取中位數。 */
 TECH.median={name:"中值濾波",group:"捲積與濾波",test:"noise",out:"same",
- def:"取窗口內像素的中位數取代中心，去除椒鹽雜訊且較保留邊緣（逐通道）。預設窗口大小 1，不改變原圖，調大窗口才生效。",
+ def:"取窗口內像素的中位數取代中心，去除椒鹽雜訊且較保留邊緣（逐通道）。預設窗口大小 1、迭代次數 0，不改變原圖；調大窗口並把迭代調到 1 以上才生效。",
  explain:"中值是非線性濾波（沒有 Kernel 權重），中位數不受極端值影響，所以孤立的黑／白雜訊點會被鄰居中間值取代；邊緣兩側各佔一部分時中位數仍落在某一側，邊緣較不模糊。逐通道取中位數（非向量中值），可能產生原圖沒有的顏色組合。",
  params:[
   R("size","窗口大小",1,9,2,1,"1 為不改變原圖（預設）；窗口須大於雜訊團才有效，3 已能去椒鹽雜訊，9 會抹掉細線與尖角。",true),
-  R("iterations","迭代次數",0,5,1,1,"重複套用次數，0 為不處理、不改變原圖；越多越平滑但越慢、細節流失越多。")],
+  R("iterations","迭代次數",0,5,1,0,"重複套用次數，0 為不處理、不改變原圖；越多越平滑但越慢、細節流失越多。")],
  apply(img,p){let cur=img;const w=img.width,h=img.height,r=(p.size-1)/2;
    for(let it=0;it<p.iterations;it++){const out=makeImg(w,h),vals=[];
      for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let c=0;c<3;c++){vals.length=0;
@@ -438,12 +438,12 @@ TECH.median={name:"中值濾波",group:"捲積與濾波",test:"noise",out:"same"
 /* 定義：形態學以結構元素探測形狀；灰階侵蝕取窗口最小值、膨脹取最大值，
    開運算=先侵蝕後膨脹（去小亮點）、閉運算=先膨脹後侵蝕（填小黑洞）、梯度=膨脹-侵蝕。 */
 TECH.morph={name:"形態學",group:"捲積與濾波",test:"doc",out:1,
- def:"先轉灰階，以方形結構元素做侵蝕（取最小）／膨脹（取最大）及其組合。預設結構元素大小 1，只轉灰階、不做形態學改變，調大才生效（形態梯度在大小 1 時為全黑）。",
+ def:"先轉灰階，以方形結構元素做侵蝕（取最小）／膨脹（取最大）及其組合。預設結構元素大小 1、迭代次數 0，只轉灰階、不做形態學改變；調大大小並把迭代調到 1 以上才生效（形態梯度在大小 1 時為全黑；首次切換運算類型用大小 3、迭代 1）。",
  explain:"灰階形態學：侵蝕取結構元素覆蓋範圍的最小值（亮區縮小）、膨脹取最大值（亮區擴大）。開運算先侵蝕後膨脹，去掉小亮點；閉運算先膨脹後侵蝕，填補小黑洞；形態梯度＝膨脹−侵蝕，擷取輪廓。結構元素為方形（限制：無法用圓形等形狀），假設亮區為前景，典型用法是二值化後清理遮罩；梯度輸出黑底亮輪廓。輸出單通道。",
  params:[
   S("type","運算類型",["侵蝕","膨脹","開運算","閉運算","形態梯度"],0,"侵蝕縮小亮區、膨脹擴大、開運算去小亮點、閉運算填小黑洞、梯度擷取輪廓。每種運算分別記錄結構元素大小與迭代次數：首次切換大小 3、迭代 1，調整後切回恢復該運算記錄值。"),
   R("size","結構元素大小",1,15,2,1,"1 為不做形態學改變（預設，僅轉灰階）；方形結構元素越大侵蝕／膨脹越強、運算量越大。",true),
-  R("iterations","迭代次數",0,5,1,1,"侵蝕／膨脹各重複此多次（開運算＝侵蝕×n 後膨脹×n），0 為不處理（僅轉灰階）；等效更大的結構元素但更慢。")],
+  R("iterations","迭代次數",0,5,1,0,"侵蝕／膨脹各重複此多次（開運算＝侵蝕×n 後膨脹×n），0 為不處理（僅轉灰階）；等效更大的結構元素但更慢。")],
  apply(img,p){const w=img.width,h=img.height,r=(p.size-1)/2;
    const pass=(g,fn)=>{const tmp=new Float32Array(w*h),out=new Float32Array(w*h);
      for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=fn===Math.min?255:0;
@@ -489,7 +489,7 @@ TECH.canny={name:"Canny 邊緣偵測",group:"邊緣與偵測",test:"city",out:1,
  params:[
   R("high","高閾值",5,255,1,30,"以正規化梯度 |G|/4 為尺度，≥此值為強邊緣；太低雜訊邊緣變多，太高漏弱邊緣，典型 30～100。"),
   R("ratio","低閾值比例",0.05,0.95,0.01,0.4,"低閾值＝高閾值×此比例，典型 0.4～0.5；接近 0 保留大量弱邊緣與雜訊，接近 1 遲滯消失、邊緣易斷。"),
-  R("sigma","平滑 Sigma",0,2,0.01,1,"偵測前平滑：0 為不平滑、直接偵測；越大去雜訊越強，但邊緣位置越模糊、細邊緣可能消失。")],
+  R("sigma","平滑 Sigma",0,2,0.01,0,"偵測前平滑：0 為不平滑、直接偵測；越大去雜訊越強，但邊緣位置越模糊、細邊緣可能消失。")],
  apply(img,p){const w=img.width,h=img.height;
    const src=grayOf(img),rad=Math.max(1,Math.ceil(3*p.sigma)),k1=[];
    for(let i=-rad;i<=rad;i++)k1.push(p.sigma===0?(i===0?1:0):Math.exp(-i*i/(2*p.sigma*p.sigma)));
@@ -803,7 +803,7 @@ TECH.mosaic={name:"臉部偵測與馬賽克",group:"題目靈感應用",test:"gr
   S("detector","偵測方式",["Haar＋BlazeFace 模型輔助","僅 Haar 分類器"],0,"模型輔助在背光、戴眼鏡時較不易漏臉（Google 開源 BlazeFace，CDN 載入，失敗自動退回 Haar）；僅 Haar 為課程方法對照，離線也可用。"),
   S("mode","遮蔽方式",["像素化馬賽克","模糊","黑條遮蔽"],0,"像素化保留大致明暗但看不清五官；模糊較柔和；黑條遮蔽最徹底。"),
   Object.assign(R("block","馬賽克色塊大小（px）",4,64,1,16,"色塊越大越看不清；4 仍可辨認、64 只剩大色塊。"),{when:p=>p.mode===0}),
-  R("expand","框擴大比例（%）",0,50,1,10,"把臉框往外擴大此比例再遮蔽，避免額頭下巴露出；0 為原框。"),
+  R("expand","框擴大比例（%）",0,50,1,0,"把臉框往外擴大此比例再遮蔽，避免額頭下巴露出；預設 0 為原框不擴大，調大擴大遮蔽範圍。"),
   R("minNeighbors","最少鄰居數",0,10,1,3,"分群後群內框數至少達此值才遮蔽；調大減少誤遮，調小減少漏遮。合照 2～10 結果相同，0～1 會多遮誤判區。")],
  apply(img,p){const out=cloneImg(img),w=img.width,h=img.height;
    const haarBoxes=haarFaceBoxes(img,1.1,p.minNeighbors,24);
@@ -848,7 +848,7 @@ TECH.docscan={name:"文件掃描校正",group:"題目靈感應用",test:"doc",ou
  explain:"自動模式：Otsu 二值化後取最大連通元件（文件主體），以其極值點估計四個角；文件與背景對比太低時改手動內縮模式，用內縮比例指定四角。透視變換解 8 個未知數的單應性矩陣，把四邊形映射到同尺寸矩形（雙線性取樣）。輸出二值化即一般掃描件效果。",
  params:[
   S("mode","四角取得方式",["自動偵測文件輪廓","手動內縮比例"],0,"自動適合文件與背景對比明顯的照片；偵測失敗或文件貼滿畫面時改手動內縮。"),
-  Object.assign(R("inset","內縮比例（%）",0,45,0.5,8,"四角由畫面邊緣往內縮此比例；文件在畫面中越小內縮越大。"),{when:p=>p.mode===1}),
+  Object.assign(R("inset","內縮比例（%）",0,45,0.5,0,"四角由畫面邊緣往內縮此比例，預設 0 為不內縮（首次切手動模式用 8% 預設值）；文件在畫面中越小內縮越大。"),{when:p=>p.mode===1}),
   S("outMode","輸出方式",["彩色拉正","灰階拉正","二值化掃描"],2,"二值化為黑白掃描件；灰階保留濃淡；彩色保留原色。"),
   Object.assign(R("thresh","二值化閾值",0,255,1,160,"高於閾值變白、低於變黑；文件陰影重時調低，字跡淡時調高。"),{when:p=>p.outMode===2})],
  apply(img,p){const w=img.width,h=img.height,gray=grayOf(img);
@@ -920,7 +920,7 @@ TECH.hsvseg={name:"HSV 色彩分割",group:"題目靈感應用",test:"red",out:3
   R("sMin","飽和度 S 下限",0,255,1,80,"低於此值太灰白不算該顏色；調高只抓鮮豔的顏色。"),
   R("vMin","明度 V 下限",0,255,1,50,"低於此值太暗不算；調高排除陰影。"),
   S("morphOp","形態學後處理",["開運算（去雜點）","閉運算（補小洞）","開後閉","不處理"],2,"開運算去小雜點、閉運算補小洞，兩者都做最乾淨。"),
-  R("iter","形態學迭代次數",0,5,1,2,"0 為不做形態學後處理；次數越多去雜訊／補洞越強，但細小目標可能被吃掉。"),
+  R("iter","形態學迭代次數",0,5,1,0,"預設 0 為不做形態學後處理（分割本身直接生效）；調大次數去雜訊／補洞越強，但細小目標可能被吃掉。首次切換後處理方式用 2 次。"),
   S("outMode","輸出方式",["保留原色（其餘變黑）","遮罩（白＝抓到）","標示框選"],0,"保留原色看分割結果；遮罩看 inRange 範圍；框選標出每個色塊位置。")],
  apply(img,p){const w=img.width,h=img.height,d=img.data;
    let mask=new Uint8Array(w*h);
@@ -981,7 +981,7 @@ TECH.bgremove={name:"背景移除（去背）",group:"題目靈感應用",test:"
  params:[
   R("tol","背景寬容度",5,150,1,45,"與邊界背景色距離在此內視為背景；調大去得更乾淨，但可能吃掉主體邊緣。"),
   S("outMode","背景輸出",["透明（棋盤格顯示）","白底","黑底"],0,"透明適合合成到其他圖；下載 PNG 會保留透明。"),
-  R("feather","邊緣羽化（px）",0,10,1,1,"邊界過渡寬度，減少鋸齒與殘邊；0 為硬邊，10 時主體邊緣明顯半透明。白底商品測試圖放大看邊緣最清楚。")],
+  R("feather","邊緣羽化（px）",0,10,1,0,"邊界過渡寬度，減少鋸齒與殘邊；預設 0 為硬邊不羽化，調大才過渡，10 時主體邊緣明顯半透明。白底商品測試圖放大看邊緣最清楚。")],
  apply(img,p){const w=img.width,h=img.height,d=img.data;
    let br=0,bg=0,bb=0,n=0;
    const sample=(x,y)=>{const i=(y*w+x)*4;br+=d[i];bg+=d[i+1];bb+=d[i+2];n++;};
@@ -1400,7 +1400,7 @@ const PARAM_TYPES={
  gray:{name:"灰階值／閾值（0～255）",why:"8-bit 灰階尺度 0（黑）～255（白）共 256 等級，閾值、梯度與顏色分量都與像素值同尺度比較。"},
  shift:{name:"灰階平移量",why:"直接加減像素值的平移量：0 不改變原圖（預設即 0）；範圍足以讓多數像素飽和，再大只剩全黑或全白。"},
  odd:{name:"奇數窗口大小",why:"窗口／Kernel 大小須為奇數才有中心像素對稱對齊，最小間隔 2 保持奇數；1 為單像素窗口、不改變原圖（模糊／中值／形態學預設即 1，調大才生效），越大影響範圍越大、運算越慢。"},
- sigma:{name:"Sigma（標準差）",why:"高斯標準差 σ 控制權重衰減距離（像素）：0 為不平滑、權重全集中在中心，越小越集中、越大攤越平；Kernel 半徑需約 3σ 才不截斷。"},
+ sigma:{name:"Sigma（標準差）",why:"高斯標準差 σ 控制權重衰減距離（像素）：0 為不平滑、權重全集中在中心、不改變原圖（預設即 0，調大才生效），越大攤越平；Kernel 半徑需約 3σ 才不截斷。"},
  angle:{name:"角度（週期性）",why:"0 度不旋轉、不改變原圖（預設即 0）；±360 度涵蓋完整一圈、每 360 度回到原樣，正值順時針；改用圓形旋鈕拖曳調整。"},
  percent:{name:"百分比",why:"以影像尺寸／面積為基準的百分比，換圖自動等比例，不受解析度影響。"},
  pixel:{name:"像素尺寸（px）",why:"直接以影像像素計的尺寸，範圍依目標在測試圖的實際大小設定。"},
@@ -1529,7 +1529,7 @@ const SELECT_MEMORY={
  "watermark.layout":{params:["spacingX","spacingY","cols","rows","posX","posY"],
    firstAll:{spacingX:1.4,spacingY:1.4,cols:3,rows:3,posX:50,posY:50}},
  "histeq.mode":{params:["blend"],firstAll:{blend:1}},
- "threshold.mode":{params:["value","block","offset"],firstAll:{value:128,block:15,offset:5}},
+ "threshold.mode":{params:["value","block","offset"],firstAll:{value:128,block:15,offset:0}},
  "sobel.invert":{params:["strength","value"],firstAll:{strength:1,value:40}},
  "fft.mode":{params:["radius"],firstAll:{radius:40}},
  "hsvseg.morphOp":{params:["iter"],firstAll:{iter:2}},
