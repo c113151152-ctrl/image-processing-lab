@@ -55,7 +55,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 .step-explain summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--accent)}
 .step-explain .explain{color:var(--muted);font-size:13.5px}
 .step-explain .explain p{margin:7px 0}.step-explain .explain ul{margin:4px 0;padding-left:20px}
-.step-note{color:var(--text)}
+.step-note{color:var(--text)}.step-note.useless{color:#f87171;font-weight:700}
 .kernel{overflow:auto;max-height:300px;background:#05080f;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .k-title{font-weight:700;margin:8px 0 6px}.k-legend{color:var(--muted);font-size:13px;margin-bottom:8px}
 .k-grid{display:grid;gap:3px;width:max-content}
@@ -1067,7 +1067,7 @@ TECH.faceproc={name:"臉部偵測與處理",group:"邊緣與偵測",test:"group"
    const treatTxt=p.treat===0?"只框選":FACE_TREATS[p.treat]+"處理 <b>"+boxes.length+" 張臉</b>(只作用於臉框 ROI)";
    if(!boxes.length)note+=(p.detector!==2&&!(p.targets&1)
        ?" 未勾選正面臉，處理方式未作用於臉框(眼睛/微笑僅標示位置)。"
-       :" 未偵測到臉，臉部像素未處理"+(extra.some(e=>e.boxes.length)?"(眼睛/微笑標示框仍畫出)":"")+"。")
+       :" ⚠ 無用：未偵測到臉，臉部像素未處理(換有臉的圖或調整偵測方式/靈敏度)"+(extra.some(e=>e.boxes.length)?"(眼睛/微笑標示框仍畫出)":"")+"。")
      +(p.detector===2?(p.sensitivity>=6.4&&p.minArea<=0?"膚色寬容度已飽和、最小臉部面積已為 0，兩者再調不作用，請改用 Haar 分類器或換照片。":"可"+(p.sensitivity<6.4?"調大膚色寬容度":"")+(p.sensitivity<6.4&&p.minArea>0?"、":"")+(p.minArea>0?"調低最小臉部面積":"")+"，或改用 Haar 分類器。"):!(p.targets&1)?"如需處理臉部，請勾選「正面臉」偵測目標。":"可調小最少鄰居數、開啟模型輔助或換正面清楚的照片。");
    else note+=" 處理方式："+treatTxt+"。";
    if(boxes.length&&((p.treat===1&&p.block===1)||(p.treat===2&&p.blurRadius===0)||(p.treat===7&&p.smooth===0)))
@@ -1482,7 +1482,7 @@ TECH.plate={name:"車牌 / 文字區域偵測",group:"題目靈感應用",test:"
    const dirNote=p.direction?"書寫方向依手動設定為<b>"+(vertical?"直書":"橫書")+"</b>(未做自動判斷；字元最近鄰居僅供參考：垂直 "+vert+" 個、水平 "+horiz+" 個)":
      target==="車牌"?"車牌以橫列合併(自動模式下車牌不做直書判斷)":
      "書寫方向自動判斷為<b>"+(vertical?"直書":"橫書")+"</b>(依據：字元最近鄰居垂直 "+vert+" 個、水平 "+horiz+" 個)";
-   if(rejected)return{img:cloneImg(img),note:"車牌/文字區域：<b>未偵測到可靠的"+target+(target.endsWith("區域")?"":"區域")+"，已拒判不硬框</b>。"+
+   if(rejected)return{img:cloneImg(img),note:"⚠ 無用：車牌/文字區域<b>未偵測到可靠的"+target+(target.endsWith("區域")?"":"區域")+"，已拒判不硬框</b>。"+
      (p.target!==0?"你指定的偵測目標是「"+target+"」，此圖可能沒有"+target+"、或目標與圖片不符(例如拿文件圖找車牌、白底商品圖找文字)；可改「自動判斷」或換有"+target+"的圖。"
                   :"此圖可能沒有文字/車牌，或文字太淡、太小。")+
      "找到 "+chars.length+" 個疑似字元元件，信心字元 "+confChars+" 個(占 "+Math.round(confRatio*100)+
@@ -2599,7 +2599,9 @@ function updateExplain(notes,kernels){
   lastStepNotes=Object.fromEntries(notes.map(n=>[n.id,n.note||""]));
   document.querySelectorAll(".step-note").forEach(el=>{
     const n=byId[el.dataset.layerId];
-    el.innerHTML=n&&n.note?"本步結果："+n.note:"";});
+    const useless=n&&n.note&&/(無用|未偵測到|已拒判|偵測到 0|框出 0|抓到 0|標記 0|移除 0%|0 條直線|沒有.*可處理)/.test(n.note);
+    el.classList.toggle("useless",!!useless);
+    el.innerHTML=n&&n.note?"本步結果："+(useless&&!/無用/.test(n.note)?"⚠ 無用：":"")+n.note:"";});
   const kb=$("kernel-box"),kp=$("kernel-panel");
   if(kernels.length){renderKernel(kb,kernels.join("\n"));kp.style.display="block";}
   else kp.style.display="none";
