@@ -138,7 +138,7 @@ body{word-break:keep-all;overflow-wrap:break-word;line-break:strict}button,selec
 <div>
   <section class="panel">
     <h2><span class="n">1</span>選擇影像</h2>
-    <div class="drop" id="drop" role="button" tabindex="0" aria-label="上傳圖片或影片：點選、拖曳或貼上">點此上傳圖片或影片、把圖片/影片拖進來，或按 Ctrl/Cmd+V 貼上複製的圖片<br><span class="hint" data-desc-label="說明：上傳/拖曳/貼上操作">支援圖片(JPG / PNG 等)與影片(MP4 / WebM 等)，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="上傳圖片或影片：點選、拖曳或貼上">點此上傳圖片或影片、把圖片/影片拖進來，或在任何位置按 Ctrl/Cmd+V 貼上複製的圖片(搜尋框貼圖片也有效，貼文字照常)<br><span class="hint" data-desc-label="說明：上傳/拖曳/貼上操作">支援圖片(JPG / PNG 等)與影片(MP4 / WebM 等)，只在你的瀏覽器處理；任一方式載入後即取代原始影像並套用目前流程。長邊超過 900px 會等比例縮小以維持即時運算</span></div>
     <input type="file" id="file" accept="image/*,video/*" hidden>
     <button id="gallery-toggle" class="tech-toggle" style="margin-top:10px" aria-haspopup="true" aria-expanded="false">🖼 點選範例/測試圖 ▾</button><div id="gallery" class="tech-list"></div>
     <div class="hint" data-desc-label="說明：圖庫選單操作" style="margin-top:6px">固定圖庫(全部內建於程式、不連網路、數量不設上限)：在選單點選即載入為原始影像，流程保留並重新套用。多數圖已驗證適合對應功能的預設參數可直接運作(用途列標明適合功能與平均亮度，個別功能在不適合的圖會拒判或效果有限)；點每張圖旁「說明：圖名用途」可看用途與來源授權。各功能步驟卡也有「🖼 適合測試圖選單」按鈕，不適合的圖(如無文字圖用文字偵測)會拒判說明、不硬套效果。</div>
@@ -2872,7 +2872,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   document.querySelectorAll(".tech-list.open").forEach(x=>x.classList.remove("open"));
   $("snap-window").classList.remove("open");
   const gt=$("gallery-toggle");if(gt)gt.setAttribute("aria-expanded","false");});
-document.addEventListener("paste",e=>{const ae=document.activeElement;if(ae&&((ae.tagName==="INPUT"&&/^(text|number|search|password)$/.test(ae.type))||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT"))return; // 文字欄貼上照常，不攔截換圖
+document.addEventListener("paste",e=>{ // 剪貼簿是圖片時任何位置(含搜尋框)都換圖；純文字貼上照常進輸入框
   const items=e.clipboardData?[...e.clipboardData.items]:[];
   const item=items.find(i=>i.type.startsWith("image/"));
   if(!item)return; // 純文字貼上照常(輸入框等)
