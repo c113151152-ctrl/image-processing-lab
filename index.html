@@ -1952,6 +1952,19 @@ const COMMON_OVERRIDE={
  "watermark.posX":[-1000,-100,0,25,50,75,100,200,1000],
  "watermark.posY":[-1000,-100,0,25,50,75,100,200,1000],
 };
+function syncSliders(){document.querySelectorAll("input[data-slider-mode]").forEach(sl=>{
+  const layer=pipeline.find(l=>String(l.id)===sl.dataset.layerId);if(!layer)return;
+  const def=TECH[layer.mode].params.find(d=>d.k===sl.dataset.k);if(!def)return;
+  const{lo,hi}=sliderRange(layer.mode,def),v=layer.params[def.k];
+  sl.value=sliderPos(layer.mode,def,v);sl.classList.toggle("hollow",v<lo||v>hi);
+  sl.title="拖曳立即套用「"+def.label+"」(滑桿集中在變化明顯的 "+lo+" ～ "+hi+" 非線性刻度，依調節間隔吸附；超出此範圍請用數值框/常用值，拉點會以空心顯示在超出方向)";});}
+function commonValues(mode,def){
+  const base=COMMON_OVERRIDE[mode+"."+def.k]||COMMON_BY_TYPE[def.type]||[];
+  const vals=[...new Set([...base,def.def]
+    .filter(v=>v>=def.min&&v<=def.max)
+    .map(v=>sanitize(def,v,def.def,true).value))].sort((a,b)=>a-b);
+  return vals;
+}
 function sliderRange(mode,def){const vals=commonValues(mode,def);let lo=def.min,hi=def.max;
   const idx=vals.indexOf(def.def);
   if(idx>=0&&vals.length>2){
