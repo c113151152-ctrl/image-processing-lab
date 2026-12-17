@@ -1962,6 +1962,12 @@ function sliderRange(mode,def){const vals=commonValues(mode,def);let lo=def.min,
     if(lo===def.def&&idx>0)lo=vals[idx-1];}
   if(!(hi>lo)||def.def<lo||def.def>hi){lo=def.min;hi=def.max;}
   return{lo,hi,s:Math.max((hi-lo)/4,def.step)};}
+function sliderPos(mode,def,v){const{lo,hi,s}=sliderRange(mode,def);
+  const f=x=>Math.asinh((x-def.def)/s),a=f(lo),b=f(hi);
+  return Math.round(1000*Math.min(1,Math.max(0,(f(Math.min(hi,Math.max(lo,v)))-a)/(b-a))));}
+function sliderVal(mode,def,pos){const{lo,hi,s}=sliderRange(mode,def);
+  const f=x=>Math.asinh((x-def.def)/s),a=f(lo),b=f(hi);
+  return def.def+s*Math.sinh(a+(pos/1000)*(b-a));}
 /* 單一參數預設值重置按鈕：只重置此參數，不影響其他參數；已是預設時凸顯 */
 function paramResetBtn(layer,def){
   const b=document.createElement("button");b.className="param-reset";
@@ -3048,7 +3054,7 @@ async function loadTestImage(key,guard){const seq=++loadSeq;
     b.addEventListener("click",()=>{box.classList.remove("open");syncGalleryToggle();loadTestImage(g.key);});
     const use=document.createElement("span");use.className="hint desc";
     use.textContent="用途："+g.use+"("+g.src+"，"+g.lic+")";
-    item.append(b,descWrap(use,"gallery:"+g.key,"說明："+g.name+"用途"));
+    const dw=descWrap(use,"gallery:"+g.key,"說明："+g.name+"用途");dw.style.flexBasis="100%";item.append(b,dw);
     box.appendChild(item);}
   const syncGalleryToggle=()=>{const open=box.classList.contains("open");
     toggle.setAttribute("aria-expanded",open?"true":"false");
