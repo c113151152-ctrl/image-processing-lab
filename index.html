@@ -1953,29 +1953,15 @@ const COMMON_OVERRIDE={
  "watermark.posY":[-1000,-100,0,25,50,75,100,200,1000],
 };
 function sliderRange(mode,def){const vals=commonValues(mode,def);let lo=def.min,hi=def.max;
-  // 拉條只涵蓋變化明顯的常用值鄰域(預設值必在條內)，極端值用數值框/常用值，超出時空心拉點
   const idx=vals.indexOf(def.def);
-  if(idx>=0&&vals.length>3){lo=vals[Math.max(0,idx-3)];hi=vals[Math.min(vals.length-1,idx+4)];}
-  if(!(hi>lo)||def.def<lo||def.def>hi){lo=def.min;hi=def.max;}return{lo,hi,s:Math.max((hi-lo)/50,def.step)};}
-function sliderPos(mode,def,v){const{lo,hi,s}=sliderRange(mode,def);
-  const f=x=>Math.asinh((x-def.def)/s),a=f(lo),b=f(hi);
-  return Math.round(1000*Math.min(1,Math.max(0,(f(Math.min(hi,Math.max(lo,v)))-a)/(b-a))));}
-function sliderVal(mode,def,pos){const{lo,hi,s}=sliderRange(mode,def);
-  const f=x=>Math.asinh((x-def.def)/s),a=f(lo),b=f(hi);
-  return def.def+s*Math.sinh(a+(pos/1000)*(b-a));}
-function syncSliders(){document.querySelectorAll("input[data-slider-mode]").forEach(sl=>{
-  const layer=pipeline.find(l=>String(l.id)===sl.dataset.layerId);if(!layer)return;
-  const def=TECH[layer.mode].params.find(d=>d.k===sl.dataset.k);if(!def)return;
-  const{lo,hi}=sliderRange(layer.mode,def),v=layer.params[def.k];
-  sl.value=sliderPos(layer.mode,def,v);sl.classList.toggle("hollow",v<lo||v>hi);
-  sl.title="拖曳立即套用「"+def.label+"」(滑桿集中在變化明顯的 "+lo+" ～ "+hi+" 非線性刻度，依調節間隔吸附；超出此範圍請用數值框/常用值，拉點會以空心顯示在超出方向)";});}
-function commonValues(mode,def){
-  const base=COMMON_OVERRIDE[mode+"."+def.k]||COMMON_BY_TYPE[def.type]||[];
-  const vals=[...new Set([...base,def.def]
-    .filter(v=>v>=def.min&&v<=def.max)
-    .map(v=>sanitize(def,v,def.def,true).value))].sort((a,b)=>a-b); // exact：常用值不依滑桿格線偏移(如 min=0.001、step=0.01 時 1 不變 1.001)，預設值原樣含入並標(預設)
-  return vals;
-}
+  if(idx>=0&&vals.length>2){
+    const gapUp=idx<vals.length-1?vals[idx+1]-def.def:0, gapDn=idx>0?def.def-vals[idx-1]:0;
+    hi=vals[idx]; for(let i=idx+1;i<vals.length;i++){if(gapUp&&vals[i]-def.def>6*gapUp)break;hi=vals[i];}
+    lo=vals[idx]; for(let i=idx-1;i>=0;i--){if(gapDn&&def.def-vals[i]>6*gapDn)break;lo=vals[i];}
+    if(hi===def.def&&idx<vals.length-1)hi=vals[idx+1];
+    if(lo===def.def&&idx>0)lo=vals[idx-1];}
+  if(!(hi>lo)||def.def<lo||def.def>hi){lo=def.min;hi=def.max;}
+  return{lo,hi,s:Math.max((hi-lo)/4,def.step)};}
 /* 單一參數預設值重置按鈕：只重置此參數，不影響其他參數；已是預設時凸顯 */
 function paramResetBtn(layer,def){
   const b=document.createElement("button");b.className="param-reset";
@@ -2194,7 +2180,7 @@ function renderPipelineInner(){
         for(const[key,purpose]of items){
           const g=GALLERY_BY_KEY[key];
           const item=document.createElement("div");item.className="tech-item";
-          item.style.display="flex";item.style.gap="10px";item.style.alignItems="center";item.style.textAlign="left";
+          item.style.display="flex";item.style.flexWrap="wrap";item.style.gap="10px";item.style.alignItems="center";item.style.textAlign="left";
           const b=document.createElement("button");
           b.style.cssText="display:flex;gap:10px;align-items:center;text-align:left;flex:1;min-width:0;background:transparent;border:none;padding:0";
           const im=document.createElement("img");im.loading="lazy";im.src=g.data;im.alt="";
