@@ -64,7 +64,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 .k-zoom{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .k-zoom button{padding:5px 11px;font-size:13.5px}
 #snap-toggle{border-radius:999px;padding:9px 16px;font-weight:700;background:linear-gradient(90deg,#0f766e,#0369a1);color:#fff;border:none}
-#snap-window{position:fixed;left:16px;bottom:70px;z-index:59;width:min(430px,94vw);max-height:76vh;display:none;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);overflow:hidden}
+#snap-window{position:fixed!important;top:auto!important;right:auto!important;left:16px;bottom:70px;z-index:59;width:min(430px,94vw);max-height:76vh;display:none;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);overflow:hidden}
 #snap-window.open{display:flex}
 #snap-window .sw-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
 #snap-window .sw-head b{font-size:16px}
@@ -75,7 +75,7 @@ span.desc-toggle{cursor:pointer;display:inline-block}
 .tree ul>li::before{content:"";position:absolute;left:-14px;top:26px;width:12px;border-top:2px solid var(--line)}
 .tnode{display:flex;gap:9px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:7px}
 .tnode.cur{border-color:#2dd4bf;box-shadow:0 0 0 1px #2dd4bf inset}
-.tnode img{width:62px;height:48px;object-fit:cover;border-radius:7px;cursor:zoom-in;flex:none;background:repeating-conic-gradient(#e5e7eb 0% 25%,#9ca3af 0% 50%) 0 0/16px 16px}
+.tnode img{width:62px!important;height:48px!important;max-width:62px!important;object-fit:cover;border-radius:7px;cursor:zoom-in;flex:none;background:repeating-conic-gradient(#e5e7eb 0% 25%,#9ca3af 0% 50%) 0 0/16px 16px}
 .tnode .info{min-width:0;flex:1}
 .tnode .t{font-size:13px;font-weight:700;word-break:break-all}
 .tnode .flow{font-size:12px;color:var(--muted);word-break:break-all;margin:2px 0}
@@ -3137,7 +3137,7 @@ $("use-result-btn").addEventListener("click",()=>{
   const node=saveSnapshot(true);
   srcChannels=channelFlow().final;srcImg=cloneImg(dstImg);srcName="處理結果(新原圖)";pipeline=[];
   if(node)curSrcNodeId=node.id;
-  renderPipeline();process();renderSnapshots();});
+  renderPipeline();process();renderSnapshots();$("snap-window").classList.remove("open");$("snap-toggle").setAttribute("aria-expanded","false");});
 $("web-search-btn").addEventListener("click",()=>{
   const q=$("web-q").value.trim();
   if(!q){$("web-results").textContent="請先輸入搜尋關鍵字(英文較多結果，如 cat、mountain)，再按搜尋。";$("web-q").focus();return;}
