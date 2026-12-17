@@ -1953,9 +1953,10 @@ const COMMON_OVERRIDE={
  "watermark.posY":[-1000,-100,0,25,50,75,100,200,1000],
 };
 function sliderRange(mode,def){const vals=commonValues(mode,def);let lo=def.min,hi=def.max;
-  if(vals.length>2&&vals[vals.length-1]===def.max&&vals[vals.length-2]-def.def<(def.max-def.def)/3)hi=vals[vals.length-2];
-  if(vals.length>2&&vals[0]===def.min&&def.def-vals[1]<(def.def-def.min)/3)lo=vals[1];
-  if(!(hi>lo)){lo=def.min;hi=def.max;}return{lo,hi,s:Math.max((hi-lo)/50,def.step)};}
+  // 拉條只涵蓋變化明顯的常用值鄰域(預設值必在條內)，極端值用數值框/常用值，超出時空心拉點
+  const idx=vals.indexOf(def.def);
+  if(idx>=0&&vals.length>3){lo=vals[Math.max(0,idx-3)];hi=vals[Math.min(vals.length-1,idx+4)];}
+  if(!(hi>lo)||def.def<lo||def.def>hi){lo=def.min;hi=def.max;}return{lo,hi,s:Math.max((hi-lo)/50,def.step)};}
 function sliderPos(mode,def,v){const{lo,hi,s}=sliderRange(mode,def);
   const f=x=>Math.asinh((x-def.def)/s),a=f(lo),b=f(hi);
   return Math.round(1000*Math.min(1,Math.max(0,(f(Math.min(hi,Math.max(lo,v)))-a)/(b-a))));}
