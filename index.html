@@ -2747,7 +2747,7 @@ function setSource(img,name){
       out.data.set(img.data.subarray((sy*img.width+sx)*4,(sy*img.width+sx)*4+4),(y*w+x)*4);}
     srcImg=out;
   }else srcImg=cloneImg(img);
-  srcName=name;srcChannels=3;curSrcNodeId=null;process();renderSnapshots();
+  srcName=name;srcChannels=3;curSrcNodeId=null;const ls=document.getElementById("live-status");if(ls)ls.textContent="目前輸入：靜態圖片("+name+")。可改用上方攝影機/影片，或在「選擇影像」區上傳、選圖庫、搜尋或貼上圖片。";process();renderSnapshots();
 }
 /* 範例圖(程式繪製) */
 function makeSample(kind){
