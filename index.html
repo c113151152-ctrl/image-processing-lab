@@ -2199,7 +2199,7 @@ function renderPipelineInner(){
         for(const[key,purpose]of items){
           const g=GALLERY_BY_KEY[key];
           const item=document.createElement("div");item.className="tech-item";
-          item.style.display="flex";item.style.flexWrap="wrap";item.style.gap="10px";item.style.alignItems="center";item.style.textAlign="left";
+          item.style.display="block";item.style.gap="10px";item.style.alignItems="center";item.style.textAlign="left";
           const b=document.createElement("button");
           b.style.cssText="display:flex;gap:10px;align-items:center;text-align:left;flex:1;min-width:0;background:transparent;border:none;padding:0";
           const im=document.createElement("img");im.loading="lazy";im.src=g.data;im.alt="";
@@ -3065,7 +3065,7 @@ async function loadTestImage(key,guard){const seq=++loadSeq;
       toggle.setAttribute("aria-expanded",open?"true":"false");
       toggle.textContent="🖼 點選範例/測試圖 "+(open?"▴":"▾");};
     b.addEventListener("click",()=>{box.classList.remove("open");syncGalleryToggle();loadTestImage(g.key);});
-    const use=document.createElement("span");use.className="hint desc";
+    const use=document.createElement("div");use.className="hint desc";
     use.textContent="用途："+g.use+"("+g.src+"，"+g.lic+")";
     const dw=descWrap(use,"gallery:"+g.key,"說明："+g.name+"用途");dw.style.flexBasis="100%";item.append(b,dw);
     box.appendChild(item);}
